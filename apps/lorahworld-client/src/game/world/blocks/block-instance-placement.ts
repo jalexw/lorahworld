@@ -24,8 +24,10 @@
 // one of the four sides. The made things set down on the floor — a flower
 // pot, a lantern, candles, a basket — keep their size and turn by quarter
 // turns, so a row of them stands square; the furniture — a table, a chair,
-// a tea table, a trellis — stands square at its size too, a chair or a
-// trellis turned by its facing like a stair.
+// a tea table, a trellis, a suit of armour (at its display scale, a
+// knight's height), a weapon rack — stands square at its size too, a chair
+// or a trellis turned by its facing like a stair, and so does what hangs on
+// a wall (a banner, ivy), its back to the wall behind it.
 //
 // The solid shapes that are not cubes — stairs, battlements, chests — stand
 // on the cell floor square in their cell, unscaled. An orientable block (a
@@ -116,9 +118,22 @@ function isOrnamentShape(shape: BlockShape): boolean {
   return shape === "flower_pot" || shape === "lantern" || shape === "candles" || shape === "basket";
 }
 
-/** The furniture — a table, a chair, a tea table, a trellis — square on the floor, turned by its facing (see the header). */
+/**
+ * The furniture — a table, a chair, a tea table, a trellis, a suit of
+ * armour, a weapon rack — and what hangs on a wall — a banner, ivy — square
+ * on the floor, turned by its facing (see the header).
+ */
 function isFurnitureShape(shape: BlockShape): boolean {
-  return shape === "table" || shape === "chair" || shape === "tea_table" || shape === "trellis";
+  return (
+    shape === "table" ||
+    shape === "chair" ||
+    shape === "tea_table" ||
+    shape === "trellis" ||
+    shape === "armor_stand" ||
+    shape === "weapon_rack" ||
+    shape === "wall_banner" ||
+    shape === "ivy"
+  );
 }
 
 /** A growing block's stage as its variant, within its stages. */

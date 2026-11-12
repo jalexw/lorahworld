@@ -7,8 +7,11 @@ import { ABANDONED_CASTLE_SPAWN_EXCLUSION_CHUNKS } from "../structure-constants"
  * running all the way round through the corner, flank and gatehouse towers
  * and over the gate, enclosing a grassy courtyard with a cobbled path up to
  * the keep and its pillared great hall — raised on a cobblestone plinth over
- * the ground it found and left to ruin. Nobody guards it any more; the
- * chests inside are still full. Built far enough from spawn that a new
+ * the ground it found and left to ruin: moss and ivy over its walls, cracks
+ * where they took a battering, the portcullis rusted fast in the gate, and
+ * banners, armour and weapon racks where the garrison left them (the castle
+ * blocks — see `@/Blocks/fortress-block-types.ts`). Nobody guards it any
+ * more; the chests inside are still full. Built far enough from spawn that a new
  * player has to go looking for one.
  */
 export const ABANDONED_CASTLE: ICastleStructureDefinition = {
@@ -16,7 +19,7 @@ export const ABANDONED_CASTLE: ICastleStructureDefinition = {
   layout: "castle",
   display_name: "Abandoned Castle",
   description:
-    "A ruined castle of stone bricks on a cobblestone plinth: a thick curtain wall with towers at its corners, flanks and gate encloses a grassy courtyard and a tall keep. Climb the stairs inside the walls and you can walk the ramparts all the way round, through the towers and over the gate. Its garrison is long gone, its battlements gapped and its keep crumbling, but not its stores: a treasure chest waits at the head of the great hall, more in the corners, and the stone itself is anyone's to quarry.",
+    "A ruined castle of stone bricks on a cobblestone plinth: a thick curtain wall with towers at its corners, flanks and gate encloses a grassy courtyard and a tall keep. Climb the stairs inside the walls and you can walk the ramparts all the way round, through the towers and over the gate. Its garrison is long gone — its portcullis rusted fast over the gate, ivy climbing its walls, its battlements gapped and its keep crumbling — but not its stores: banners still hang in the great hall over suits of armour standing guard, a treasure chest waits at its head, more in the corners, and the stone itself is anyone's to quarry.",
   castle: {
     shape: {
       castle_width: [29, 35],

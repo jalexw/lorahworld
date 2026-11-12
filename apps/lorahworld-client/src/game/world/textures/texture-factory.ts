@@ -41,6 +41,7 @@ import {
   type BeeHiveFace,
 } from "./bee-hive-textures";
 import { renderCropSprite } from "./crop-sprites";
+import { renderBannerClothSprite, renderCobwebSprite, renderIvySprite } from "./fortress-sprites";
 
 export interface IPixelTextureOptions {
   /** Repeat (terrain, block faces) or clamp (sprites) beyond [0, 1]. */
@@ -162,7 +163,38 @@ export function getCrossSpriteTexture(
   if (block_type === "DEAD_BUSH") {
     return getDeadBushTexture();
   }
+  if (block_type === "COBWEB") {
+    return getFortressSpriteTexture("cobweb");
+  }
   return getTallGrassTexture();
+}
+
+/** The castle blocks' drawn sprites (see fortress-sprites.ts). */
+export type FortressSprite = "cobweb" | "ivy" | "banner_cloth";
+
+const FORTRESS_SPRITE_RENDERERS: Record<FortressSprite, () => IPixelImage> = {
+  cobweb: renderCobwebSprite,
+  ivy: renderIvySprite,
+  banner_cloth: renderBannerClothSprite,
+};
+
+const fortressSpriteTextures = new Map<FortressSprite, DataTexture>();
+
+/**
+ * One of the castle blocks' sprites: the cobweb on its crossed planes, the
+ * ivy flat on a wall, the banner's cloth. Clamped and crisp like the plant
+ * sprites; the ivy repeats, so a column of it runs on from block to block.
+ */
+export function getFortressSpriteTexture(sprite: FortressSprite): DataTexture {
+  let texture = fortressSpriteTextures.get(sprite);
+  if (!texture) {
+    texture = createPixelTexture(FORTRESS_SPRITE_RENDERERS[sprite](), {
+      wrap: sprite === "ivy" ? "repeat" : "clamp",
+      mipmaps: false,
+    });
+    fortressSpriteTextures.set(sprite, texture);
+  }
+  return texture;
 }
 
 /** The sprite of one look (`variant`) of a flower block type. */

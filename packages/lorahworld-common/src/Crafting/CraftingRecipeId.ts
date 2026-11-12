@@ -32,6 +32,10 @@ export const craftingRecipeIds = [
   "timber_frame",
   "glass_window",
   "barrel",
+  "mossy_stone_bricks",
+  "cracked_stone_bricks",
+  "chiseled_stone_bricks",
+  "arrow_slit",
   // Decor
   "hay_bale",
   "bookshelf",
@@ -50,6 +54,7 @@ export const craftingRecipeIds = [
   "tea_table",
   "rose_trellis",
   "white_picket_fence",
+  "weapon_rack",
   // Stations
   "workbench",
   "alchemy_table",

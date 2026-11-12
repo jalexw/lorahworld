@@ -2,8 +2,8 @@
 //
 // How each block type takes the weather: how far it leans and flutters in
 // the wind (grass and flowers the most, crops a little less, bushes
-// gently, banners flapping, leaf cubes a subtle rustle, everything else
-// not at all) and how much the rain darkens and glosses it (stone, wood
+// gently, banners flapping, leaf cubes a subtle rustle, ivy's outer leaves
+// a shiver, a cobweb a tremble, everything else not at all) and how much the rain darkens and glosses it (stone, wood
 // and brick fully, foliage less, straw like cloth; ice, still water,
 // portals, a burning campfire, a window's glass and a fountain's water not at all). A material's profile becomes its own uniforms in the block
 // weather shader patch (`block-weather-shader.ts`), so every block
@@ -18,6 +18,7 @@ import {
 import { CROP_SOIL_GROUP } from "../farm-block-appearance";
 import { WINDOW_GLASS_GROUP } from "../village-block-appearance";
 import { FOUNTAIN_WATER_GROUP } from "../fountain-block-appearance";
+import { WALL_BANNER_CLOTH_GROUP } from "../fortress/wall-banner-geometry";
 
 export interface IBlockWeatherProfile {
   /** How far its top leans downwind in a full wind (world units). */
@@ -94,6 +95,24 @@ export const LEAF_BLOCK_WEATHER: IBlockWeatherProfile = {
   wet: 0.7,
 };
 
+/** Ivy on a wall: its outer leaves shiver, every vertex by where it is, never leaning off the stone. */
+export const IVY_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0,
+  flutter: 0.014,
+  flutter_speed: 1.8,
+  phase_by_vertex: 1,
+  wet: 0.7,
+};
+
+/** A cobweb: the faintest tremble, and the rain hardly shows on it. */
+export const COBWEB_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0.012,
+  flutter: 0.01,
+  flutter_speed: 1.2,
+  phase_by_vertex: 0.3,
+  wet: 0.2,
+};
+
 /** Cloth and straw and rind, and snow, which only greys a little in the rain. */
 const CLOTH_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.6 };
 const RIND_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.8 };
@@ -117,6 +136,9 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
   if (isLeafBlockType(block_type)) {
     return LEAF_BLOCK_WEATHER;
   }
+  if (block_type === "COBWEB") {
+    return COBWEB_BLOCK_WEATHER;
+  }
   switch (getBlockTypeDefinition(block_type).shape) {
     case "cross":
       return PLANT_BLOCK_WEATHER;
@@ -130,6 +152,11 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
     case "carpet":
     case "basket":
       return CLOTH_BLOCK_WEATHER;
+    case "wall_banner":
+      // The cloth soaks like cloth; the rod wets like iron
+      return group === WALL_BANNER_CLOTH_GROUP ? CLOTH_BLOCK_WEATHER : SOLID_BLOCK_WEATHER;
+    case "ivy":
+      return IVY_BLOCK_WEATHER;
     case "pumpkin":
       return RIND_BLOCK_WEATHER;
     case "window":

@@ -237,6 +237,17 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   tea_table: () => <BlockItemModel block_type="TEA_TABLE" />,
   rose_trellis: () => <BlockItemModel block_type="ROSE_TRELLIS" />,
   white_picket_fence: () => <BlockItemModel block_type="WHITE_PICKET_FENCE" />,
+  // The castle blocks, as miniatures of their blocks
+  mossy_stone_bricks: () => <BlockItemModel block_type="MOSSY_STONE_BRICKS" />,
+  cracked_stone_bricks: () => <BlockItemModel block_type="CRACKED_STONE_BRICKS" />,
+  chiseled_stone_bricks: () => <BlockItemModel block_type="CHISELED_STONE_BRICKS" />,
+  arrow_slit: () => <BlockItemModel block_type="ARROW_SLIT" />,
+  iron_portcullis: () => <BlockItemModel block_type="IRON_PORTCULLIS" />,
+  heraldic_banner: () => <BlockItemModel block_type="HERALDIC_BANNER" />,
+  suit_of_armor: () => <BlockItemModel block_type="SUIT_OF_ARMOR" />,
+  weapon_rack: () => <BlockItemModel block_type="WEAPON_RACK" />,
+  ivy: () => <BlockItemModel block_type="IVY" />,
+  cobweb: () => <BlockItemModel block_type="COBWEB" />,
 };
 
 export interface HeldItemModelProps {

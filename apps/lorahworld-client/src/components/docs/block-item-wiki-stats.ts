@@ -61,6 +61,11 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   tea_table: "Tea table",
   trellis: "Trellis",
   picket_fence: "Picket fence",
+  portcullis: "Portcullis",
+  wall_banner: "Wall banner",
+  armor_stand: "Armour stand",
+  weapon_rack: "Weapon rack",
+  ivy: "Ivy",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -93,6 +98,11 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   tea_table: "A little round table under a lace cloth, set for tea, standing on the cell floor",
   trellis: "A lattice upright across the middle of its cell with a climbing rose on the side facing whoever placed it",
   picket_fence: "A white pointed post whose rails and pickets run on to every fence or wall beside it, like the oak fence's; solid as its whole cell",
+  portcullis: "A spiked grating of iron bars upright across the middle of its cell, running across whoever placed it; solid as its whole cell, but you see through it",
+  wall_banner: "A banner hung from an iron rod flat against the back of its cell — on the wall it was set against — its face towards whoever placed it",
+  armor_stand: "A suit of armour on a stand on the cell floor, drawn a knight's height, facing whoever placed it",
+  weapon_rack: "An oak rack of weapons against the back of its cell, facing whoever placed it",
+  ivy: "Climbing leaves lying flat against the back of its cell — on the wall it was set against — so a column of them runs up the wall",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {

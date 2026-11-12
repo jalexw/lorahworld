@@ -79,6 +79,7 @@ import { createCottageShapeGeometry, createCottageShapeMaterial } from "./cottag
 import { createVillageShapeGeometry, createVillageShapeMaterial } from "./village-block-appearance";
 import { createFountainGeometry, createFountainMaterial } from "./fountain-block-appearance";
 import { createCottageDecorShapeGeometry, createCottageDecorShapeMaterial } from "./cottage-decor/cottage-decor-block-appearance";
+import { createFortressShapeGeometry, createFortressShapeMaterial } from "./fortress/fortress-block-appearance";
 import {
   createPicketFencePostGeometry,
   createPicketFenceRailGeometry,
@@ -391,6 +392,14 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "picket_fence":
         geometry = createPicketFencePostGeometry();
         break;
+      // The castle's portcullis, banner, armour, weapon rack and ivy live in fortress/
+      case "portcullis":
+      case "wall_banner":
+      case "armor_stand":
+      case "weapon_rack":
+      case "ivy":
+        geometry = createFortressShapeGeometry(shape)!;
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -433,11 +442,13 @@ export function getBlockItemGeometry(shape: BlockShape): BufferGeometry {
 
 /**
  * Whether instances of a shape throw shadows: cut-out sprites (plants,
- * crops) would throw square ones, and tilled soil and carpet lie flat on
- * the ground.
+ * crops) would throw square ones, tilled soil and carpet lie flat on the
+ * ground, and ivy lies flat on a wall.
  */
 export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
-  return shape !== "cross" && shape !== "crop" && shape !== "tilled_soil" && shape !== "carpet";
+  return (
+    shape !== "cross" && shape !== "crop" && shape !== "tilled_soil" && shape !== "carpet" && shape !== "ivy"
+  );
 }
 
 /**
@@ -461,7 +472,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * lantern's iron and glowing glass from cottage-block-appearance.ts, and
  * the window's oak and clear glass and the table's and chair's oak from
  * village-block-appearance.ts, and the fountain's stone and glossy water
- * from fountain-block-appearance.ts.
+ * from fountain-block-appearance.ts, and the castle's portcullis, banner,
+ * armour, weapon rack and ivy from fortress/.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -513,6 +525,10 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   const decor = createCottageDecorShapeMaterial(shape);
   if (decor) {
     return decor;
+  }
+  const fortress = createFortressShapeMaterial(shape);
+  if (fortress) {
+    return fortress;
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

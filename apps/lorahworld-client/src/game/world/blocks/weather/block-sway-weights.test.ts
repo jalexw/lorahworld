@@ -13,6 +13,7 @@ import {
   BLOCK_SWAY_ATTRIBUTE,
   swayBend,
 } from "./block-sway-weights";
+import { IVY_INNER_Z, IVY_OUTER_Z } from "../fortress/ivy-geometry";
 
 function swayOf(geometry: BufferGeometry): BufferAttribute {
   return geometry.getAttribute(BLOCK_SWAY_ATTRIBUTE) as BufferAttribute;
@@ -23,7 +24,7 @@ function bottomOf(geometry: BufferGeometry): number {
 }
 
 const ROOTED_SHAPES: readonly BlockShape[] = ["cross", "crop", "bush", "berry_bush"];
-const SWAYING_SHAPES: readonly BlockShape[] = [...ROOTED_SHAPES, "banner", "cube"];
+const SWAYING_SHAPES: readonly BlockShape[] = [...ROOTED_SHAPES, "banner", "cube", "ivy"];
 
 describe("block sway weights", () => {
   it("bakes a weight for every vertex of every shape, in [0, 1]", () => {
@@ -127,6 +128,26 @@ describe("block sway weights", () => {
         expect(sway.getX(i)).toBe(0);
       }
     }
+  });
+
+  it("stirs ivy's outer layer of leaves and keeps the one against the wall still", () => {
+    const geometry = getBlockShapeGeometry("ivy");
+    const position = geometry.getAttribute("position");
+    const sway = swayOf(geometry);
+    let outer = 0;
+    let inner = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(position.getZ(i) - IVY_OUTER_Z) < 1e-6) {
+        outer++;
+        expect(sway.getX(i)).toBe(1);
+      } else {
+        expect(position.getZ(i)).toBeCloseTo(IVY_INNER_Z, 6);
+        inner++;
+        expect(sway.getX(i)).toBe(0);
+      }
+    }
+    expect(outer).toBeGreaterThan(0);
+    expect(inner).toBe(outer);
   });
 
   it("lets a cube's material decide: weight 1 all over", () => {

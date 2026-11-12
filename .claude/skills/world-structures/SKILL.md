@@ -1,6 +1,6 @@
 ---
 name: world-structures
-description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth, and the multi-chunk abandoned castles rolled from the Demon King's castle plan, with their loot chests and loot tables), fixed and rolled (castle) layouts, the CAMPFIRE / WIZARD_TOTEM blocks, where the biome generators place them (spacing, spawn exclusion, castles judging the ground under their whole footprint and raising a plinth over it; biome_v2 levelling the smooth ground under a camp's or totem's clearing) and the clearing they keep around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins or abandoned castles spawning in the world, loot chests or loot tables, structures spanning chunks (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
+description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth, and the multi-chunk abandoned castles rolled from the Demon King's castle plan, with their loot chests and loot tables, dressed with the castle blocks — weathered masonry, carved bands, arrow slits, a raised portcullis, banners, suits of armour, weapon racks, ivy and cobwebs), fixed and rolled (castle) layouts, the CAMPFIRE / WIZARD_TOTEM blocks, where the biome generators place them (spacing, spawn exclusion, castles judging the ground under their whole footprint and raising a plinth over it; biome_v2 levelling the smooth ground under a camp's or totem's clearing) and the clearing they keep around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins or abandoned castles spawning in the world, what a castle is dressed with (its character, ivy, banners, armour, arrow slits, the portcullis), loot chests or loot tables, structures spanning chunks (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
 ---
 
 # World structures
@@ -43,11 +43,21 @@ Tests: `Structures/structures.test.ts` (fixed layouts inside their clearing,
 garrisons name real mobs, triggers inside the streamed chunks),
 `Structures/castle/abandoned-castle.test.ts` (sites refuse rough or
 unbuildable ground; blocks deterministic, schema-valid, inside the
-footprint, never buried, nothing floating; exactly the hidden masonry left
-out; the treasure chest at the head of the hall and the storeroom chests,
-full; the gate stairs down to the ground; the wall walk one ring with
-headroom all round, through the towers and over the gate; both flights
-coming out on it; the courtyard grass with its path to the keep),
+footprint, never buried, nothing floating — what hangs on a wall has the
+wall behind it, the portcullis the lintel over it; exactly the hidden
+masonry left out; the treasure chest at the head of the hall and the
+storeroom chests, full; the gate stairs down to the ground; the wall walk
+one ring with nothing solid overhead all round, through the towers and
+over the gate; both flights coming out on it; the courtyard grass with its
+path to the keep),
+`Structures/castle/castle-character.test.ts` (the portcullis across the
+gate a row in, the gate's and the keep door's openings clear under their
+chiseled lintels, the towers' and keep's bands, arrow slits only in towers
+and the keep and always on open air, banners on plain masonry at the head
+of the hall and by the keep's door, the armour facing the aisle, racks in
+pairs, every hung block with a wall at its back, ivy unbroken from its
+foot and never in the hall, cobwebs only in the hall's corners and the
+passages, moss creeping up from the walls' foot),
 `Structures/castle/castle-stairs-walk.test.ts` (a player body walking —
 never jumping — up the gate stairs into the courtyard and up each flight
 onto the walk; stairs collide as their tread and step, see
@@ -98,8 +108,13 @@ courtyard (`wards: [1, 1]`) and the keep. Small pure modules:
   level ground, for the wiki).
 - `castle-transform.ts` — layout tile → world cell, and facings, turned with
   the site.
-- `castle-masonry.ts` — mostly `STONE_BRICKS`, patched with `COBBLESTONE`
-  and the lower courses `MOSSY_STONE`; `castleRuinDecay` (0-3 courses, in
+- `castle-masonry.ts` — mostly `STONE_BRICKS`, patched with `COBBLESTONE`,
+  the lower courses furred with `MOSSY_STONE_BRICKS`, and
+  `CRACKED_STONE_BRICKS` where the wall took a battering (patches of value
+  noise along the wall and up it, `CASTLE_CRACK_PATCH_TILES`) — the castle
+  blocks, see `voxel-blocks`; `CASTLE_MASONRY_CUBES` / `isCastleMasonry`
+  (every cube the walls, plinth and paving are laid in, the arrow slit and
+  the chiseled stone among them); `castleRuinDecay` (0-3 courses, in
   patches of value noise) and the floor rolls.
 - `castle-furniture.ts` (first, so the floor under it is whole) — the
   treasure `CHEST` where the Demon King's throne stands, storeroom chests in
@@ -108,7 +123,10 @@ courtyard (`wards: [1, 1]`) and the keep. Small pure modules:
   curtain wall's inner face, the top step coming out on the walk (with two
   open tiles before its foot, and never a one-tile pocket at either end:
   the player body snags in a pocket one tile wide when pressing diagonally
-  into it).
+  into it). Then the arms (`castle-arms.ts`): a `SUIT_OF_ARMOR` before
+  each of the hall's pillars facing its aisle (`CASTLE_ARMOR_STANDING_CHANCE`
+  — a few have toppled) and up to `CASTLE_WEAPON_RACK_PAIRS` pairs of
+  `WEAPON_RACK`s against the curtain wall's inner faces, facing in.
   `castle-floor.ts` — the cobblestone plinth from the ground up under the
   walled area; the courtyard turfed with `GRASS_BLOCK` (tall grass and
   wildflowers on some), a cobbled (and gravelled) path from the gate to the
@@ -120,18 +138,44 @@ courtyard (`wards: [1, 1]`) and the keep. Small pure modules:
   outside (the inner edge is open to the courtyard); towers tunnelled where
   the walk runs through them, crumbling only above the passage's roof and
   their battlements gapped; the keep and
-  its pillars crumbling 0-3 courses with `STONES` rubble below; a lintel
-  over the gate carrying the walk across.
-- `castle-blocks.ts` — assembles them in layout space (integer cell keys),
+  its pillars crumbling 0-3 courses with `STONES` rubble below; a band of
+  `CHISELED_STONE_BRICKS` round every tower at the course roofing the
+  walk's passage (`castleTowerBandCourse`) and round the keep and its
+  pillars at the course over its door (`castleKeepBandCourse`);
+  `castleWallKind` (curtain / tower / keep). `castle-gateways.ts` — the
+  lintel over the gate carrying the walk across (its lowest course
+  chiseled), the `IRON_PORTCULLIS` hung raised in the gate's top course a
+  row in from its face (`CASTLE_PORTCULLIS_EDGE_DISTANCE`; `gate_height` −
+  1 courses of headroom under its spikes), and a lintel over the keep's
+  door up to the lower of the walls beside it (`castleKeepDoorRect`).
+  `castle-arrow-slits.ts` — once the walls stand, an `ARROW_SLIT` in the
+  middle of every open face of a tower, and along the keep's outer faces
+  every `CASTLE_ARROW_SLIT_SPACING`, at `CASTLE_ARROW_SLIT_COURSES` (low,
+  and up where the walk's passage runs, so they look out of it); a face is
+  a run of plain masonry at one course with air before it, its corners
+  never pierced (`arrowSlitPositions`). `castle-dressing.ts` — last:
+  `HERALDIC_BANNER`s at `CASTLE_BANNER_HEIGHT`, either side of the treasure
+  chest, down the hall's sides by the pillars and either side of the keep's
+  door, only on plain masonry (never a slit); `COBWEB`s in the hall's
+  corners and up in the corners of the walk's passages through the towers;
+  and the ivy (`castle-ivy.ts`: `IVY` climbing the walls in patches of value
+  noise — outside from the ground over the plinth, inside from the
+  courtyard's turf — up to `CASTLE_IVY_MAX_HEIGHT`, facing away from the
+  masonry it clings to, stopping at an arrow slit or anything in the way,
+  never in the hall). Rolls there are hashes of the tile, so nothing
+  depends on the order things were laid in.
+- `castle-blocks.ts` — assembles them in layout space (integer cell keys:
+  furniture, floor, gate stairs, walls, gateways, arrow slits, dressing),
   leaves out every opaque cube hidden on all six sides by others or the
   ground (the cores of the thick walls and towers, the plinth under the
   floor — about half the blocks; `keep_hidden` builds the whole for tests),
   turns the rest onto the site, caches the built castle grouped per chunk
-  and hands out copies. A castle costs ~6-16 ms to build, once per world
-  process.
+  and hands out copies. A castle costs ~6-16 ms to build (the dressing
+  about 1 ms of it), once per world process.
 
 Mobs, projectiles and drops read the blocks as they stand, so they go
-through the gate under its lintel and along the walk's passages (see
+through the gate under its lintel and portcullis and along the walk's
+passages (see
 `combat-and-mobs`). The walk's zones (`castleEdgeDistance`,
 `isCastleWallWalkTile`), `wallCourses` and where the flights of stairs fit
 (`planWallWalkFlights`) are shared with the Demon King's castle's

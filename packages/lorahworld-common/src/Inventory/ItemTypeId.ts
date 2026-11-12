@@ -66,7 +66,10 @@
  * the cottagecore decorations (in `cottage-decor-item-types.ts`): the
  * pantry shelf, the crockery dresser, the patchwork quilt, the picnic
  * blanket, candles, the picnic basket, the tea table, the rose trellis and
- * the white picket fence.
+ * the white picket fence — and the castle blocks (in
+ * `fortress-item-types.ts`): mossy, cracked and chiseled stone bricks, the
+ * arrow slit, the iron portcullis, the heraldic banner, the suit of armour,
+ * the weapon rack, ivy and cobwebs.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -249,6 +252,16 @@ export const itemTypeIds = [
   "tea_table",
   "rose_trellis",
   "white_picket_fence",
+  "mossy_stone_bricks",
+  "cracked_stone_bricks",
+  "chiseled_stone_bricks",
+  "arrow_slit",
+  "iron_portcullis",
+  "heraldic_banner",
+  "suit_of_armor",
+  "weapon_rack",
+  "ivy",
+  "cobweb",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

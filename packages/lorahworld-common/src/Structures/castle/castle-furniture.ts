@@ -3,9 +3,10 @@
 // What an abandoned castle's garrison left behind: the treasure chest at
 // the head of the great hall (where the Demon King's castle has its
 // throne), storeroom chests in the corners of the hall and the courtyard,
-// and a flight of stairs up each side of the curtain wall to its walk.
-// Laid before the floor and the walls, so the paving under them is whole
-// and no rubble falls on them.
+// a flight of stairs up each side of the curtain wall to its walk, and its
+// arms — the suits of armour down the hall and the weapon racks in the
+// courtyard (`castle-arms.ts`). Laid before the floor and the walls, so
+// the paving under them is whole and no rubble falls on them.
 
 import { CHEST_CAPACITY } from "@/Blocks/chest-block-types";
 import type { BlockFacing } from "@/Blocks/block-facing";
@@ -25,6 +26,7 @@ import {
 } from "@/Dungeons/castle/castle-wall-walk";
 import type { LootTableId } from "../loot/LootTable";
 import { rollLootContents } from "../loot/roll-loot";
+import { armAbandonedCastle } from "./castle-arms";
 import { tileKey, wallCourses, type ICastleBuild } from "./CastleBuild";
 
 /** Salts a site's seed for its furnishing, apart from its layout and ruin. */
@@ -134,4 +136,5 @@ export function furnishAbandonedCastle(build: ICastleBuild): void {
   );
   placeWallWalkStairs(build);
   placeChests(build, random);
+  armAbandonedCastle(build, random);
 }

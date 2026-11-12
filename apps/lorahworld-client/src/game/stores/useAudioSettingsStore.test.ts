@@ -8,8 +8,8 @@ describe("useAudioSettingsStore", () => {
   });
 
   test("starts at the default settings", () => {
-    const { master_volume, ambience_volume, effects_volume, muted } = useAudioSettingsStore.getState();
-    expect({ master_volume, ambience_volume, effects_volume, muted }).toEqual({ ...DEFAULT_AUDIO_SETTINGS });
+    const { master_volume, ambience_volume, effects_volume, music_volume, muted } = useAudioSettingsStore.getState();
+    expect({ master_volume, ambience_volume, effects_volume, music_volume, muted }).toEqual({ ...DEFAULT_AUDIO_SETTINGS });
   });
 
   test("stores each volume the player sets, clamped", () => {
@@ -17,7 +17,9 @@ describe("useAudioSettingsStore", () => {
     setVolume("ambience_volume", 0.35);
     setVolume("effects_volume", 4);
     setVolume("master_volume", -2);
+    setVolume("music_volume", 0.4);
     const state = useAudioSettingsStore.getState();
+    expect(state.music_volume).toBe(0.4);
     expect(state.ambience_volume).toBe(0.35);
     expect(state.effects_volume).toBe(1);
     expect(state.master_volume).toBe(0);

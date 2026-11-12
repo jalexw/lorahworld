@@ -64,6 +64,7 @@ const useAudioSettingsStore = create<IAudioSettingsStore>()(
         master_volume: state.master_volume,
         ambience_volume: state.ambience_volume,
         effects_volume: state.effects_volume,
+        music_volume: state.music_volume,
         muted: state.muted,
       }),
       // A corrupted entry falls back field by field rather than blasting

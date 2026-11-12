@@ -5,7 +5,7 @@
 // with `setTargetAtTime`, looping sources started part-way into their
 // buffer, delay lines, stereo panners, and disconnecting what is done. A
 // real `AudioContext` satisfies it structurally; tests drive the ambience
-// with a recording fake instead (`ambience/ambience-test-helpers.ts`), as
+// with a recording fake instead (`live-audio-test-helpers.ts`), as
 // bun tests have no DOM.
 
 import type {

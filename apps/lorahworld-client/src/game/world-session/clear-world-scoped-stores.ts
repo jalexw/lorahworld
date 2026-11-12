@@ -3,7 +3,7 @@
 // Forget everything cached about the world this client was playing in:
 // its terrain and blocks (with the chunks marked loaded), mobs,
 // projectiles, dropped items, other players (and what they held), its NPCs
-// (and any talk with one), cracks, what the local player
+// (and any talk with one), the last fight the music heard, cracks, what the local player
 // carried there, and (in a dungeon) how far it was cleared. Run when a world is left for good (a swap, a
 // deletion) and again whenever the server announces the next world session
 // (`worldJoined`, see begin-world-session.ts) — the second run is the one
@@ -28,6 +28,7 @@ import useTutorialStatusStore from "@/stores/useTutorialStatusStore";
 import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 import useNpcsStore from "@/stores/useNpcsStore";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
+import { forgetFight } from "@/game/audio/music/fight-memory";
 
 export function clearWorldScopedStores(): void {
   // Chunk payloads are deduplicated against the chunks marked loaded, so a
@@ -61,6 +62,8 @@ export function clearWorldScopedStores(): void {
   // The world's people, and any talk with one of them, stay with it
   useNpcsStore.getState().clearNpcs();
   useNpcDialogStore.getState().closeDialog();
+  // A fight the music remembers was in the old world
+  forgetFight();
 }
 
 export default clearWorldScopedStores;

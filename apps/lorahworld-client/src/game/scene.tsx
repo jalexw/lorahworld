@@ -16,6 +16,7 @@ import WaterEffects from "./world/water/WaterEffects";
 import Birds from "./world/birds/Birds";
 import AmbientLife from "./world/life/AmbientLife";
 import AmbienceAudio from "./audio/ambience/AmbienceAudio";
+import GameMusic from "./audio/music/GameMusic";
 import { useGameLoop } from "./hooks/useGameLoop";
 
 extend({ AmbientLight, DirectionalLight });
@@ -51,6 +52,8 @@ function Scene(): ReactElement {
       <AmbientLife />
       {/** The soundscape: ambience, footsteps, thunder */}
       <AmbienceAudio />
+      {/** The soundtrack: a theme for the place, blending from calm to battle with the danger */}
+      <GameMusic />
     </>
   );
 }

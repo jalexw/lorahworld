@@ -15,14 +15,18 @@ import type {
 } from "./live-audio-api";
 
 export interface IRecordedParamEvent {
-  method: "set" | "linear" | "exponential" | "target";
+  method: "set" | "linear" | "exponential" | "target" | "curve";
   value: number;
   time: number;
   time_constant?: number;
+  /** A curve's values and how long it lasts. */
+  values?: Float32Array;
+  duration?: number;
 }
 
 export class FakeLiveParam implements ILiveAudioParam {
   value: number;
+  automationRate: "a-rate" | "k-rate" = "a-rate";
   readonly events: IRecordedParamEvent[] = [];
   constructor(value: number = 0) {
     this.value = value;
@@ -41,6 +45,10 @@ export class FakeLiveParam implements ILiveAudioParam {
   }
   setTargetAtTime(value: number, time: number, time_constant: number): this {
     this.events.push({ method: "target", value, time, time_constant });
+    return this;
+  }
+  setValueCurveAtTime(values: Float32Array, time: number, duration: number): this {
+    this.events.push({ method: "curve", value: values[0] ?? 0, time, values, duration });
     return this;
   }
   /** The automation's targets, in order. */
@@ -70,6 +78,7 @@ export class FakeLiveSource extends FakeLiveNode {
   buffer: unknown = null;
   loop: boolean = false;
   readonly frequency = new FakeLiveParam(440);
+  readonly detune = new FakeLiveParam(0);
   readonly playbackRate = new FakeLiveParam(1);
   start(when: number = 0, offset?: number): void {
     this.started_at = when;
@@ -98,6 +107,11 @@ export class FakeLivePanner extends FakeLiveNode {
   readonly pan = new FakeLiveParam(0);
 }
 
+export class FakeLiveConvolver extends FakeLiveNode {
+  buffer: unknown = null;
+  normalize: boolean = true;
+}
+
 export class FakeLiveContext implements ILiveAudioContext {
   currentTime: number = 10;
   readonly nodes: FakeLiveNode[] = [];
@@ -122,6 +136,9 @@ export class FakeLiveContext implements ILiveAudioContext {
   }
   createStereoPanner(): FakeLivePanner {
     return this.track(new FakeLivePanner("panner"));
+  }
+  createConvolver(): FakeLiveConvolver {
+    return this.track(new FakeLiveConvolver("convolver"));
   }
   /** Every node of a kind created so far. */
   all<T extends FakeLiveNode>(kind: string): T[] {
@@ -152,6 +169,23 @@ export function createFakeLiveOutput(): IFakeLiveOutput {
     effects: new FakeLiveGain("effects bus"),
     muffle,
     noise: FAKE_NOISE,
+  };
+}
+
+export interface IFakeMusicOutput {
+  context: FakeLiveContext;
+  music: FakeLiveGain;
+  noise: typeof FAKE_NOISE;
+  reverb: { fake: string };
+}
+
+/** A fake soundtrack output: a context and the music bus, outside the context's node list. */
+export function createFakeMusicOutput(): IFakeMusicOutput {
+  return {
+    context: new FakeLiveContext(),
+    music: new FakeLiveGain("music bus"),
+    noise: FAKE_NOISE,
+    reverb: { fake: "hall" },
   };
 }
 

@@ -41,6 +41,7 @@ import {
 import type { IPerformanceReport } from "@/game/perf/performance-report";
 import usePerfOverlayStore from "@/stores/usePerfOverlayStore";
 import useWorldArrivalStore from "@/stores/useWorldArrivalStore";
+import { getMusicSnapshot, type IMusicSnapshot } from "@/game/audio/music/useGameMusic";
 
 /**
  * How long the debug handle's admin commands wait for the server's
@@ -165,6 +166,13 @@ export interface ILorahworldGameDebugHandle {
    * moment of it; null lets it end.
    */
   pinWorldArrival: (seconds: number | null) => void;
+  /**
+   * What the soundtrack is doing (`game/audio/music/`): the place's setting
+   * and theme, the tier and intensity the danger has it at, the section and
+   * bar it last planned, and any rest — or null before the audio is
+   * running (it waits for a click or key press).
+   */
+  getMusic: () => IMusicSnapshot | null;
 }
 
 declare global {
@@ -296,6 +304,7 @@ export default function useExposeGameDebugHandle(): void {
         usePerfOverlayStore.getState().setOpen(open),
       pinWorldArrival: (seconds: number | null): void =>
         useWorldArrivalStore.getState().pin(seconds),
+      getMusic: getMusicSnapshot,
       setWeather: (
         weather: WeatherCondition,
         world?: WorldId,

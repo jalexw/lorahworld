@@ -2,8 +2,8 @@
 
 // GameMenuAudioSettings.tsx
 //
-// The game menu's sound settings: mute, and the master, ambience and
-// effects volumes (`useAudioSettingsStore`, persisted). The audio graph
+// The game menu's sound settings: mute, and the master, music, ambience
+// and effects volumes (`useAudioSettingsStore`, persisted). The audio graph
 // glides to each change as the slider moves.
 
 import type { ReactElement } from "react";

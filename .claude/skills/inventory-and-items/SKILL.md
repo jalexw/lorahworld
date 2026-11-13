@@ -36,7 +36,7 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 Tests: `Inventory/*.test.ts`, `GameState/DroppedItems.test.ts`,
 `GameState/Overhangs.test.ts` (drops under a lintel and against a wall),
 `GameState/ConsumeItems.test.ts`,
-`apps/lorahworld-server/src/game-loop/GameTickItems.test.ts`.
+`packages/lorahworld-game-server/src/game-loop/GameTickItems.test.ts`.
 
 ## Equipment
 
@@ -207,7 +207,7 @@ a dead player is never spilled twice (the damage helper ignores corpses).
 The dead player's persisted snapshot (below) is therefore post-spill, and a
 respawn brings nothing back. Tests: `Inventory/death-drops.test.ts`,
 `GameState/InventoryOnDeath.test.ts`,
-`apps/lorahworld-server/src/game-loop/GameTickDeathDrops.test.ts`.
+`packages/lorahworld-game-server/src/game-loop/GameTickDeathDrops.test.ts`.
 
 ## Persistence across leave and join
 
@@ -230,7 +230,7 @@ position when the location's `world_id` is this world, and
 server side (table `character_states`, the `persistPlayerStates` worker
 message, the join waiting for the previous world's save) is in the
 `game-server` skill. Tests: `GameState/PlayerPersistence.test.ts`,
-`apps/lorahworld-server/src/game-loop/GameTickPlayerPersistence.test.ts`.
+`packages/lorahworld-game-server/src/game-loop/GameTickPlayerPersistence.test.ts`.
 
 ## Client HUD (`apps/lorahworld-client/src/game/`)
 

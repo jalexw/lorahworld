@@ -16,12 +16,9 @@ import type {
 import type { WorldsTableRowUpdate } from "@/db/tables/worlds";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
-export interface ISetWorldInventoryOnDeathOpts {
-  /** World to set; omit (or null) to set every world's rule. */
-  world_id?: string | null;
-  /** The rule to store. */
-  inventory_on_death: InventoryOnDeathSetting;
-}
+import type { ISetWorldInventoryOnDeathOpts } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { ISetWorldInventoryOnDeathOpts };
 
 /**
  * Write the inventory-on-death rule to one world (or to every world when no

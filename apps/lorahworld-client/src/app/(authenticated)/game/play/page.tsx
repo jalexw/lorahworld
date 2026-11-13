@@ -1,78 +1,30 @@
 "use client";
 
-import { Suspense, useMemo, type ReactElement } from "react";
-import dynamic from "next/dynamic";
-import GameLoadingPage from "./game-loading-page";
-import GameReadyGate from "./game-ready-gate";
-import GameControlledPlayerManager from "./game-controlled-player-manager";
-import {
-  type CharacterAnimationClipId,
-  type CharacterAnimationClipsStore,
-  loadAllCharacterAnimationClips,
-} from "@/game/character";
-import AllCharacterAnimationsProvider from "./AllCharacterAnimationsProvider";
-import { GameLogicProvider } from "@/game";
-import GameControlledCharacterAppearanceProvider from "@/providers/GameControlledCharacterAppearanceProvider";
-import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
-import type { IPhysicsEngine } from "@lorahworld/common/physics";
-import { PhysicsEngineProvider } from "@/game/physics";
-import useCloseGameMenuOnLoadGame from "@/game/hooks/useCloseGameMenuOnLoadGame";
-import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
-import { CancelLoadingGameHrefContext } from "./CancelLoadingGameHrefContext";
+import { useEffect, useMemo, type ReactElement } from "react";
+import { useRouter } from "next/navigation";
+import GameExitContext, { type GameExit } from "@/contexts/GameExitContext";
+import GamePlayView from "./GamePlayView";
 
-// Mounted under GameReadyGate's loading screen, which covers it while it loads
-const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
-  ssr: false,
-  loading: () => null,
-});
+const LOBBY_HREF = "/game/lobby" as const satisfies string;
 
 export default function GamePage(): ReactElement {
-  // The game menu store outlives this page, so a menu left open when the
-  // player exited to the lobby has to be closed again on every join.
-  useCloseGameMenuOnLoadGame();
+  const router = useRouter();
 
-  // Keying the provider subtree on the rejoin generation lets the world
-  // rejoin flow (useHandleWorldDeletedEvent) remount the whole game in place:
-  // the unmount runs the normal leave cleanup and the fresh mount joins the
-  // world from scratch, without ever leaving /game/play.
-  const rejoinGeneration: number = useWorldRejoinStore(
-    (store) => store.rejoin_generation,
+  // Leaving goes back to the lobby (not the index page): the socket stays
+  // connected, so the player can pick another character or rejoin without
+  // reconnecting to the server.
+  const exit: GameExit = useMemo(
+    () => ({ leaveGame: (): void => router.push(LOBBY_HREF) }),
+    [router],
   );
 
-  const allAnimations: Promise<
-    CharacterAnimationClipsStore<CharacterAnimationClipId>
-  > = useMemo(async () => {
-    return await loadAllCharacterAnimationClips();
-  }, []);
-
-  const physicsEngine: Promise<IPhysicsEngine> = useMemo(async () => {
-    const { PhysicsEngine } = await import("@lorahworld/common/physics");
-    return new PhysicsEngine();
-  }, []);
+  useEffect((): void => {
+    router.prefetch(LOBBY_HREF);
+  }, [router]);
 
   return (
-    <CancelLoadingGameHrefContext value="/game/lobby">
-      <Suspense fallback={<GameLoadingPage />} key={rejoinGeneration}>
-        <PlayableCharacterBaseModelProvider>
-          <GameControlledCharacterAppearanceProvider
-            fallback={GameLoadingPage}
-          >
-            <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
-              <AllCharacterAnimationsProvider
-                allAnimationsPromise={allAnimations}
-              >
-                <GameControlledPlayerManager>
-                  <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                    <GameReadyGate>
-                      <Game />
-                    </GameReadyGate>
-                  </GameLogicProvider>
-                </GameControlledPlayerManager>
-              </AllCharacterAnimationsProvider>
-            </PhysicsEngineProvider>
-          </GameControlledCharacterAppearanceProvider>
-        </PlayableCharacterBaseModelProvider>
-      </Suspense>
-    </CancelLoadingGameHrefContext>
+    <GameExitContext value={exit}>
+      <GamePlayView />
+    </GameExitContext>
   );
 }

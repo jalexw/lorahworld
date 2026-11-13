@@ -10,13 +10,9 @@ import { z } from "zod";
 
 const characterSchema = createCharacterSchema(z);
 
-/** Thrown when the requested character name is already taken. */
-export class CharacterNameTakenError extends Error {
-  public constructor(name: string) {
-    super(`Character name '${name}' is already taken!`);
-    this.name = "CharacterNameTakenError";
-  }
-}
+import { CharacterNameTakenError } from "@lorahworld/game-server/characters/CharacterNameTakenError";
+
+export { CharacterNameTakenError };
 
 /** Best-effort detection of a Postgres unique-constraint violation (23505). */
 function isUniqueViolation(e: unknown): boolean {

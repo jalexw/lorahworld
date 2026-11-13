@@ -9,7 +9,7 @@ import type { Kysely } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import isAdmin from "@/db/queries/admins/isAdmin";
 import listAdmins from "@/db/queries/admins/listAdmins";
-import type { IAdminStore } from "./IAdminStore";
+import type { IAdminStore } from "@lorahworld/game-server/admin/IAdminStore";
 
 export class DbAdminStore implements IAdminStore {
   private readonly db: Kysely<LorahworldServerDatabaseTables>;

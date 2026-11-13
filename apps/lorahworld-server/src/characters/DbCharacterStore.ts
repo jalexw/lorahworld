@@ -22,7 +22,7 @@ import type {
   ICreateCharacterInput,
   IDeleteCharacterInput,
   IUpdateCharacterAppearanceInput,
-} from "./ICharacterStore";
+} from "@lorahworld/game-server/characters/ICharacterStore";
 
 export class DbCharacterStore implements ICharacterStore {
   private readonly db: Kysely<LorahworldServerDatabaseTables>;

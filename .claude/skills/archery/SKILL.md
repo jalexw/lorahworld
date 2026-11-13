@@ -23,7 +23,7 @@ the first tree of the generic skill tree system, which has its own skill
 
 Tests: `Archery/Archery.test.ts`, `GameState/Archery.test.ts` (the whole
 draw → release → flight → hit → experience → loot loop in the builder),
-`apps/lorahworld-server/src/game-loop/GameTickArchery.test.ts`.
+`packages/lorahworld-game-server/src/game-loop/GameTickArchery.test.ts`.
 
 **Items.** `Inventory/archery-item-types.ts` (`ARCHERY_ITEM_TYPES`, spread
 into `ITEM_TYPES`): the bows (stack of one, `use_action: { kind: "bow", bow_id }`

@@ -8,6 +8,8 @@
         "package.json",
         "tsconfig.json",
         "next.config.ts",
+        "public/**",
+        "scripts/**",
         "postcss.config.cjs",
         "tailwind.config.ts"
       ],

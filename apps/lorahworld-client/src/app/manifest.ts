@@ -9,7 +9,8 @@ import { LORAHWORLD_DARK_PALETTE } from "@/lib/theme/lorahworld-theme";
  * shows how to add the game to the home screen there). The icons are the
  * favicon's unicorn (`app/icon.png`) and, for Android's shaped icons, the
  * same unicorn on the night sky (`app/maskable-icon.png/route.tsx`); iOS
- * takes `app/apple-icon.tsx`.
+ * takes `app/apple-icon.tsx`. Installed, the game also plays with no
+ * connection: the service worker keeps it on the device.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -17,6 +18,16 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Lorahworld",
     description: "A game built for Lorah with love",
     start_url: "/",
+    // Straight into the offline game (`/play-offline`), which the service
+    // worker (`public/sw.js`) keeps on the device
+    shortcuts: [
+      {
+        name: "Play Offline",
+        short_name: "Offline",
+        description: "Single-player, on this device, with no connection.",
+        url: "/play-offline",
+      },
+    ],
     display: "fullscreen",
     orientation: "landscape",
     background_color: LORAHWORLD_DARK_PALETTE.background,

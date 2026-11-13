@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import { useRouter } from "next/navigation";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
+import GameExitContext, { type GameExit } from "@/contexts/GameExitContext";
 
 /**
  * Leave the game server: close the socket, then go back to the connect page.
@@ -14,13 +15,24 @@ import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
  *
  * Shared by the dashboard sidebar's "Leave Server" button and the chat's
  * `/exit` command (in the lobby chat panel and the in-game overlay alike).
+ *
+ * A page that hosts the game some other way (offline play, whose server is
+ * not somewhere to navigate away from) supplies its own way out through
+ * `GameExitContext`.
  */
 export default function useLeaveGameServer(): () => void {
   const router = useRouter();
   const connectionRef = useGameServerConnectionRef();
 
+  const exit: GameExit | null = useContext(GameExitContext);
+  const leaveServerOverride: (() => void) | undefined = exit?.leaveServer;
+
   return useCallback((): void => {
+    if (leaveServerOverride) {
+      leaveServerOverride();
+      return;
+    }
     connectionRef.current?.disconnect();
     router.push("/connect");
-  }, [connectionRef, router]);
+  }, [connectionRef, router, leaveServerOverride]);
 }

@@ -1,0 +1,40 @@
+{
+  "name": "@lorahworld/game-server",
+  "version": "0.0.1",
+  "scripts": {
+    "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
+    "postbuild": "bun run cleanup",
+    "test": "NODE_ENV=test bun test",
+    "cleanup:compiled_tests_in_dist_directory": "find ./dist -type f \\( -name \"*.test.js\" -o -name \"*.test.js.map\" -o -name \"*.test.d.ts\" \\) -delete",
+    "cleanup:delete_compiled_test_and_bench_directories": "rm -rf ./dist/tests ./dist/perf/bench",
+    "cleanup": "bun run cleanup:compiled_tests_in_dist_directory && bun run cleanup:delete_compiled_test_and_bench_directories",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "perf:walk": "NODE_ENV=test bun run ./src/perf/bench/walk-benchmark.ts",
+    "perf:sprint": "NODE_ENV=test bun run ./src/perf/bench/sprint-benchmark.ts"
+  },
+  "dependencies": {
+    "@lorahworld/common": "workspace:*",
+    "zod": "3.25.8"
+  },
+  "devDependencies": {
+    "bun-types": "1.4.4",
+    "tsc-alias": "1.8.16",
+    "typescript": "5.9.3"
+  },
+  "type": "module",
+  "types": "dist/index.d.ts",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "require": "./dist/*.js"
+    }
+  }
+}

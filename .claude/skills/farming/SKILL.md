@@ -83,7 +83,7 @@ goblins carry hoes and seeds (`GOBLIN_HOE_DROP_CHANCE`,
   and all.
 
 Tests: `Farming/Farming.test.ts`, `GameState/Farming.test.ts`,
-`apps/lorahworld-server/src/game-loop/GameTickFarming.test.ts`, and
+`packages/lorahworld-game-server/src/game-loop/GameTickFarming.test.ts`, and
 `FarmingE2E.test.ts` (the real loop on the `test-farm` world).
 
 ## The farm test world

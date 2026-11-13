@@ -20,7 +20,7 @@ import {
 import GameDialogContent from "./dialog/GameDialogContent";
 import type { ReactElement } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
-import Link from "next/link";
+import useLeaveGame from "@/hooks/useLeaveGame";
 import { LogOut } from "lucide-react";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
@@ -54,6 +54,7 @@ import GameMenuGraphicsSettings from "./GameMenuGraphicsSettings";
 
 function GameMenuDialog(): ReactElement {
   const { open, setOpen } = useGameMenuOpenStore();
+  const leaveGame = useLeaveGame();
   const { grid, setGridVisible } = useShouldRenderGridLinesStore();
   const { mode: cameraViewMode, setMode: setCameraViewMode } =
     useCameraViewModeStore();
@@ -340,11 +341,12 @@ function GameMenuDialog(): ReactElement {
           {/* Back to the lobby (not the index page): the socket stays
               connected, so the player can pick another character or rejoin
               without reconnecting to the server. */}
-          <Link href="/game/lobby">
-            <Button className="flex flex-row flex-nowrap gap-2 hover:cursor-pointer pointer-events-auto">
-              <LogOut className="h-4 w-4" /> Leave Game
-            </Button>
-          </Link>
+          <Button
+            onClick={leaveGame}
+            className="flex flex-row flex-nowrap gap-2 hover:cursor-pointer pointer-events-auto"
+          >
+            <LogOut className="h-4 w-4" /> Leave Game
+          </Button>
         </DialogFooter>
       </GameDialogContent>
     </Dialog>

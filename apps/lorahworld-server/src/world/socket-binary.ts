@@ -7,10 +7,11 @@
 // as a parse error and drops the connection. A packed terrain payload's
 // sections arrive from the world worker as plain typed arrays (structured
 // clone makes a Buffer a Uint8Array), so they are wrapped as Buffers over
-// the same memory right before they are emitted.
+// the same memory right before they are emitted: the world runtime hands
+// `asSocketBinary` to the game server as its `socketBinary` wrapper.
 
 import type { IPackedTerrainPayload, TBinaryData } from "@lorahworld/common/Terrain";
-import type { IPackedMapEditedEvent } from "@lorahworld/common/SocketEvents";
+import { packedTerrainPayloadForSocket as wrapPackedTerrainPayload } from "@lorahworld/game-server/world/socket-binary";
 
 /** A Buffer over the same bytes (no copy), as the Socket.IO engine needs binary to be. */
 export function asSocketBinary(data: TBinaryData): Buffer {
@@ -25,20 +26,5 @@ export function asSocketBinary(data: TBinaryData): Buffer {
 
 /** The payload with every binary section a Buffer, ready to emit. */
 export function packedTerrainPayloadForSocket(payload: IPackedTerrainPayload): IPackedTerrainPayload {
-  return {
-    ...payload,
-    chunks: asSocketBinary(payload.chunks),
-    heights: asSocketBinary(payload.heights),
-    block_type_indices: asSocketBinary(payload.block_type_indices),
-    block_positions: asSocketBinary(payload.block_positions),
-  };
-}
-
-/** A packed map edit with every binary section a Buffer, ready to emit. */
-export function packedMapEditedEventForSocket(event: IPackedMapEditedEvent): IPackedMapEditedEvent {
-  return {
-    ...event,
-    edits: packedTerrainPayloadForSocket(event.edits),
-    broken: asSocketBinary(event.broken),
-  };
+  return wrapPackedTerrainPayload(payload, asSocketBinary);
 }

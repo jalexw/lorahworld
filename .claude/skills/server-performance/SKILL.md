@@ -3,7 +3,7 @@ name: server-performance
 description: Lorahworld's game server profiler — the world workers' tick profiler (per-tick spans and counts, self vs. total time, tick intervals and the loop's real tick rate, movement input wait, dropped/held movement inputs, the heaviest ticks broken down), the shared perf sink the common package's simulation and terrain code reports into, slow-tick warnings, the main thread's profile (socket handlers, relaying broadcasts, event loop lag), the report windows and PERF_* settings, the admin /perf command, the walk and sprint benchmarks (`bun run perf:walk`, `bun run perf:sprint`), and the known causes of server lag. Use when the user mentions server lag, tick time, "Can't keep up!", tick rate, rubber-banding, dropped inputs, profiling the server, the /perf command, a performance report or window, or making a simulation step, chunk streaming or the collision index cheaper.
 ---
 
-# Server performance (`apps/lorahworld-server/src/perf/`)
+# Server performance (`packages/lorahworld-game-server/src/perf/`)
 
 Every world worker profiles its game loop all the time; the main thread
 profiles itself. Recording costs two `performance.now()` calls per span and
@@ -22,7 +22,7 @@ The client has its own frame profiler — see `client-performance`.
 - **`PERF_LOG_REPORTS=true`** logs every window's summary (`[perf] …`);
   `PERF_REPORT_INTERVAL_SECONDS` (default 10) sets the window. Both are read
   in `utils/perf-config.ts` and stripped from the public config.
-- **`bun run perf:walk`** (in `apps/lorahworld-server`) reproduces walking
+- **`bun run perf:walk`** (in `packages/lorahworld-game-server`) reproduces walking
   around in process: `--explored=<radius>` chunks generated up front (a
   long-lived world), `--seconds`, `--players` (each on its own heading),
   `--speed` (m/s, sprint 10.4), `--json=<path>`. Ticks run back to back, so
@@ -101,11 +101,14 @@ worlds).
 | `MainThreadProfiler.ts`, `event-loop-lag.ts`, `ServerPerfMonitor.ts` | The main thread: its spans and lag, the latest report per world (stale ones dropped), logging, `report()` for `/perf`. |
 | `bench/` | The walk benchmark and the sprint benchmark (`sprint-benchmark.ts`, `sprint-args.ts`; the run itself is `src/tests/sprint-session/`). |
 
-Wiring: `world/world.worker.ts` creates the `WorldLoopProfiler`, installs it
-as the worker's perf sink and passes it to `GameLoop`
+Wiring: `world/world-worker.ts` creates the `WorldLoopProfiler`, installs it
+as the worker's perf sink (a world sharing its thread — offline play's
+in-process worlds — only for the length of each of its ticks) and passes it
+to `GameLoop`
 (`schedule-next-tick.ts` brackets each tick); `WorldHandle` forwards
 `perfReport` messages and times `relay.<event>`; `SocketEventHandler.ts`
-times every socket handler; `main.ts` starts the `ServerPerfMonitor`.
+times every socket handler; `create-game-server.ts` starts the
+`ServerPerfMonitor`.
 
 ## Known causes
 

@@ -44,10 +44,13 @@ and `building` can be switched later by an admin (`/mobs`, `/ondeath`,
 `/dungeonportals` and `/building`, below); `mob_despawning` has no
 command yet. Adding such a setting
 touches `WorldDefinition.ts`, the game state schema and
-`createDefaultGameState`, `LorahworldServerConfig` + `utils/config.ts`, a
+`createDefaultGameState`, `LorahworldServerConfig` + the server app's
+`utils/config.ts` + the package's `config/default-game-server-config.ts`, a
 `worlds` migration + `tables/worlds.ts` + `world-row-mapping.ts` +
-`createWorld` / `ensureWorldExists`, `world-runtime` / `WorldHandle` /
-`world-messages` / `world.worker`, `WorldDeletionController`,
+`createWorld` / `ensureWorldExists` (and their in-memory twins in
+`storage/InMemoryGameServerStorage.ts`), both world runtimes (the app's
+`world/world-runtime.ts`, `local/in-process-world-runtime.ts`) /
+`WorldHandle` / `world-messages` / `world-worker`, `WorldDeletionController`,
 `ITestWorldDefinition`, the admin worlds page and the wiki's test world
 stats. (`atmosphere`, migration 00013, followed exactly this path;
 `inventory_on_death`, migration 00015, followed it with an admin command
@@ -431,7 +434,7 @@ the `setBuilding` block of `setup-connection-handlers.test.ts`, client
 (`time_override_phase` / `_at_ms` / `_by_uid`) and `resolveWorldTimeEpochMs`
 derives the effective epoch, so the clock keeps running from the new time
 and an unloaded world picks it up on boot.
-`apps/lorahworld-server/src/admin/WorldTimeController.ts` persists the
+`packages/lorahworld-game-server/src/admin/WorldTimeController.ts` persists the
 override (`db/queries/worlds/setWorldTimeOverride.ts`) and pushes the
 resolved epoch into every live worker (`WorldManager.setWorldTimeEpoch` →
 `setWorldTimeEpoch` worker message → `GameLoop.setWorldTimeEpochMs`).
@@ -824,6 +827,6 @@ and `AdminPlayerCommands.test.ts`.
 ## Adding an admin command
 
 1. Request/response types + schema in `SocketEvents/`, signature with `ack` in `ClientToServerEvents.ts`.
-2. Add a handler module in `apps/lorahworld-server/src/socket-handlers/admin/` built with `createAdminCommandHandler` (it does the ack splitting, auth, schema and `IAdminStore.isAdmin` gating — the module states the request shape, reasons and `run`) and register it in `socket-handlers/registry.ts`; put DB work in an `admin/*Controller.ts`.
+2. Add a handler module in `packages/lorahworld-game-server/src/socket-handlers/admin/` built with `createAdminCommandHandler` (it does the ack splitting, auth, schema and `IAdminStore.isAdmin` gating — the module states the request shape, reasons and `run`) and register it in `socket-handlers/registry.ts`; put DB work in an `admin/*Controller.ts`.
 3. If the effect lives in a world: add a `TAdminPlayerCommand` variant (`GameState/admin-player-commands.ts`), resolve it in `apply-admin-player-commands.ts` with a failure-code result, and phrase the codes in `AdminPlayerCommandController.ts`.
 4. Add the chat command as a module in `game/chat/chat-commands/commands/` (marked `adminOnly: true`, printing the acknowledgement with `reportAcknowledgement`) and register it in `chat-commands/registry.ts`.

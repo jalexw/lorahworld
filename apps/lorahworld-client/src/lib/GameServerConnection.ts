@@ -121,15 +121,59 @@ class GameServerConnection {
   protected readonly game_server_password: string | undefined;
   protected readonly debug: boolean;
 
+  /**
+   * @param createSocket Supplies the socket instead of opening a Socket.IO
+   * connection to `settings.game_server_url` — how a game played offline
+   * hands in its socket to the local game server (`offline/`). `auth` is
+   * then unused: whoever made the socket has introduced the player.
+   */
   public constructor(
     settings: GameServerConnectionSettingsFormData,
     auth: GameServerConnectionAuth,
     handlers?: GameServerConnectionHandlers,
+    createSocket?: () => Socket<ServerToClientEvents, ClientToServerEvents>,
   ) {
     this.game_server_url = settings.game_server_url;
     this.game_server_password = settings.game_server_password;
     this.debug = settings.debug;
-    this.server = io(this.game_server_url, {
+    this.server = createSocket
+      ? createSocket()
+      : this.openSocketIoConnection(auth);
+    if (this.debug) {
+      this.server.on("connect", (): void => {
+        console.log(
+          `[GameServerConnection] Connected to '${this.game_server_url}' (socket id: '${this.server.id}')`,
+        );
+      });
+      this.server.on("disconnect", (reason: string): void => {
+        console.log(
+          `[GameServerConnection] Disconnected from '${this.game_server_url}': ${reason}`,
+        );
+      });
+    }
+    // Time every incoming event's handlers (and the React re-render they
+    // trigger) for the frame profiler — see game/perf.
+    instrumentSocketEventDispatch(
+      this.server as unknown as IEventDispatchingSocket,
+      getFrameProfiler(),
+    );
+    // Always reported (not just in debug mode): a rejected handshake — wrong
+    // game server password, bad access token — is otherwise invisible, and the
+    // client would sit on the loading screen forever.
+    this.server.on("connect_error", (e: Error): void => {
+      console.error(
+        `[GameServerConnection] Connection error for '${this.game_server_url}':`,
+        e,
+      );
+      handlers?.onConnectError?.(e);
+    });
+    this.connect();
+  }
+
+  private openSocketIoConnection(
+    auth: GameServerConnectionAuth,
+  ): Socket<ServerToClientEvents, ClientToServerEvents> {
+    return io(this.game_server_url, {
       path: "/lorahworld.socket/",
       autoConnect: false,
       // Open the WebSocket straight away instead of long-polling first and
@@ -171,35 +215,6 @@ class GameServerConnection {
           });
       },
     });
-    if (this.debug) {
-      this.server.on("connect", (): void => {
-        console.log(
-          `[GameServerConnection] Connected to '${this.game_server_url}' (socket id: '${this.server.id}')`,
-        );
-      });
-      this.server.on("disconnect", (reason: string): void => {
-        console.log(
-          `[GameServerConnection] Disconnected from '${this.game_server_url}': ${reason}`,
-        );
-      });
-    }
-    // Time every incoming event's handlers (and the React re-render they
-    // trigger) for the frame profiler — see game/perf.
-    instrumentSocketEventDispatch(
-      this.server as unknown as IEventDispatchingSocket,
-      getFrameProfiler(),
-    );
-    // Always reported (not just in debug mode): a rejected handshake — wrong
-    // game server password, bad access token — is otherwise invisible, and the
-    // client would sit on the loading screen forever.
-    this.server.on("connect_error", (e: Error): void => {
-      console.error(
-        `[GameServerConnection] Connection error for '${this.game_server_url}':`,
-        e,
-      );
-      handlers?.onConnectError?.(e);
-    });
-    this.connect();
   }
 
   public get io(): Socket<ServerToClientEvents, ClientToServerEvents> {

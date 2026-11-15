@@ -1,10 +1,9 @@
 // world-runtime.ts
 //
-// The side-effectful dependencies a WorldHandle needs to run a world: spawning
-// the worker thread, loading the world's persisted terrain, and persisting
-// freshly generated chunks. Bundling them behind an interface keeps WorldHandle
-// / WorldManager unit-testable (tests inject fakes; production wires the real
-// Worker + database).
+// The dedicated server's world runtime (`@lorahworld/game-server`'s
+// IWorldRuntime): each world's game loop runs on a Bun worker thread of its
+// own, and its terrain, blocks and departing players are loaded from and
+// persisted to Postgres.
 
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,7 +16,13 @@ import {
   getWorldDayLengthMs,
   resolveWorldTimeEpochMs,
 } from "@lorahworld/common/WorldTime";
-import WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
+import WorldPersistenceQueue from "@lorahworld/game-server/terrain/WorldPersistenceQueue";
+import type {
+  ILoadedWorldTerrain,
+  IWorldRuntime,
+  IWorldWorker,
+} from "@lorahworld/game-server/world/world-runtime";
+import { asSocketBinary } from "./socket-binary";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";
 import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
@@ -41,7 +46,7 @@ import type { AtmosphereTypeId } from "@lorahworld/common/Atmosphere";
 import type {
   TMainToWorkerMessage,
   TWorkerToMainMessage,
-} from "./world-messages";
+} from "@lorahworld/game-server/world/world-messages";
 
 /**
  * Locate the world worker module. In development Bun runs the TypeScript source
@@ -66,57 +71,7 @@ export function resolveWorkerUrl(base: string = import.meta.url): URL {
   return new URL(`./world.worker.${fallbackExt}`, base);
 }
 
-/** The minimal worker surface WorldHandle depends on (real Worker or a fake). */
-export interface IWorldWorker {
-  postMessage(message: TMainToWorkerMessage): void;
-  terminate(): void;
-  addEventListener(
-    type: "message",
-    listener: (event: { data: TWorkerToMainMessage }) => void,
-  ): void;
-}
-
-export interface ILoadedWorldTerrain {
-  terrain: IWorldTerrainData;
-  // The world's persisted voxel blocks (generated trees + player builds).
-  blocks: IWorldBlockData;
-  // The terrain generator the world is stored with (DB row is authoritative).
-  terrain_generator: string;
-  // Unix timestamp (ms) the world's clock runs from: the world's own time
-  // epoch, or the epoch derived from the last admin `setTime` override.
-  time_epoch_ms: number;
-  // The world's mob spawning setting (DB row is authoritative; 'peaceful'
-  // worlds only spawn the passive animals, 'no-mobs' worlds nothing).
-  mob_spawning: MobSpawningSetting;
-  // The world's mob despawning setting (DB row is authoritative; 'never'
-  // worlds keep mobs until killed).
-  mob_despawning: MobDespawningSetting;
-  // The world's ground / air movement friction (DB row is authoritative).
-  movement_friction: WorldMovementFriction;
-  // The world's atmosphere type (DB row is authoritative): sky, fog, light
-  // and which weather the world can have.
-  atmosphere: AtmosphereTypeId;
-  // What a killed player's inventory does (DB row is authoritative).
-  inventory_on_death: InventoryOnDeathSetting;
-  // Whether rifts to dungeons open in the world (DB row is authoritative).
-  dungeon_portals: DungeonPortalsSetting;
-  // Whether players may change the world's blocks (DB row is authoritative).
-  building: BuildingSetting;
-  // What makes the world a dungeon (its world_dungeons row), or null.
-  dungeon: WorldDungeon | null;
-}
-
-export interface IWorldRuntime {
-  createWorker(): IWorldWorker;
-  loadTerrain(worldId: string): Promise<ILoadedWorldTerrain>;
-  /**
-   * The world's single background write queue (generated chunks, player
-   * block edits AND departing players' state) — one queue so writes apply
-   * in game-loop order and a block edit can never race the insert of the
-   * chunk it edits.
-   */
-  createPersistenceQueue(worldId: string): WorldPersistenceQueue;
-}
+export type { IWorldWorker, ILoadedWorldTerrain, IWorldRuntime };
 
 export interface ICreateWorldRuntimeOpts {
   db: Kysely<LorahworldServerDatabaseTables>;
@@ -134,6 +89,9 @@ export function createWorldRuntime({
   logger,
 }: ICreateWorldRuntimeOpts): IWorldRuntime {
   return {
+    // The Socket.IO engine only sends Node Buffers as binary
+    socketBinary: asSocketBinary,
+
     createWorker(): IWorldWorker {
       const worker = new Worker(resolveWorkerUrl(), { type: "module" });
       return {

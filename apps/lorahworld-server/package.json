@@ -8,9 +8,7 @@
     "build:bundle": "SCHEMAVAULTS_APP_ENVIRONMENT=production NODE_ENV=production bun build ./src/index.ts --outdir ./dist --format esm --target bun --external next && SCHEMAVAULTS_APP_ENVIRONMENT=production NODE_ENV=production bun build ./src/world/world.worker.ts --outdir ./dist --format esm --target bun --external next",
     "build": "bun run typecheck && bun run build:bundle && bun run build:migrations",
     "start": "NODE_ENV=production PORT=4269 bun run ./dist/index.js",
-    "typecheck": "tsc --project tsconfig.json --noEmit",
-    "perf:walk": "NODE_ENV=test bun run ./src/perf/bench/walk-benchmark.ts",
-    "perf:sprint": "NODE_ENV=test bun run ./src/perf/bench/sprint-benchmark.ts"
+    "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "dependencies": {
     "socket.io": "4.8.3",
@@ -18,6 +16,7 @@
     "@schemavaults/dbh": "0.14.0",
     "@schemavaults/auth-server-sdk": "0.42.0",
     "@lorahworld/common": "workspace:*",
+    "@lorahworld/game-server": "workspace:*",
     "zod": "3.25.8",
     "winston": "3.18.3"
   },

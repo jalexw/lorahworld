@@ -8,7 +8,7 @@ import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type { PersistedCharacterState } from "@lorahworld/common/player";
 import getCharacterState from "@/db/queries/character-states/getCharacterState";
 import saveCharacterState from "@/db/queries/character-states/saveCharacterState";
-import type { ICharacterStateStore } from "./ICharacterStateStore";
+import type { ICharacterStateStore } from "@lorahworld/game-server/characters/ICharacterStateStore";
 
 export class DbCharacterStateStore implements ICharacterStateStore {
   private readonly db: Kysely<LorahworldServerDatabaseTables>;

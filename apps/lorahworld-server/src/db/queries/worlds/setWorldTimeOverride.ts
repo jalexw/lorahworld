@@ -12,16 +12,9 @@ import type { WorldsTableRowUpdate } from "@/db/tables/worlds";
 import { normalizeDaylightCyclePhase } from "@lorahworld/common/WorldTime";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
-export interface ISetWorldTimeOverrideOpts {
-  /** World to set the time in; omit (or null) to set every world's time. */
-  world_id?: string | null;
-  /** Daylight cycle value to set; normalized into [0, 1) before it is stored. */
-  daylight_cycle: number;
-  /** Unix timestamp (ms) the override takes effect at. */
-  applied_at_ms: number;
-  /** uid of the admin running the command. */
-  applied_by_uid: string;
-}
+import type { ISetWorldTimeOverrideOpts } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { ISetWorldTimeOverrideOpts };
 
 /**
  * Write the time override to one world (or to every world when no world id is

@@ -7,13 +7,9 @@ import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
 const worldDefinitionSchema = createWorldDefinitionSchema(z)
 
-/**
- * What inserting a new world did: stored it, or found its id or its name
- * (both unique) already taken.
- */
-export type TCreateWorldResult =
-  | { created: WorldDefinition }
-  | { taken: "id" | "name" }
+import type { TCreateWorldResult } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { TCreateWorldResult };
 
 /**
  * Insert a brand new world row. A world whose id or name is already taken is

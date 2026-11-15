@@ -2,11 +2,9 @@ import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type { NewAdminsTableRow } from "@/db/tables/admins";
 
-export interface IEnsureAdminExistsOpts {
-  uid: string;
-  /** Free-form note stored with a newly inserted admin row. */
-  note?: string | null;
-}
+import type { IEnsureAdminExistsOpts } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { IEnsureAdminExistsOpts };
 
 /**
  * Grant admin rights to a uid if it does not have them already. Used to seed

@@ -14,10 +14,9 @@ import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import createWorld, { type TCreateWorldResult } from "@/db/queries/worlds/createWorld";
 
-export interface ICreateDungeonWorldOpts {
-  world: WorldDefinition;
-  dungeon: WorldDungeon;
-}
+import type { ICreateDungeonWorldOpts } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { ICreateDungeonWorldOpts };
 
 /** The dungeon world stored, or null when its id was already taken. */
 export default async function createDungeonWorld(

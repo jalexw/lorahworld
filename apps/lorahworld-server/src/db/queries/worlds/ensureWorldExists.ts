@@ -13,25 +13,9 @@ import type { NewWorldsTableRow } from "@/db/tables/worlds";
 import type { AtmosphereTypeId } from "@lorahworld/common/Atmosphere";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
-export interface IEnsureWorldExistsOpts {
-  id: string;
-  name: string;
-  terrain_generator: string;
-  /** Mob spawning setting for a newly created row (stored row wins). */
-  mob_spawning: MobSpawningSetting;
-  /** Mob despawning setting for a newly created row (stored row wins). */
-  mob_despawning: MobDespawningSetting;
-  /** Movement friction for a newly created row (stored row wins). */
-  movement_friction: WorldMovementFriction;
-  /** Atmosphere type for a newly created row (stored row wins). */
-  atmosphere: AtmosphereTypeId;
-  /** Inventory-on-death rule for a newly created row (stored row wins). */
-  inventory_on_death: InventoryOnDeathSetting;
-  /** Dungeon portal setting for a newly created row (stored row wins). */
-  dungeon_portals: DungeonPortalsSetting;
-  /** Building setting for a newly created row (stored row wins). */
-  building: BuildingSetting;
-}
+import type { IEnsureWorldExistsOpts } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { IEnsureWorldExistsOpts };
 
 /**
  * Insert the world row if it does not exist yet, then return the stored

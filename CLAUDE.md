@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Lorahworld is a 3D multiplayer fantasy RPG built with a Bun/Turborepo monorepo. The game features real-time multiplayer via Socket.IO with a tick-based authoritative server.
+Lorahworld is a 3D multiplayer fantasy RPG built with a Bun/Turborepo monorepo. The game features real-time multiplayer via Socket.IO with a tick-based authoritative server — and the same server, as a library, runs inside the browser for offline single-player (the client is a PWA).
 
 ## Commands
 
@@ -25,18 +25,22 @@ bun run typecheck
 bun run test
 
 # Run tests for a specific workspace
-bun run test --filter apps/lorahworld-server
-bun run test --filter apps/lorahworld-client
-bun run test --filter packages/lorahworld-common
+bun run test --filter @lorahworld/game-server   # the game loop, world manager, socket handlers
+bun run test --filter @lorahworld/server        # the dedicated server's config, auth, database
+bun run test --filter @lorahworld/client
+bun run test --filter @lorahworld/common
 
 # Run a single test file
 bun test path/to/file.test.ts
 ```
 
-The apps consume the common package's **built** `dist`, so after changing
+The apps consume the packages' **built** `dist`, so after changing
 `packages/lorahworld-common` run `cd packages/lorahworld-common && bun run build`
-before typechecking or testing the server or client (`bun run typecheck` /
-`bun run test` at the root go through turbo, which builds common first).
+— and after changing `packages/lorahworld-game-server` (which itself consumes
+common's `dist`) `cd packages/lorahworld-game-server && bun run build` —
+before typechecking or testing what depends on them (`bun run typecheck` /
+`bun run test` at the root go through turbo, which builds the packages
+first; a running `bun run dev` needs a restart to pick a rebuilt package up).
 
 ### Local dev without the auth server
 
@@ -68,19 +72,29 @@ as the server is concerned.
 Production deployment, the game server password, granting admins, and the
 healthcheck endpoints are documented for operators in `README.md`.
 
+### Playing with no server at all
+
+`http://localhost:4268/play-offline` needs neither the game server nor
+Postgres: the game server runs in a Web Worker of the page, on in-memory
+storage (nothing is saved). It is the quickest way to try a gameplay change
+in a browser. The service worker that makes the client open with no
+connection only registers in production builds — see the `offline-play`
+skill.
+
 ## Monorepo Structure
 
-- **apps/lorahworld-client** — Next.js 16 + React 19 + React Three Fiber client (port 4268). `src/app/` routes (the lobby pages under `(authenticated)/game/(dashboard)/` — the lobby, the characters page, the character editor, the admin worlds page — share the `@schemavaults/ui` `DashboardLayout` chrome — sidebar navigation with an admin-only group, the server chat in the top bar, a "Leave Server" footer button — while `game/play` and the first-join `game/welcome` flow stay fullscreen outside that route group), `src/game/` the Three.js game (scene, camera, HUD, controls, per-feature stores under `src/game/stores/`), `src/components/` (character editor, headshots, wiki, the lobby's server chat panel, the title screen and its sky backdrop), `src/contexts/`, `src/hooks/`, `src/lib/` (pure helpers).
-- **apps/lorahworld-server** — Bun + Socket.IO authoritative game server (port 4269). Each world runs in its own worker; see the `game-server` skill.
+- **apps/lorahworld-client** — Next.js 16 + React 19 + React Three Fiber client (port 4268), a PWA: `public/sw.js` keeps it on the device, and `src/offline/` + the `/play-offline` page run the game single-player against a game server inside a Web Worker (see the `offline-play` skill). `src/app/` routes (the lobby pages under `(authenticated)/game/(dashboard)/` — the lobby, the characters page, the character editor, the admin worlds page — share the `@schemavaults/ui` `DashboardLayout` chrome — sidebar navigation with an admin-only group, the server chat in the top bar, a "Leave Server" footer button — while `game/play` and the first-join `game/welcome` flow stay fullscreen outside that route group), `src/game/` the Three.js game (scene, camera, HUD, controls, per-feature stores under `src/game/stores/`), `src/components/` (character editor, headshots, wiki, the lobby's server chat panel, the title screen and its sky backdrop), `src/contexts/`, `src/hooks/`, `src/lib/` (pure helpers).
+- **apps/lorahworld-server** — the dedicated game server (port 4269): a thin Bun host around `@lorahworld/game-server` that supplies Socket.IO (with the auth / password middlewares), Postgres (`src/db/`, the stores, migrations), the env config and one worker thread per world; see the `game-server` skill.
 - **apps/lorahworld-deploy-webhook** — zero-dependency Bun sidecar on the production VM (port 4270, loopback) that redeploys on push to main; see `README.md` ("Automatic deploys").
 - **apps/lorahworld-pr-screenshot-bot** — Playwright bot behind `.github/workflows/pr-screenshots.yml`; boots the stack in insecure dev mode on PR builds (the world spawning no mobs, the bot's uid seeded as an admin so it can run `setWeather`, `setTime` and `setMobSpawning` — it switches the world to `no-mobs` (peaceful would keep its animals) and waits for the mobs to clear before any in-world shot, and streams a larger render distance than the client's default at a fixed full resolution), screenshots the first-join welcome / lobby / spawn / the arrival's swoop (held a moment in with `pinWorldArrival`) / the overworld sky in each weather condition / the stars at midnight, the full moon and the morning sun / a two-player scene / the touch controls from a phone-sized touch context / the character editor, pushes the PNGs to the `pr-screenshots` branch, and upserts one PR comment embedding them. Its `bun run profile:sprint` is the headless sprint profile (see the `client-performance` skill).
+- **packages/lorahworld-game-server** — the game server itself, as a library (`@lorahworld/game-server/*`): `create-game-server.ts` (the composition root every host calls), `game-loop/`, `world/` (WorldManager, WorldHandle, the world worker), `socket-handlers/`, `admin/` and `dungeons/` controllers, `terrain/` (the persistence queue), `perf/`, and the seams a host fills — `transport/` (sockets), `storage/` (with the in-memory storage), `world/world-runtime.ts` — plus `local/`, the complete in-browser host. No Socket.IO, Postgres, `node:` or `process.env` in it: it must run in a browser worker.
 - **packages/lorahworld-common** — shared types, Zod schemas, and game logic (`@lorahworld/common/*`, exports mapped in its `package.json`): `GameState/` (schema + builder + `simulation/`), `SocketEvents/`, `player/`, `physics/`, `Terrain/`, `Blocks/`, `Inventory/`, `Equipment/`, `Combat/`, `Archery/`, `SkillTrees/`, `ItemAbilities/`, `PlayerStats/`, `StatusEffects/`, `Farming/`, `Crafting/`, `Potions/`, `Structures/` (with the castles' loot tables), `Prefabs/` (the map editor's pre-made structures), `MapEditor/` (its reach, palette and terrain brush), `Dungeons/`, `Tutorial/` (the tutorial world new characters start in), `Npcs/` (NPCs and their dialog trees), `TestWorlds/`, `Atmosphere/`, `GameModes/`, `WorldTime.ts`, `WorldDefinition.ts`, `GameServerHttpRoutes.ts`.
 
 Both client and server use `@/*` for `./src/*`.
 
 ## Core Design Rules
 
-- **The server is authoritative.** Every world runs a tick-based game loop (default 40 ticks/sec) in `apps/lorahworld-server/src/game-loop/`: process queued inputs → simulate → broadcast. Game logic lives in the shared `GameState/game-state-builder.ts` and `GameState/simulation/*` (pure functions taking the state, config, living players and a log callback) so the client can predict movement with the same physics. The client never edits state locally except the documented optimistic block edits; inventory, combat, and world membership all come back from the server.
+- **The server is authoritative — wherever it runs.** Every world runs a tick-based game loop (default 40 ticks/sec) in `packages/lorahworld-game-server/src/game-loop/` (on the dedicated server, or in the page's Web Worker when playing offline): process queued inputs → simulate → broadcast. Game logic lives in the shared `GameState/game-state-builder.ts` and `GameState/simulation/*` (pure functions taking the state, config, living players and a log callback) so the client can predict movement with the same physics. The client never edits state locally except the documented optimistic block edits; inventory, combat, and world membership all come back from the server.
 - **Content is data in registries, not branches in code.** Items (`Inventory/item-type-registry.ts`; wearables are items with a `wearable` definition), equipment slots (`Equipment/`), rig styles (`player/rig/`), spells (`Combat/spells/`, one file per school), melee strikes (`Combat/MeleeStrike.ts`), mobs (`Combat/MobType.ts`), bows (`Archery/bows.ts`), skill trees and skills (`SkillTrees/`), blocks (`Blocks/BlockType.ts`), growing blocks — crops and bee hives (`Farming/`), crafting recipes, stations and material groups (`Crafting/`), potions (`Potions/`), structures and loot tables (`Structures/`), the map editor's prefabs (`Prefabs/`) and terrain brush tools (`MapEditor/`), dungeons (`Dungeons/dungeons/`), NPCs and their dialog (`Npcs/`), player stats (`PlayerStats/`), status effects (`StatusEffects/`), wands and grimoires (`Inventory/`), terrain generators (`Terrain/ChunkTerrainGenerator/registry.ts`), atmosphere types and weather conditions (`Atmosphere/`), player game modes — survival, spectator, map editor (`GameModes/`) —, animation clips, sound effects, and projectile/mob client models are all registries. Adding an entry is what adds a feature: the schemas, wire events, HUD, and the in-client wiki (`/docs`) walk the registry. Look for the registry before adding a `switch`.
 - **Mouse and touch produce the same inputs.** The keyboard and the touch controls' stick both resolve to one `MovementIntent` (`game/controls/movement-intent.ts`), the mouse buttons and the touch Attack / Use buttons press the same `IGameActions`, and anything that reads the aim gates on `isAimEngaged()` (pointer lock *or* touch controls), never on the pointer lock alone — see the `mobile-touch-controls` skill.
 - **The wire protocol is typed once.** `SocketEvents/ClientToServerEvents.ts` and `ServerToClientEvents.ts` are the source of truth for every socket event; each payload has its own request/event file with a Zod schema beside it. Do not list events elsewhere — read those files.
@@ -96,7 +110,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | Skill | Covers |
 | --- | --- |
 | `socket-events` | The Socket.IO protocol: where request/event types and schemas live, server handlers, client handler hooks, admin acknowledged commands, and how to add an event end-to-end. |
-| `game-server` | Server runtime: world workers and `WorldManager`, the game loop and post-tick broadcast, per-player rooms, persistence queue, database tables and queries, auth / game-server-password middleware, HTTP healthcheck routes. |
+| `game-server` | Server runtime: the `@lorahworld/game-server` package and what a host supplies (sockets, storage, world runtime), the dedicated server app around it, world workers and `WorldManager`, the game loop and post-tick broadcast, per-player rooms, persistence queue, database tables and queries, auth / game-server-password middleware, HTTP healthcheck routes. |
 | `terrain` | Terrain schemas and geometry (flat tiles, ramps, cliffs, smooth heightfield tiles with shallow / deep / frozen water), chunk terrain generators (`biome_v2` default — smooth ground, seas and lakes — and the terraced `biome_v1`, with their procedural tree variants and boulders), `TerrainMap`, chunk streaming and render distance, procedural textures, the smooth terrain mesh and the water shader (waves, surf, ripples, splashes), and the deterministic test worlds. |
 | `voxel-blocks` | The block registry (the masonry — stone bricks, cobblestone, stairs, battlements — the chest, the oak fence whose rails join its neighbours, and still water among it), the cottage blocks (cherry and birch planks, the hay bale, the bookshelf, the woven rug, the flower pot, the glowing lantern), the village blocks (pine planks, thatch and thatch stairs, oak stairs, clay bricks, plaster, the timber frame, the glass window, the barrel, the oak table and chair), the water fountain (solid, its spray and babble on the client, watering the crops beside it), the cottagecore decorations (pantry shelf, crockery dresser, patchwork quilt, picnic blanket, candles, picnic basket, tea table, rose trellis) and the white picket fence, the castle blocks (mossy, cracked and chiseled stone bricks, the arrow slit, the iron portcullis, the heraldic banner, the suit of armour, the weapon rack, ivy and cobwebs), and the glowing blocks' lights, orientable blocks' facing and container blocks' contents, block collision and raycasting, place/break wire flow and validation, client instanced rendering, and optimistic edits. |
 | `magic` | Everything a spell does besides fly: status effects on players and mobs (haste, water walking, barrier, bound, burning… — where each is read, how they reach client prediction), self buffs, party auras and heals, strikes round an aimed point, buffing projectiles and debuff riders, per-spell recasts, staves vs. wands, the arcane (Frieren-inspired), frost and enchantment schools, grimoires (an advanced spell is learned only with its book carried) and where they drop (the dungeon hoard chest, castle treasure), `spellEffectPlayed`, and the HUD's status bar and the spell / status visuals. |
@@ -123,6 +137,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | `game-screenshots` | Screenshots of the game in an agent session that show the subject: clear weather and noon pinned through the debug handle, no mobs, render distance 10–12 so the view fog sits far off, framing the subject short of the fog, avoiding snow / sand haze, settling, pointer lock and first person, and looking at every shot before showing it. |
 | `wiki-docs` | The in-client `/docs` wiki: registry-driven pages, anchors, navigation, and mob previews. |
 | `database-migrations` | Authoring and running `@schemavaults/dbh` Kysely migrations (installed by the SessionStart hook). |
+| `offline-play` | Offline single-player and the PWA: the local game server (in-memory transport and storage, in-process worlds) the client boots in a Web Worker, the `/play-offline` page and its session, the local socket behind `GameServerConnection`, `GameExitContext`, and the service worker — precache manifest, registration, updates, the cached-worker pitfall. |
 | `small-modules` | Keeping files under ~200 lines: splitting a module into a folder of sub-modules behind a barrel, one registry entry per file, and writing logic as standalone, testable pure functions. |
 
 When you change how a subsystem works, update its skill rather than growing this file.

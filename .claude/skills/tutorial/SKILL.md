@@ -28,7 +28,7 @@ Shared code: `packages/lorahworld-common/src/Tutorial/`
   despawning, `keep_all`, no rifts, building disabled so the walls stand).
   The ids live in the import-free `tutorial-ids.ts` so the terrain generator
   registry can reach the generator without a load-order cycle.
-- `main.ts` ensures the row (`tutorial/tutorial-world-row.ts`) while the
+- `create-game-server.ts` ensures the row (`tutorial/tutorial-world-row.ts`) while the
   tutorial is enabled, and hands the `WorldManager` its policy
   (`{ world_id, enabled }`) either way. `WorldDeletionController` re-creates
   the world after an admin deletes it (while enabled), like the default

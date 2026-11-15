@@ -8,6 +8,17 @@ The 3D magic fantasy RPG
 
 [https://lorahworld.jalexw.ca](https://lorahworld.jalexw.ca)
 
+## Playing offline
+
+The client is a PWA: once a visitor has loaded it, a service worker keeps
+the game on their device, and **Play Offline** on the title screen
+(`/play-offline`) runs it single-player with no connection — the game server
+itself (`packages/lorahworld-game-server`, the same code the dedicated
+server runs) is started inside the page. Nothing is saved between offline
+sessions, and no account or game server is involved. It needs nothing from
+an operator beyond serving the client over HTTPS (service workers require
+it).
+
 ## Production deployment
 
 The game server runs in production as a docker compose stack (Postgres + the
@@ -476,7 +487,7 @@ exit
   ticks broken down). Set `PERF_LOG_REPORTS=true` in `.env` to log every
   report window (`PERF_REPORT_INTERVAL_SECONDS`, default 10) as well. To
   reproduce a walk through a large world offline:
-  `cd apps/lorahworld-server && bun run perf:walk -- --explored=30`.
+  `cd packages/lorahworld-game-server && bun run perf:walk -- --explored=30`.
 - **Database data** persists on the host in
   `/home/lorahworld/lorahworld/docker/postgres/data` (bind mount) — include
   it in VM backups. The app role/database are only

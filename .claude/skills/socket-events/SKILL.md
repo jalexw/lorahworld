@@ -36,7 +36,7 @@ client emit ──▶ socket-handlers/<group>/<event>.ts (Zod safeParse, socket-
            ──▶ server.to(room).emit(...)  (world room, or a per-player room)
 ```
 
-Server files (`apps/lorahworld-server/src/`):
+Server files (`packages/lorahworld-game-server/src/` — the game server package, which the dedicated server and offline play both run; see the `game-server` skill):
 
 | File | Role |
 | --- | --- |
@@ -66,7 +66,7 @@ Client files (`apps/lorahworld-client/src/`):
 - **Movement vs. actions.** `playerMove` carries one `ClientControlsInput` per fixed physics step (the client emits exactly one per 1/60 s and predicts it at once; the server runs each in turn, holding the last one when none is queued and dropping the oldest of a late burst); anything that must not be dropped (attack, cast, place, break, inventory ops) is its own event queued into the action queue.
 - **Admin commands acknowledge.** `setTime`, `setWeather`, `setMobSpawning`, `setInventoryOnDeath`, `setBuilding`, `queryWorlds`, `createWorld`, `deleteWorld`, `swapWorld`, `healPlayer`, `giveItem`, `grantSkillExperience`, `grantLoadout`, `setGodMode`, `sendServerAnnouncement` take an `ack` callback returning `{ ok, reason? , ... }` so the chat prints the server's real outcome (including refusals for non-admins). Commands whose effect lives inside a world worker (`healPlayer`, `giveItem`, `grantSkillExperience`, `grantLoadout`, `setGodMode`) go through a request-id round trip: `adminPlayerCommand` input → `onAdminPlayerCommandResults` tick hook → `adminPlayerCommandResults` worker message → `WorldHandle` settles the promise.
 - **Unicast where payloads are heavy or private.** Set `to_uid` on the broadcast message (`terrainLoaded`, `inventoryUpdated`, terrain query answers).
-- **Bulk goes binary, as Buffers.** `terrainLoaded` travels packed (`Terrain/packed-terrain-payload/`): its bulk in typed arrays, which the worker transfers to the main thread and Socket.IO sends as binary attachments — JSON-encoding thousands of blocks on the main thread stalled every world's sockets. The server's engine (`@socket.io/bun-engine`) only sends Node Buffers as binary: anything else is stringified into a text frame and the browser drops the connection with a parse error, so wrap typed arrays with `world/socket-binary.ts` right before emitting. `mapEdited` (a map editor's prefab or terrain brush stroke, see `map-editor`) rides the same packed payload (`AnnounceMapEditedEvent.ts`, `packedMapEditedEventForSocket`). A browser receives each attachment as an ArrayBuffer (Node's client, a Buffer), so read them through `binary-views.ts`.
+- **Bulk goes binary, as Buffers.** `terrainLoaded` travels packed (`Terrain/packed-terrain-payload/`): its bulk in typed arrays, which the worker transfers to the main thread and Socket.IO sends as binary attachments — JSON-encoding thousands of blocks on the main thread stalled every world's sockets. The server's engine (`@socket.io/bun-engine`) only sends Node Buffers as binary: anything else is stringified into a text frame and the browser drops the connection with a parse error, so the dedicated server's world runtime hands the package a `socketBinary` wrapper (`asSocketBinary` in the app's `world/socket-binary.ts`) that `WorldHandle` applies to every packed section right before emitting (the package's `world/socket-binary.ts`). Offline play's in-memory transport needs none: its packets are structured-cloned, typed arrays intact. `mapEdited` (a map editor's prefab or terrain brush stroke, see `map-editor`) rides the same packed payload (`AnnounceMapEditedEvent.ts`, `packedMapEditedEventForSocket`). A browser receives each attachment as an ArrayBuffer (Node's client, a Buffer), so read them through `binary-views.ts`.
 - **Anything needing Postgres is decided on the main thread** before the input is forwarded (portal destination existence, character ownership, admin status).
 
 ## Adding a client→server event
@@ -76,7 +76,7 @@ Client files (`apps/lorahworld-client/src/`):
 3. If it reaches a world: add a `kind` to `TWorldInputMessage` in `world/world-messages.ts`, a queue/forwarder in `WorldManager` + `WorldHandle`, a queue entry in `game-loop/game-loop.ts`, a `case` in `process-inputs.ts`, and the resolving function in `packages/lorahworld-common/src/GameState/simulation/` (see the existing `apply-*.ts` files) wired through a one-line builder method.
 4. Write the handler module under `socket-handlers/<group>/` (parse, gate, forward — use `createWorldInputHandler` for a plain world input, `createAdminCommandHandler` for an acknowledged admin command) and add it to `socket-handlers/registry.ts`; the registry's type will not compile until you do.
 5. Emit from the client (usually a `game/controls/*` or HUD hook) through the typed socket.
-6. Tests: a `GameTick*.test.ts` in `apps/lorahworld-server/src/game-loop/` for the loop behaviour, `setup-connection-handlers.test.ts` for socket gating (it drives the real registry through fake sockets), and a common-package test for the simulation function.
+6. Tests: a `GameTick*.test.ts` in `packages/lorahworld-game-server/src/game-loop/` for the loop behaviour, `setup-connection-handlers.test.ts` for socket gating (it drives the real registry through fake sockets), and a common-package test for the simulation function.
 
 ## Adding a server→client event
 

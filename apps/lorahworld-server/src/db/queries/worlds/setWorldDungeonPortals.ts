@@ -16,12 +16,9 @@ import type {
 import type { WorldsTableRowUpdate } from "@/db/tables/worlds";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
-export interface ISetWorldDungeonPortalsOpts {
-  /** World to set; omit (or null) to set every world's setting. */
-  world_id?: string | null;
-  /** The setting to store. */
-  dungeon_portals: DungeonPortalsSetting;
-}
+import type { ISetWorldDungeonPortalsOpts } from "@lorahworld/game-server/storage/world-storage-types";
+
+export type { ISetWorldDungeonPortalsOpts };
 
 /**
  * Write the dungeon portal setting to one world (or to every world when no

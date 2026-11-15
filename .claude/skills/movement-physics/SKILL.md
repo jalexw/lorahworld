@@ -176,13 +176,13 @@ through `IPhysicsEngine.setPlayerMovementEffects`
   `blockOverlapDepth`); `runner.crouching()` is the step's crouch.
 - `Structures/castle/castle-stairs-walk.test.ts` — an abandoned castle's
   gate stairs and wall-walk flights walked, not jumped.
-- `apps/lorahworld-server/src/game-loop/ParkourE2E.test.ts` — the same
+- `packages/lorahworld-game-server/src/game-loop/ParkourE2E.test.ts` — the same
   course through the real game loop with a client `PhysicsEngine` beside
   it: asserts outcomes, no overlap, and prediction equal to the server —
   position and crouch — (so a missing `setPlayerCollisionBody` or world
   rebuild fails loudly), including a crouch held down by the tunnel roof
   and the stone stairs walked up.
-- `apps/lorahworld-server/src/game-loop/SprintThroughWorldE2E.test.ts` —
+- `packages/lorahworld-game-server/src/game-loop/SprintThroughWorldE2E.test.ts` —
   sprinting through a generated `biome_v2` world (hills, forest) through
   the real game loop (`src/tests/sprint-session/`: a steering bot holds
   sprint and forward, hopping and turning when stopped; stamina runs dry

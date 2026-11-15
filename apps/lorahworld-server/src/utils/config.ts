@@ -58,7 +58,7 @@ import {
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { getSchemaVaultsResourceUrl } from "@schemavaults/auth-server-sdk/oauth-protected-resource";
 import { z } from "zod";
-import { parsePerfReportingConfig, type IPerfReportingConfig } from "./perf-config";
+import { parsePerfReportingConfig, type IPerfReportingConfig } from "@lorahworld/game-server/utils/perf-config";
 import { parseSocketPingTimeoutMs } from "./socket-heartbeat-config";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;

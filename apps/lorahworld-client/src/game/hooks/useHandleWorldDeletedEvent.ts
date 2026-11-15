@@ -24,7 +24,7 @@
 // departing playerLeave the leave cleanup sends is a harmless no-op there.
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import useLeaveGame from "@/hooks/useLeaveGame";
 import { useToast } from "@schemavaults/ui";
 import { useGameServerConnectionRef } from "@/game/hooks/useGameServerConnectionRef";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
@@ -33,7 +33,7 @@ import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents"
 
 function useHandleWorldDeletedEvent(): void {
   const connectionRef = useGameServerConnectionRef();
-  const router = useRouter();
+  const leaveGame = useLeaveGame();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -62,7 +62,7 @@ function useHandleWorldDeletedEvent(): void {
         description: event.reason,
         variant: "destructive",
       });
-      router.push("/game/lobby");
+      leaveGame();
     }
 
     connection.io.on("worldDeleted", onWorldDeleted);
@@ -71,7 +71,7 @@ function useHandleWorldDeletedEvent(): void {
       cancel = true;
       connection.io.off("worldDeleted", onWorldDeleted);
     };
-  }, [connectionRef, router, toast]);
+  }, [connectionRef, leaveGame, toast]);
 }
 
 export { useHandleWorldDeletedEvent, useHandleWorldDeletedEvent as default };

@@ -7,6 +7,7 @@ import { LazyFramerMotionProvider, Toaster, TooltipProvider } from '@schemavault
 import AuthProvider from "./auth/auth-provider";
 import type { AppId, SchemaVaultsAppEnvironment } from "@schemavaults/auth-react-provider";
 import AllowInsecureDevUidAuthContext from "@/contexts/AllowInsecureDevUidAuthContext";
+import ServiceWorkerRegistration from "@/components/service-worker/ServiceWorkerRegistration";
 
 export interface ClientGlobalProvidersProps extends PropsWithChildren {
   environment: SchemaVaultsAppEnvironment;
@@ -38,6 +39,8 @@ export default function ClientGlobalProviders(
           <TooltipProvider>
             {children}
             <Toaster />
+            {/* Keeps the game on the device, for offline play */}
+            <ServiceWorkerRegistration />
           </TooltipProvider>
         </LazyFramerMotionProvider>
       </AuthProvider>

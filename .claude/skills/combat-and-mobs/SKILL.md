@@ -39,7 +39,7 @@ and `GameState/simulation/`.
 
 Player state carries `mana` / `max_mana` (config `max_mana`, scaled per player
 by stats) plus melee/cast cooldown ticks. Tests: `GameState/Combat.test.ts`, `GameState/Overhangs.test.ts` (a mob walking through a gate under a lintel — not a too-tall one, not through the wall —, seeing through it, a wizard's fireball flying through it), `GameState/DungeonMonsters.test.ts` (the skeleton, spiders, wraith and golem), `GameState/CastleMonsters.test.ts` (the hellhound, the dread knight, the Demon King's meteors and cleaver), `GameState/AmbientMobs.test.ts` (spawning by the light, placement clear of every player, the dawn despawn, the animals), `GameState/Bears.test.ts` (daytime spawning under the bear's own cap, in its coats; charging; loot), `GameState/Turkeys.test.ts` (turkeys by day on autumn grass only — never on other or unloaded ground, never at night — in their plumages; loot; `surfaceTerrainTypeAt`), `GameState/BiomeAnimals.test.ts` (the sheep, goats, penguins and camels: by day on each ground of their own, in their variants, beside the roaming animals; never on other or unloaded ground, never at night; loot) — both built on `tests/ambient-spawn-test-world.ts` (a player at the origin, `carpetSpawnRing` laying one terrain type under the whole spawn ring, `spawnMany` noting every spawn) — `Combat/mob-spawn-pool.test.ts`, `Combat/mob-variants.test.ts`, `Atmosphere/world-light.test.ts`,
-`Combat/Spell.test.ts`, `apps/lorahworld-server/src/game-loop/GameTickCombat.test.ts`.
+`Combat/Spell.test.ts`, `packages/lorahworld-game-server/src/game-loop/GameTickCombat.test.ts`.
 
 ## Drowning and water
 

@@ -15,6 +15,7 @@
       "dependencies": {
         "@hookform/resolvers": "3.9.0",
         "@lorahworld/common": "workspace:*",
+        "@lorahworld/game-server": "workspace:*",
         "@react-three/drei": "10.7.4",
         "@react-three/fiber": "9.3.0",
         "@schemavaults/auth-react-provider": "0.20.0",
@@ -68,6 +69,7 @@
       "version": "0.0.29",
       "dependencies": {
         "@lorahworld/common": "workspace:*",
+        "@lorahworld/game-server": "workspace:*",
         "@schemavaults/auth-server-sdk": "0.42.0",
         "@schemavaults/dbh": "0.14.0",
         "@socket.io/bun-engine": "0.1.1",
@@ -88,6 +90,19 @@
         "tsc-alias": "1.8.16",
         "typescript": "5.9.3",
         "zod": "3.25.8",
+      },
+    },
+    "packages/lorahworld-game-server": {
+      "name": "@lorahworld/game-server",
+      "version": "0.0.1",
+      "dependencies": {
+        "@lorahworld/common": "workspace:*",
+        "zod": "3.25.8",
+      },
+      "devDependencies": {
+        "bun-types": "1.4.4",
+        "tsc-alias": "1.8.16",
+        "typescript": "5.9.3",
       },
     },
   },
@@ -185,6 +200,8 @@
     "@lorahworld/common": ["@lorahworld/common@workspace:packages/lorahworld-common"],
 
     "@lorahworld/deploy-webhook": ["@lorahworld/deploy-webhook@workspace:apps/lorahworld-deploy-webhook"],
+
+    "@lorahworld/game-server": ["@lorahworld/game-server@workspace:packages/lorahworld-game-server"],
 
     "@lorahworld/pr-screenshot-bot": ["@lorahworld/pr-screenshot-bot@workspace:apps/lorahworld-pr-screenshot-bot"],
 

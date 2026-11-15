@@ -11,24 +11,24 @@ import {
 import TitleScreen from "@/components/title-screen/TitleScreen";
 import { Button, cn, VisuallyHidden } from "@schemavaults/ui";
 import { CheckCircle, Loader2, LogOut } from "lucide-react";
-import Link from "next/link";
 import { useEffect, type ReactElement } from "react";
-import { useCancelLoadingGameHref } from "./CancelLoadingGameHrefContext";
+import useLeaveGame from "@/hooks/useLeaveGame";
 import { FullscreenPrompt } from "@/game/hud/touch";
 
 interface CancelJoiningGameButtonProps {
-  cancelLoadingHref: string;
+  onCancel: () => void;
 }
 
-function ExitToHomepage({ cancelLoadingHref }: CancelJoiningGameButtonProps): ReactElement {
+function ExitToHomepage({ onCancel }: CancelJoiningGameButtonProps): ReactElement {
   return (
     <div className="absolute top-4 right-4">
-      <Link href={cancelLoadingHref}>
-        <Button className="flex items-center justify-center hover:cursor-pointer p-2">
-          <LogOut className="w-4 md:w-6 h-4 md:h-6" />
-          <VisuallyHidden>Cancel joining game</VisuallyHidden>
-        </Button>
-      </Link>
+      <Button
+        onClick={onCancel}
+        className="flex items-center justify-center hover:cursor-pointer p-2"
+      >
+        <LogOut className="w-4 md:w-6 h-4 md:h-6" />
+        <VisuallyHidden>Cancel joining game</VisuallyHidden>
+      </Button>
     </div>
   );
 }
@@ -70,7 +70,7 @@ export interface GameLoadingPageProps {
  */
 function GameLoadingPage({ fadingOut = false, onFadedOut }: GameLoadingPageProps): ReactElement {
   const loadingStates: GameInitialLoadingState = useGameLoadingState();
-  const cancelLoadingHref = useCancelLoadingGameHref();
+  const cancelLoading = useLeaveGame();
   const progress: GameLoadingProgress = gameLoadingProgress(loadingStates);
 
   // A timer rather than `transitionend`, which never comes with reduced motion
@@ -98,7 +98,7 @@ function GameLoadingPage({ fadingOut = false, onFadedOut }: GameLoadingPageProps
         panelClassName="max-w-md p-4 md:p-6"
         overlay={
           <>
-            <ExitToHomepage cancelLoadingHref={cancelLoadingHref} />
+            <ExitToHomepage onCancel={cancelLoading} />
             <FullscreenPrompt />
           </>
         }

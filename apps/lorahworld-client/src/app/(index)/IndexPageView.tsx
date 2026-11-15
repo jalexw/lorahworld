@@ -5,6 +5,7 @@ import usePreloadConnectPageEffect from "./usePreloadConnectPageEffect";
 import { AuthActionButtons } from "@schemavaults/auth-ui";
 import InsecureDevConnectLink from "./InsecureDevConnectLink";
 import OfflineCharacterAppearanceEditorLink from "./OfflineCharacterAppearanceEditorLink";
+import PlayOfflineLink from "./PlayOfflineLink";
 import DocsLink from "./DocsLink";
 import LogoutLink from "./LogoutLink";
 import TitleScreen from "@/components/title-screen/TitleScreen";
@@ -49,6 +50,8 @@ export default function IndexPageView(): ReactElement {
         />
 
         <InsecureDevConnectLink />
+
+        <PlayOfflineLink />
 
         <OfflineCharacterAppearanceEditorLink />
 

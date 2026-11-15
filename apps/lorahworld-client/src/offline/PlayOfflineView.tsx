@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState, type ReactElement } from "react";
 import { Button, VisuallyHidden } from "@schemavaults/ui";
 import { Home } from "lucide-react";
 import GameExitContext, { type GameExit } from "@/contexts/GameExitContext";
@@ -10,6 +10,7 @@ import TitleScreen from "@/components/title-screen/TitleScreen";
 import OfflineGamePausedPanel from "./OfflineGamePausedPanel";
 import OfflineGameSession from "./OfflineGameSession";
 import OfflineGameSetupForm, { type OfflineGameStart } from "./OfflineGameSetupForm";
+import { DEFAULT_OFFLINE_GAME_SETTINGS } from "./offline-game-settings";
 import useOfflineGameSettingsStore from "./useOfflineGameSettingsStore";
 
 /** A running session: what it was started with, and a key that is new for every one. */
@@ -48,9 +49,13 @@ export default function PlayOfflineView(): ReactElement {
   const [playing, setPlaying] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   // The settings live in localStorage, which the server-rendered page has
-  // not read: the form waits for them rather than open empty
+  // not read. The form is drawn from the first paint all the same, with the
+  // defaults — an empty panel would grow when the form arrived and shift
+  // the whole title screen — and is started over with the saved choices as
+  // the page comes alive (in a layout effect: before the browser paints
+  // that first client render).
   const [hydrated, setHydrated] = useState<boolean>(false);
-  useEffect((): void => setHydrated(true), []);
+  useLayoutEffect((): void => setHydrated(true), []);
 
   const start = useCallback((choice: OfflineGameStart): void => {
     const store = useOfflineGameSettingsStore.getState();
@@ -114,13 +119,14 @@ export default function PlayOfflineView(): ReactElement {
             panelClassName="max-w-2xl p-6"
             overlay={<HomeLink />}
           >
-            {hydrated ? (
-              <OfflineGameSetupForm
-                initialSettings={savedSettings}
-                error={error}
-                onStart={start}
-              />
-            ) : null}
+            <OfflineGameSetupForm
+              // Its fields start from the settings it is given: a new form
+              // once the saved ones are known
+              key={hydrated ? "saved" : "defaults"}
+              initialSettings={hydrated ? savedSettings : DEFAULT_OFFLINE_GAME_SETTINGS}
+              error={error}
+              onStart={start}
+            />
           </TitleScreen>
         )}
       </GameExitContext>

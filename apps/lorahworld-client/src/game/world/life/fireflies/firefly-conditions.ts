@@ -1,11 +1,12 @@
 // firefly-conditions.ts
 //
-// When the fireflies come out: in the overworld's dusk and through the
+// When the fireflies come out: at dusk under an open sky and through the
 // night — fading in as the daylight falls below `FIREFLY_DAYLIGHT_START`,
 // all out by `FIREFLY_DAYLIGHT_FULL` — on a dry evening. Rain puts them
 // out, snow keeps them away, and there are none under water or down in a
 // cavern. Pure, read off the atmosphere frame.
 
+import { isOpenSkyAtmosphere } from "@lorahworld/common/Atmosphere";
 import type { IAtmosphereFrame } from "@/game/world/atmosphere/atmosphere-frame";
 import { clamp01, smoothstep } from "../shared/life-math";
 
@@ -23,7 +24,7 @@ export type TFireflyConditions = Pick<
 
 /** How strongly the fireflies show right now, in [0, 1]. */
 export function fireflyStrength(frame: TFireflyConditions): number {
-  if (frame.atmosphere !== "overworld" || frame.underwater) {
+  if (!isOpenSkyAtmosphere(frame.atmosphere) || frame.underwater) {
     return 0;
   }
   const night: number = smoothstep(FIREFLY_DAYLIGHT_START, FIREFLY_DAYLIGHT_FULL, frame.daylight);

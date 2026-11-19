@@ -11,12 +11,15 @@
 //
 //   - "overworld": open sky following the daylight cycle, with clear, cloudy,
 //     foggy, rainy and stormy spells rolling through (`atmosphere-types/`).
+//   - "fair": the overworld's sky, but only ever clear or partly cloudy, with
+//     no morning mist — nothing closes the view in. For the tutorial vale.
 //   - "cavern": a dark cave everywhere — no daylight whatever the clock says,
 //     dense dark fog, dim light, no weather at all, and no open sky: no sun,
 //     moon or stars. For dungeon worlds.
 
 import type { z as zod } from "zod";
 import { OVERWORLD_ATMOSPHERE } from "./atmosphere-types/overworld";
+import { FAIR_ATMOSPHERE } from "./atmosphere-types/fair";
 import { CAVERN_ATMOSPHERE } from "./atmosphere-types/cavern";
 import {
   isValidWeatherCondition,
@@ -26,6 +29,7 @@ import {
 
 export const ATMOSPHERE_TYPE_IDS = [
   "overworld",
+  "fair",
   "cavern",
 ] as const satisfies readonly string[];
 
@@ -166,6 +170,7 @@ export const ATMOSPHERE_TYPE_DEFINITIONS: Readonly<
   Record<AtmosphereTypeId, IAtmosphereTypeDefinition>
 > = Object.freeze({
   overworld: OVERWORLD_ATMOSPHERE,
+  fair: FAIR_ATMOSPHERE,
   cavern: CAVERN_ATMOSPHERE,
 });
 
@@ -181,6 +186,15 @@ export function getAtmosphereTypeDefinition(
 
 export function listAtmosphereTypeDefinitions(): readonly IAtmosphereTypeDefinition[] {
   return ATMOSPHERE_TYPE_IDS.map(getAtmosphereTypeDefinition);
+}
+
+/**
+ * Whether a world with this atmosphere lies under an open sky (a sun crosses
+ * it) — the overworld and its fair-weather twin, not a cavern — so the
+ * outdoor life (butterflies, fireflies, falling leaves) can be about in it.
+ */
+export function isOpenSkyAtmosphere(id: AtmosphereTypeId): boolean {
+  return getAtmosphereTypeDefinition(id).look.sun;
 }
 
 /**

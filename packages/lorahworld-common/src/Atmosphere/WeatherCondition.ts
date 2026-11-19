@@ -11,12 +11,14 @@
 import type { z as zod } from "zod";
 import { CLEAR_WEATHER } from "./weather-conditions/clear";
 import { CLOUDY_WEATHER } from "./weather-conditions/cloudy";
+import { PARTLY_CLOUDY_WEATHER } from "./weather-conditions/partly-cloudy";
 import { FOG_WEATHER } from "./weather-conditions/fog";
 import { RAIN_WEATHER } from "./weather-conditions/rain";
 import { STORM_WEATHER } from "./weather-conditions/storm";
 
 export const WEATHER_CONDITIONS = [
   "clear",
+  "partly_cloudy",
   "cloudy",
   "fog",
   "rain",
@@ -93,6 +95,7 @@ export const WEATHER_CONDITION_DEFINITIONS: Readonly<
   Record<WeatherCondition, IWeatherConditionDefinition>
 > = Object.freeze({
   clear: CLEAR_WEATHER,
+  partly_cloudy: PARTLY_CLOUDY_WEATHER,
   cloudy: CLOUDY_WEATHER,
   fog: FOG_WEATHER,
   rain: RAIN_WEATHER,

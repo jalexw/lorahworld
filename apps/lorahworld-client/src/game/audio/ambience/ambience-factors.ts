@@ -54,6 +54,7 @@ export const CRICKET_HABITAT: Readonly<Partial<Record<TerrainType, number>>> = {
 /** How much of the birdsong each weather leaves (the rain's precipitation hushes it further). */
 export const BIRD_WEATHER: Readonly<Record<WeatherCondition, number>> = {
   clear: 1,
+  partly_cloudy: 0.9,
   cloudy: 0.65,
   fog: 0.4,
   rain: 0.15,
@@ -63,6 +64,7 @@ export const BIRD_WEATHER: Readonly<Record<WeatherCondition, number>> = {
 /** How many crickets keep chirping in each weather. */
 export const CRICKET_WEATHER: Readonly<Record<WeatherCondition, number>> = {
   clear: 1,
+  partly_cloudy: 1,
   cloudy: 0.9,
   fog: 0.75,
   rain: 0.1,

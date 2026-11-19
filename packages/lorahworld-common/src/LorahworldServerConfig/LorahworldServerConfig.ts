@@ -105,7 +105,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         "Per-second air friction used for the default world and new worlds without one specified (see physics/MovementFriction.ts).",
       ),
       default_atmosphere: createAtmosphereTypeIdSchema(z).describe(
-        "Atmosphere type used for the default world and new worlds without one specified ('overworld' open sky with weather, 'cavern' dark cave with none).",
+        "Atmosphere type used for the default world and new worlds without one specified ('overworld' open sky with weather, 'fair' open sky that stays clear or partly cloudy, 'cavern' dark cave with none).",
       ),
       default_dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
         "Dungeon portal setting used for the default world and new worlds without one specified: 'enabled' opens rifts to dungeons near players now and then, 'disabled' never does.",

@@ -294,7 +294,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
         "Per-second friction on players' horizontal velocity while airborne (0 = frictionless); see createWorldMovementFrictionSchema.",
       ),
       atmosphere: createAtmosphereTypeIdSchema(z).describe(
-        "The world's atmosphere type (see Atmosphere/AtmosphereType.ts): 'overworld' has an open sky following the day/night cycle with clear, cloudy and rainy weather; 'cavern' is a dark cave everywhere with no daylight and no weather.",
+        "The world's atmosphere type (see Atmosphere/AtmosphereType.ts): 'overworld' has an open sky following the day/night cycle with clear, cloudy, foggy, rainy and stormy weather; 'fair' is the same sky that only ever turns partly cloudy; 'cavern' is a dark cave everywhere with no daylight and no weather.",
       ),
       dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
         "Whether rifts to dungeons open near players in this world: 'enabled' opens one now and then (each leads to a dungeon world created on the first entry), 'disabled' never does.",

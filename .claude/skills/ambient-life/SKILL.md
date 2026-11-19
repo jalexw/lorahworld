@@ -89,7 +89,8 @@ times the ambient life's picks as `life`).
   double-sided `MeshStandardMaterial`, instance colours attached up front);
   `resting-height.ts` (ground or water at a point, null off the terrain).
 - **Fireflies** (`fireflies/`, span `life.fireflies`, cells
-  `life.fireflies.cells`): overworld dusk and night (fading in as daylight
+  `life.fireflies.cells`): dusk and night under an open sky
+  (`isOpenSkyAtmosphere`: the overworld and the tutorial's `fair` skies) (fading in as daylight
   drops 0.4 → 0.12), dry (precipitation under 0.25), no snow, not under
   water; 4-unit cells within 24 judged from their ground
   (`FIREFLY_GROUND_WEIGHTS`: grass 1, autumn grass 0.9, dry grass 0.35),

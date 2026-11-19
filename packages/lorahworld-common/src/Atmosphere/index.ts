@@ -25,6 +25,7 @@ export {
   listAtmosphereTypeDefinitions,
   listPossibleWeatherConditions,
   atmosphereSupportsWeather,
+  isOpenSkyAtmosphere,
   type AtmosphereTypeId,
   type HexColor,
   type IAtmosphereFog,

@@ -29,6 +29,10 @@ describe("firefly conditions", () => {
     expect(fireflyStrength(NIGHT)).toBe(1);
   });
 
+  it("brings them out under the fair skies' open sky too", () => {
+    expect(fireflyStrength({ ...NIGHT, atmosphere: "fair" })).toBe(1);
+  });
+
   it("puts them out in rain, snow, under water and in a cavern", () => {
     expect(fireflyStrength({ ...NIGHT, precipitation: 1 })).toBe(0);
     expect(fireflyStrength({ ...NIGHT, precipitation: 1.6 })).toBe(0);

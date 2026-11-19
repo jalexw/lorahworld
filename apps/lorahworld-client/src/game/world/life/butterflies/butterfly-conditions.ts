@@ -1,9 +1,10 @@
 // butterfly-conditions.ts
 //
-// When butterflies are out: by day in the overworld, in clear-ish weather —
+// When butterflies are out: by day under an open sky, in clear-ish weather —
 // fewer under heavy cloud, none in the rain or the snow, none in a gale,
 // none under water. Pure, read off the atmosphere frame.
 
+import { isOpenSkyAtmosphere } from "@lorahworld/common/Atmosphere";
 import type { IAtmosphereFrame } from "@/game/world/atmosphere/atmosphere-frame";
 import { clamp01, smoothstep } from "../shared/life-math";
 
@@ -23,7 +24,7 @@ export type TButterflyConditions = Pick<
 
 /** How strongly the butterflies show right now, in [0, 1]. */
 export function butterflyStrength(frame: TButterflyConditions): number {
-  if (frame.atmosphere !== "overworld" || frame.underwater) {
+  if (!isOpenSkyAtmosphere(frame.atmosphere) || frame.underwater) {
     return 0;
   }
   const day: number = smoothstep(BUTTERFLY_DAYLIGHT_START, BUTTERFLY_DAYLIGHT_FULL, frame.daylight);

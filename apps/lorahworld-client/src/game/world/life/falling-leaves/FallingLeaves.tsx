@@ -15,6 +15,7 @@ import { useFrame } from "@react-three/fiber";
 import { Color, Matrix4, type Camera, type InstancedMesh } from "three";
 import useBlocksStore from "@/stores/useBlocksStore";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
+import { isOpenSkyAtmosphere } from "@lorahworld/common/Atmosphere";
 import { atmosphereFrame } from "@/game/world/atmosphere/atmosphere-frame-instance";
 import {
   FALLING_LEAF_ATLAS_U,
@@ -104,7 +105,7 @@ export default function FallingLeaves(): ReactElement {
         clearLeafPool(pool);
       }
       const { x: cx, y: cy, z: cz } = camera.position;
-      const shown: boolean = atmosphereFrame.atmosphere === "overworld" && !atmosphereFrame.underwater;
+      const shown: boolean = isOpenSkyAtmosphere(atmosphereFrame.atmosphere) && !atmosphereFrame.underwater;
       step.emitters = shown ? tracker.update(useBlocksStore.getState().block_chunks, cx, cy, cz) : NO_EMITTERS;
       if (step.emitters.length === 0 && pool.live === 0) {
         commitLifeInstances(meshes.leaves, 0);

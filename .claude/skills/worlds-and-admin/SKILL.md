@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun, moon and stars, view-distance fog and dawn mist vs. the dark cavern), live weather (clear / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /gamemode, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill), and player game modes (the `GameModes` registry: survival, spectator — no-clip flight, unseen by other players, ignored by mobs, no hitbox, touching nothing — and the admin-only map editor, whose tools are the `map-editor` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, game modes, spectator mode, spectating, flying or no-clip for admins, invisibility, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun, moon and stars, view-distance fog and dawn mist, its always-fair twin for the tutorial vale, vs. the dark cavern), live weather (clear / partly cloudy / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /gamemode, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill), and player game modes (the `GameModes` registry: survival, spectator — no-clip flight, unseen by other players, ignored by mobs, no hitbox, touching nothing — and the admin-only map editor, whose tools are the `map-editor` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, game modes, spectator mode, spectating, flying or no-clip for admins, invisibility, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -68,6 +68,7 @@ test world's own `atmosphere` field) and is an entry in the registry
 | Id | Daylight cycle | Look | Sun, moon & stars | Weather |
 | --- | --- | --- | --- | --- |
 | `overworld` (default) | follows the clock | deep blue zenith paling to a light horizon by day, a warm dusk glow round the rising / setting sun, near-black at night; fog closing in at 50–95 % of the view distance, a dawn mist | sun by day, moon (pale by day) and stars by night (clear enough weather only) | clear / cloudy / fog / rain / storm spells rolling on the transition table |
+| `fair` | follows the clock | the overworld's look (spread from it), but no dawn mist | as the overworld | clear / partly cloudy only — never cloudy, fog, rain or storm, so nothing closes the view in; the tutorial world's (`TUTORIAL_WORLD_ROW_SETTINGS`, migration `00027` moved existing rows) |
 | `cavern` | none (night look around the clock) | near-black sky, dense dark fog, dim light | none — no open sky | fixed clear (no transitions) — for dungeon worlds |
 
 Each entry (one file per type in `Atmosphere/atmosphere-types/`) carries its
@@ -81,17 +82,24 @@ the fog in at sunrise) and the `sun` / `stars` / `moon` flags — and a
 `weather` pattern (`initial`, spell length range in seconds, and
 per-condition weighted `transitions`; an empty table means fixed weather).
 `WeatherCondition.ts` is the second registry (one file per condition in
-`Atmosphere/weather-conditions/`): `clear` / `cloudy` / `fog` / `rain` /
-`storm`, each with the modifiers it applies to whatever atmosphere it
+`Atmosphere/weather-conditions/`): `clear` / `partly_cloudy` (white
+clouds drifting over a blue sky: cover 0.45, a touch of overcast, no fog
+pulled in — only the `fair` atmosphere rolls it) / `cloudy` / `fog` /
+`rain` / `storm`, each with the modifiers it applies to whatever atmosphere it
 happens in (`overcast` grey blend, light and fog multipliers,
 `celestial_visibility` — how much of the sun, moon and stars shows through:
-1 clear, 0.25 fog, 0 cloudy, rain and storm —, `precipitation` and its
+1 clear, 0.85 partly cloudy, 0.25 fog, 0 cloudy, rain and storm —, `precipitation` and its
 `precipitation_intensity` (rain 1, storm 1.6), `cloud_cover`,
 `wind_strength` and `lightning_per_minute` (storms only)). Adding a weather
 condition or an atmosphere type is adding an entry: the simulation, the
-wire, the client renderer, the worlds page, the `/weather` command, the PR
-screenshot bot's weather shots and the `/docs/atmospheres` wiki page all
-walk the tables.
+wire, the client renderer, the worlds page, the `/weather` command and the
+`/docs/atmospheres` wiki page all walk the tables; the client's
+per-condition tables (`bird-conditions.ts`, `ambience-factors.ts`) are
+`Record<WeatherCondition, …>`, so the typecheck asks for a new condition's
+entry there. The PR screenshot bot shoots only the overworld's own
+conditions (its `WEATHER_SHOTS`). Outdoor life asks `isOpenSkyAtmosphere`
+(the type's `look.sun`), never for the `overworld` id, so a new open-sky
+type keeps its butterflies, fireflies and falling leaves.
 
 **The moon** is the clock's, like the sun: `Atmosphere/moon.ts` gives the
 cycle phase (0 new → 0.5 full over `MOON_CYCLE_DAYS`, offset so a new world's
@@ -357,7 +365,7 @@ soon as the mixer's tables (`ambience-factors.ts`) have an entry for it. See
 the `client-audio` skill. The ambient life (`world/life/`) and the birds
 (`world/birds/`) follow the frame as well — see the `ambient-life` skill.
 
-**Admin `/weather <clear|cloudy|fog|rain|storm> [world]`** → `setWeather` (ack) →
+**Admin `/weather <clear|partly_cloudy|cloudy|fog|rain|storm> [world]`** → `setWeather` (ack) →
 `admin/WorldWeatherController.ts`, which targets the named world or every
 loaded world through `WorldManager.setWorldWeather` — the handle remembers
 the atmosphere it loaded with, so a world whose atmosphere cannot have the
@@ -496,7 +504,7 @@ the chat prints the server's real outcome, including refusals:
 | Chat command (`game/chat/chat-commands/commands/`) | Socket command | Server |
 | --- | --- | --- |
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
-| `/weather <clear\|cloudy\|fog\|rain\|storm> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
+| `/weather <clear\|partly_cloudy\|cloudy\|fog\|rain\|storm> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
 | `/mobs <standard\|peaceful\|no-mobs> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears the monsters, no-mobs every mob) |
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/building <enabled\|disabled> [world]` | `setBuilding` | `admin/WorldBuildingController.ts` (persisted for every world but dungeons unless one is named + live; decides the next block edit) |

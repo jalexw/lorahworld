@@ -30,6 +30,7 @@ describe("butterfly conditions", () => {
     expect(butterflyStrength(NOON)).toBe(1);
     expect(butterflyStrength({ ...NOON, daylight: 0 })).toBe(0);
     expect(butterflyStrength({ ...NOON, overcast: 1 })).toBeCloseTo(0.5);
+    expect(butterflyStrength({ ...NOON, atmosphere: "fair" })).toBe(1);
   });
 
   it("keeps them away in rain, snow, a gale, under water and underground", () => {

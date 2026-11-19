@@ -23,7 +23,10 @@ Shared code: `packages/lorahworld-common/src/Tutorial/`
   may not be `tutorial`. The PR screenshot workflow sets it `disabled`.
 - `Tutorial/tutorial-world.ts`: `TUTORIAL_WORLD_ID` (reserved — `createWorld`
   refuses it), `TUTORIAL_WORLD_NAME`, `TUTORIAL_TERRAIN_GENERATOR_ID`
-  (`tutorial_v1`) and `TUTORIAL_WORLD_ROW_SETTINGS` (overworld sky,
+  (`tutorial_v1`) and `TUTORIAL_WORLD_ROW_SETTINGS` (the `fair`
+  atmosphere — the overworld's sky, only ever clear or partly cloudy, no
+  dawn mist, so fog or rain never hides the way; an admin's `/weather fog`
+  is refused there, and migration `00027` moved rows made before it —,
   `no-mobs` — the dummies are posted by the tutorial itself —, `never`
   despawning, `keep_all`, no rifts, building disabled so the walls stand).
   The ids live in the import-free `tutorial-ids.ts` so the terrain generator

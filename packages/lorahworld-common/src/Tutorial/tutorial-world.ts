@@ -4,10 +4,10 @@
 // the server's TUTORIAL_WORLD setting is enabled), walked once and never
 // returned to. Its id is reserved — no admin can create, swap into or
 // portal into a world of that name — and its row is ensured at boot with
-// the settings below: the tutorial vale's own generator, an open sky, no
-// monsters but the training yard's dummies, nothing lost on death, no rifts
-// to dungeons and nothing to build or break (the vale's walls stay
-// standing). Stepping through the rift at the end of the vale finishes the
+// the settings below: the tutorial vale's own generator, an open sky that
+// stays fair (no fog or rain to lose the way in), no monsters but the
+// training yard's dummies, nothing lost on death, no rifts to dungeons and
+// nothing to build or break (the vale's walls stay standing). Stepping through the rift at the end of the vale finishes the
 // tutorial: the character lands in the server's default world with a fresh
 // start (see the server's WorldManager).
 
@@ -58,6 +58,8 @@ export const TUTORIAL_WORLD_ROW_SETTINGS: ITutorialWorldRowSettings = {
   dungeon_portals: "disabled",
   // The terrace's wall, the crags on the rim and the village stay standing
   building: "disabled",
-  atmosphere: "overworld",
+  // The overworld's sky, but only ever clear or partly cloudy: fog, a
+  // morning mist or rain would hide the way on to a new player
+  atmosphere: "fair",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
 };

@@ -36,6 +36,7 @@ export function createBirdConditions(): IBirdConditions {
 /** How much of the day's birds each weather leaves flying: fewer in fog, none in the wet. */
 export const WEATHER_BIRD_SHARE: Readonly<Record<WeatherCondition, number>> = {
   clear: 1,
+  partly_cloudy: 1,
   cloudy: 0.8,
   fog: 0.35,
   rain: 0,
@@ -45,6 +46,7 @@ export const WEATHER_BIRD_SHARE: Readonly<Record<WeatherCondition, number>> = {
 /** ...and of the bats. */
 export const WEATHER_BAT_SHARE: Readonly<Record<WeatherCondition, number>> = {
   clear: 1,
+  partly_cloudy: 1,
   cloudy: 1,
   fog: 0.6,
   rain: 0.15,

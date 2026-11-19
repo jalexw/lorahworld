@@ -65,7 +65,9 @@ export interface LorahworldWorldsTable {
   >;
   /**
    * Per-world atmosphere type: 'overworld' (open sky, day/night cycle,
-   * weather) or 'cavern' (dark cave everywhere, no daylight, no weather).
+   * weather), 'fair' (the same sky, only ever clear or partly cloudy — the
+   * tutorial world's, migration 00027) or 'cavern' (dark cave everywhere, no
+   * daylight, no weather).
    * Defaults to 'overworld' in the database, so inserts may omit it.
    */
   atmosphere: ColumnType<string, string | undefined, string>;

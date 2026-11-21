@@ -1,5 +1,6 @@
 import type { PlayerStatId } from "@/PlayerStats/PlayerStatId";
 import type { EquipmentSlotId } from "./EquipmentSlotId";
+import type { IWearablePattern } from "./FabricPattern";
 
 /**
  * What makes an item type wearable: the slot it occupies and how the client
@@ -26,4 +27,10 @@ export interface WearableDefinition {
   readonly default_color: string;
   /** Stat bonuses granted while worn (armour), added to the stat block in combat. */
   readonly stat_bonuses?: Partial<Record<PlayerStatId, number>>;
+  /**
+   * A print on the cloth (`FabricPattern.ts`): the motif in its own
+   * colours over the piece's colour, which — on a tintable piece — is the
+   * dye. Plain cloth has none.
+   */
+  readonly pattern?: IWearablePattern;
 }

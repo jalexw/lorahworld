@@ -7,6 +7,7 @@ import {
 import type { WearableDefinition } from "./WearableDefinition";
 import type { EquipmentSlotId } from "./EquipmentSlotId";
 import type { IWornItem } from "./EquipmentLoadout";
+import type { IWearablePattern } from "./FabricPattern";
 
 /** The wearable definition of an item type, or null for anything else. */
 export function getWearableDefinition(
@@ -40,4 +41,9 @@ export function getWornItemColor(worn: IWornItem): string {
     throw new Error(`Item type '${worn.item_type_id}' is not wearable!`);
   }
   return wearable.tintable && worn.color ? worn.color : wearable.default_color;
+}
+
+/** The print on a worn item's cloth, or null for plain cloth (and anything unwearable). */
+export function getWornItemPattern(worn: IWornItem): IWearablePattern | null {
+  return getWearableDefinition(worn.item_type_id)?.pattern ?? null;
 }

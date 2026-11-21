@@ -11,8 +11,9 @@ import { getHairStyle } from "./hair-style-registry";
 import { getHairGeometry, isInsideCrown, tuckPointUnderHat, type HeadCovering } from "./hair-under-hat";
 import { createFaceModel } from "./face/face-model";
 
-const COVERINGS: [string, HeadCovering][] = Object.entries(HEAD_WEARABLE_MODELS).map(
-  ([id, entry]) => [id, entry!.covering],
+/** Every hat and helmet (the pieces worn on the hair cover nothing: see `hair-accessories.test.ts`). */
+const COVERINGS: [string, HeadCovering][] = Object.entries(HEAD_WEARABLE_MODELS).flatMap(([id, entry]) =>
+  entry?.covering ? [[id, entry.covering] as [string, HeadCovering]] : [],
 );
 
 function forEachVertex(geometry: BufferGeometry, visit: (vertex: Vector3, index: number) => void): void {

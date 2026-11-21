@@ -1,7 +1,7 @@
 // item-use-action-wiki-stats.ts
 //
 // The rows of an item's wiki entry that come from its use action: a melee
-// weapon's strike, food's healing, a wearable's slot, and — through their
+// weapon's strike, food's healing, a wearable's slot and print, and — through their
 // own modules — a block item's block, a bow, a hoe, seeds, a spell focus,
 // a grimoire and a potion.
 
@@ -14,7 +14,7 @@ import {
 import { getSkillTreeDefinition } from "@lorahworld/common/SkillTrees";
 import type { ItemTypeDefinition, ItemUseAction } from "@lorahworld/common/Inventory";
 import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
-import { getEquipmentSlotDefinition } from "@lorahworld/common/Equipment";
+import { getEquipmentSlotDefinition, getFabricPatternDefinition } from "@lorahworld/common/Equipment";
 import type { WikiStat } from "./wiki-stat-list";
 import { buildBowWikiStats } from "./bow-wiki-stats";
 import { buildPlantWikiStats, buildTillWikiStats } from "./farming-item-wiki-stats";
@@ -75,6 +75,15 @@ function buildWearableWikiStats(definition: ItemTypeDefinition): WikiStat[] {
         ? "The clothes a character starts in are dyed their default outfit colours from the character editor"
         : "Always drawn in its own colour",
     },
+    ...(wearable.pattern
+      ? [
+          {
+            label: "Print",
+            value: getFabricPatternDefinition(wearable.pattern.pattern_id).display_name,
+            hint: getFabricPatternDefinition(wearable.pattern.pattern_id).description,
+          },
+        ]
+      : []),
   ];
 }
 

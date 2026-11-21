@@ -1,5 +1,6 @@
 "use client";
 
+import FabricMaterial from "@/game/equipment/fabric/FabricMaterial";
 import { resolveWornTorso } from "@/game/equipment/torso-wear-styles";
 import { useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
@@ -112,9 +113,11 @@ export default function FirstPersonHeldItem(): ReactElement | null {
   const equipment = usePlayerEquipment(player.uid);
   const loadout = equipment ?? createStarterLoadout(player.appearance);
   const shirtColor: string = resolveOutfitColors(loadout).shirt ?? skinColor;
-  // A tunic's or robe's long sleeve covers the forearm to the wrist
-  const forearmColor: string =
-    resolveWornTorso(loadout.torso)?.style.sleeves === "long" ? shirtColor : skinColor;
+  // A tunic's, robe's or gown's long sleeve covers the forearm to the wrist,
+  // in its print if it has one
+  const wornTorso = resolveWornTorso(loadout.torso);
+  const longSleeved: boolean = wornTorso?.style.sleeves === "long";
+  const forearmColor: string = longSleeved ? shirtColor : skinColor;
 
   useFrame((_state, delta: number) => {
     const handGroup = handGroupRef.current;
@@ -216,7 +219,7 @@ export default function FirstPersonHeldItem(): ReactElement | null {
                   JOINT_SEGMENTS,
                 ]}
               />
-              <meshStandardMaterial color={forearmColor} />
+              <FabricMaterial color={forearmColor} pattern={longSleeved ? wornTorso?.pattern : null} />
             </mesh>
             {/** Shirt sleeve at the elbow end, so the bare arm reads as the
                 character's rather than a floating prop */}

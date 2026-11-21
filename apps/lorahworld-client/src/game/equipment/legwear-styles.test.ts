@@ -36,6 +36,18 @@ describe("legwear styles", () => {
     }
   });
 
+  test("the tutu stands out in short tiers; printed skirts carry their print", () => {
+    const tutu = LEGWEAR_STYLES.tutu;
+    expect(tutu.kind).toBe("skirt");
+    if (tutu.kind === "skirt") {
+      expect(tutu.hem).toBeLessThan(0.5);
+      expect(tutu.flare).toBeGreaterThan(1);
+      expect(tutu.tiers?.count).toBeGreaterThan(1);
+    }
+    expect(resolveWornLegwear({ item_type_id: "polka_dot_skirt" }).skirt?.pattern?.pattern_id).toBe("polka_dots");
+    expect(resolveWornLegwear({ item_type_id: "tutu", color: "#ff00ff" }).skirt?.pattern).toBeNull();
+  });
+
   test("the cloth pants are full-length straight trousers, and so is anything unlisted", () => {
     expect(getLegwearStyle("cloth_pants")).toEqual(DEFAULT_LEGWEAR_STYLE);
     expect(DEFAULT_LEGWEAR_STYLE).toEqual({ kind: "trousers", fit: "straight", hem: 2 });

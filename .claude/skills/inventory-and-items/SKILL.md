@@ -1,6 +1,6 @@
 ---
 name: inventory-and-items
-description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes, ability slots), the iron sword and the iron battleaxe, the stone axe and the stone pickaxe, food and the health regeneration it starts (berries, meat, honey, and the campfire's home cooking — bread, berry tarts, pumpkin pie, mushroom stew, roast meat, honey cakes), the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, the pocket-swap equip animation and sound, and the equipment system (wearable clothing and armour items — the knit cap, tunics, the wizard's robe, boots, the iron helmet, cuirass, greaves and boots — armour's Defense bonuses in combat and on the character sheet, equipment slots, the starter outfit, equipping and unequipping, the inventory menu's equipment panel). Use when the user mentions items, clothing, a shirt, hat or armour, equipment slots, wearing or equipping gear, an item type, food, eating, berries, meat, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
+description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes, ability slots), the iron sword and the iron battleaxe, the stone axe and the stone pickaxe, food and the health regeneration it starts (berries, meat, honey, and the campfire's home cooking — bread, berry tarts, pumpkin pie, mushroom stew, roast meat, honey cakes), the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, the pocket-swap equip animation and sound, and the equipment system (wearable clothing and armour items — the knit cap, tunics, the wizard's robe, boots, the iron helmet, cuirass, greaves and boots — armour's Defense bonuses in combat and on the character sheet, equipment slots, the starter outfit, equipping and unequipping, the inventory menu's equipment panel, the dresses, skirts and blouses — tutus, ruffles, sundresses, gowns — and the hair accessories — headbands, bows, ribbons, the flower crown, the tiara, the princess crown — and fabric prints on clothes). Use when the user mentions items, clothing, a shirt, hat or armour, dresses, skirts, gowns, tutus, bows, ribbons, headbands, crowns or tiaras, fabric patterns or prints, equipment slots, wearing or equipping gear, an item type, food, eating, berries, meat, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
 ---
 
 # Inventory & items
@@ -103,23 +103,52 @@ cap, the cloth tunic, the wizard's robe (the evil wizards wear one), leather
 boots, and the iron armour. The armour and boots come from loot — castle
 treasure, dungeon hoards, the full set in the Demon King's hoard — and the
 cap, tunic and boots from castle storerooms; nothing crafts them yet (there
-is no iron or leather to craft from). The wiki's item page shows the slot and
-dye of every wearable.
+is no iron or leather to craft from). The dresses, skirts and blouses
+(`dress-item-types.ts`, `DRESS_ITEM_TYPE_IDS`): the tulle tutu, the tiered
+ruffle skirt, the polka-dot, gingham and sweetheart (heart print) skirts, the
+sundress and the strawberry sundress, the gingham picnic dress, the floral tea
+dress, the frilly party dress, the princess ball gown, the starlight gown, the
+puff-sleeve blouse and the candy-stripe top — a dress is a torso piece with a
+hem, like a robe. The pieces worn in the hair (`hair-accessory-item-types.ts`,
+`HAIR_ACCESSORY_ITEM_TYPE_IDS`, head slot): the headband, the hair bow, the
+polka-dot bow, the hair ribbon, the flower crown, the jeweled tiara and the
+princess crown. Where they come from: a castle storeroom chest's picks "a
+pretty frock" and "a ribbon or bow", castle treasure's "a princess's finery"
+(the crown, the tiara and the two gowns), and the flower crown is woven by
+hand from six flowers (the `clothing` crafting category — see
+`crafting-and-potions`); `Equipment/FabricPattern.test.ts` pins that every
+one can be found or made.
+
+**Prints.** A wearable may carry a `pattern`
+(`Equipment/FabricPattern.ts`: `fabricPatternIds` — `polka_dots`,
+`gingham`, `candy_stripes`, `hearts`, `stars`, `florals`, `strawberries` —
+`FABRIC_PATTERNS` with their names, and `IWearablePattern { pattern_id,
+accent_color, detail_color? }`): the motif in its own colours over the
+piece's colour (its dye on a tintable piece). `getWornItemPattern(worn)`
+reads it. The printed pieces are fixed-colour (their icons are drawn in the
+print — `printed-sprite.ts` fills a silhouette's cloth texels from
+`fabricIconRole`); the plain ones take a dye. How a print is drawn is the
+client's (`game/equipment/fabric/`, see `character-and-camera`, "Prints").
+The wiki's item page shows the slot, dye and print of every wearable.
 
 **Adding a wearable:** add the item id (to `itemTypeIds`, at the end, and to
-`OUTFIT_ITEM_TYPE_IDS`) and an `OUTFIT_ITEM_TYPES` entry
+its group's id list — `OUTFIT_ITEM_TYPE_IDS`, `DRESS_ITEM_TYPE_IDS` or
+`HAIR_ACCESSORY_ITEM_TYPE_IDS`) and an entry in that group
 (`use_action: { kind: "equip" }`, `wearable: { slot, tintable,
-default_color }`), a sprite in `clothing-sprites.ts` (re-run the icon
-script), a held model line in `HeldItemModel.tsx`, and — for a head item —
-a model, `top_y` and `covering` in `game/equipment/wearable-models.ts` (the
-covering is the inside of the hat's crown: the wearer's hair is tucked into
-it so nothing pokes through — see `character-and-camera`) — and, for a legs
-item, its cut in `LEGWEAR_STYLES` (`game/equipment/legwear-styles.ts`:
-trousers with a `fit` and a `hem`, or a skirt with a `hem`, `flare`,
-optional pleats or folds and a hem trim; the registry test fails without
-one) — for a torso item, its cut in `TORSO_WEAR_STYLES`
-(`game/equipment/torso-wear-styles.ts`: sleeves, an optional `hem` hung
-like a skirt, optional `plate`), for a feet item in `FOOTWEAR_STYLES`
+default_color, pattern? }`), a sprite in its group's sprite file
+(`outfit-sprites.ts`, `skirt-sprites.ts` / `dress-sprites.ts`,
+`hair-accessory-sprites.ts`; re-run the icon script), a held model line in
+`HeldItemModel.tsx`, and — for a head item — a model, `top_y` and `covering`
+in `game/equipment/wearable-models.ts` (the covering is the inside of the
+hat's crown: the wearer's hair is tucked into it so nothing pokes through —
+or `null` for a piece worn *on* the hair, fitted over it instead; see
+`character-and-camera`) — and, for a legs item, its cut in `LEGWEAR_STYLES`
+(`game/equipment/legwear-styles.ts`: trousers with a `fit` and a `hem`, or a
+skirt with a `hem`, `flare`, optional pleats or folds, a hem trim and
+`tiers`; the registry test fails without one) — for a torso item, its cut
+in `TORSO_WEAR_STYLES` (`game/equipment/torso-wear-styles.ts`: `sleeves`
+— none, short, puff, long —, an optional `hem` hung like a skirt, `plate`,
+`neckline`, `sash`, `dress`), for a feet item in `FOOTWEAR_STYLES`
 (`footwear-styles.ts`: the boot `shaft`, `metal`) — both registry tests
 fail without one. For armour, give the wearable `stat_bonuses`. It is
 admin-`/item`-only until a drop table or a first-join grant offers it.

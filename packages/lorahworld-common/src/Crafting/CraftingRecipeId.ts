@@ -55,6 +55,8 @@ export const craftingRecipeIds = [
   "rose_trellis",
   "white_picket_fence",
   "weapon_rack",
+  // Clothing
+  "flower_crown",
   // Stations
   "workbench",
   "alchemy_table",

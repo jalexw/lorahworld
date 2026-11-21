@@ -183,6 +183,7 @@ describe("loot picks and hoards", () => {
     expect(picks.map((pick) => [pick.label, pick.chance])).toEqual([
       ["A wand", "30%"],
       ["A grimoire", "35%"],
+      ["A princess's finery", "30%"],
     ]);
     expect(picks[1]?.item_type_ids).toEqual(GRIMOIRE_ITEM_TYPE_IDS);
     expect(picks[1]?.hint).toStartWith(`One of ${GRIMOIRE_ITEM_TYPE_IDS.length}, at random:`);

@@ -69,7 +69,11 @@
  * the white picket fence — and the castle blocks (in
  * `fortress-item-types.ts`): mossy, cracked and chiseled stone bricks, the
  * arrow slit, the iron portcullis, the heraldic banner, the suit of armour,
- * the weapon rack, ivy and cobwebs.
+ * the weapon rack, ivy and cobwebs — and the dresses, skirts and blouses
+ * (grouped in `dress-item-types.ts`: tutus, ruffles, sundresses, tea and
+ * party dresses, gowns and printed cloth) and the hair accessories (grouped
+ * in `hair-accessory-item-types.ts`: a headband, bows, a ribbon, a flower
+ * crown, a tiara and a princess crown).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -262,6 +266,27 @@ export const itemTypeIds = [
   "weapon_rack",
   "ivy",
   "cobweb",
+  "tutu",
+  "ruffle_skirt",
+  "polka_dot_skirt",
+  "gingham_skirt",
+  "heart_skirt",
+  "sundress",
+  "strawberry_sundress",
+  "gingham_dress",
+  "floral_tea_dress",
+  "party_dress",
+  "ball_gown",
+  "starlight_gown",
+  "puff_sleeve_blouse",
+  "candy_stripe_top",
+  "headband",
+  "hair_bow",
+  "polka_dot_bow",
+  "hair_ribbon",
+  "flower_crown",
+  "tiara",
+  "princess_crown",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

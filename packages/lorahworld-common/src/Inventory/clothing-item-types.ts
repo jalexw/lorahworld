@@ -1,6 +1,11 @@
 import type { ItemTypeDefinition } from "./ItemTypeDefinition";
 import { TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 import { OUTFIT_ITEM_TYPE_IDS, OUTFIT_ITEM_TYPES } from "./outfit-item-types";
+import { DRESS_ITEM_TYPE_IDS, DRESS_ITEM_TYPES } from "./dress-item-types";
+import {
+  HAIR_ACCESSORY_ITEM_TYPE_IDS,
+  HAIR_ACCESSORY_ITEM_TYPES,
+} from "./hair-accessory-item-types";
 
 /**
  * The clothes: wearable item types (see `@/Equipment`). Each names the
@@ -11,7 +16,10 @@ import { OUTFIT_ITEM_TYPE_IDS, OUTFIT_ITEM_TYPES } from "./outfit-item-types";
  * leather trousers, flared trousers) and skirts (pleated, knee-length,
  * long); how each is drawn is the client's `LEGWEAR_STYLES`. More pieces —
  * a knit cap, a tunic, a robe, boots and the iron armour — are defined in
- * `outfit-item-types.ts` and listed here too. Like tools, a piece of clothing
+ * `outfit-item-types.ts`, the dresses, skirts and blouses — tutus, ruffles,
+ * gowns and printed cloth — in `dress-item-types.ts`, and the headbands,
+ * bows, ribbons, flower crown, tiara and princess crown in
+ * `hair-accessory-item-types.ts`, all listed here too. Like tools, a piece of clothing
  * takes a whole slot. Icons are rendered from the sprites in the client's
  * `clothing-sprites.ts` by `scripts/render-item-icons.ts`, drawn in light
  * greys so the hotbar can tint them the item's dye.
@@ -30,6 +38,8 @@ export const CLOTHING_ITEM_TYPE_IDS = [
   "cloth_skirt",
   "long_skirt",
   ...OUTFIT_ITEM_TYPE_IDS,
+  ...DRESS_ITEM_TYPE_IDS,
+  ...HAIR_ACCESSORY_ITEM_TYPE_IDS,
 ] as const;
 
 export type ClothingItemTypeId = (typeof CLOTHING_ITEM_TYPE_IDS)[number];
@@ -149,4 +159,6 @@ export const CLOTHING_ITEM_TYPES: Record<ClothingItemTypeId, ItemTypeDefinition>
     wearable: { slot: "legs", tintable: true, default_color: "#6d28d9" },
   },
   ...OUTFIT_ITEM_TYPES,
+  ...DRESS_ITEM_TYPES,
+  ...HAIR_ACCESSORY_ITEM_TYPES,
 };

@@ -42,6 +42,50 @@ describe("torso wear styles", () => {
   });
 });
 
+describe("dresses and blouses", () => {
+  const DRESSES = [
+    "sundress",
+    "strawberry_sundress",
+    "gingham_dress",
+    "floral_tea_dress",
+    "party_dress",
+    "ball_gown",
+    "starlight_gown",
+  ] as const;
+
+  test("a dress is one piece with a skirt below its bodice, cut to a neckline", () => {
+    for (const id of DRESSES) {
+      const style = TORSO_WEAR_STYLES[id];
+      expect(style.dress).toBe(true);
+      expect(style.hem).toBeDefined();
+      expect(style.neckline?.depth).toBeGreaterThan(0.05);
+      expect(style.neckline?.depth).toBeLessThan(0.2);
+    }
+    // ...the plain tops are not dresses
+    expect(TORSO_WEAR_STYLES.puff_sleeve_blouse.dress).toBeUndefined();
+    expect(TORSO_WEAR_STYLES.cloth_tunic.dress).toBeUndefined();
+  });
+
+  test("sleeves of every kind: none, short, puffed and long", () => {
+    const sleeves = new Set(Object.values(TORSO_WEAR_STYLES).map((style) => style.sleeves));
+    expect([...sleeves].sort()).toEqual(["long", "none", "puff", "short"]);
+    expect(TORSO_WEAR_STYLES.sundress.sleeves).toBe("none");
+    expect(TORSO_WEAR_STYLES.ball_gown.sleeves).toBe("puff");
+  });
+
+  test("the ball gown sweeps the floor in tiers, tied with a sash", () => {
+    const gown = TORSO_WEAR_STYLES.ball_gown;
+    expect(gown.hem!.hem).toBeGreaterThan(1.8);
+    expect(gown.hem!.tiers!.count).toBeGreaterThan(1);
+    expect(gown.sash).toBeDefined();
+  });
+
+  test("a printed piece resolves to its print; plain cloth to none", () => {
+    expect(resolveWornTorso({ item_type_id: "gingham_dress" })?.pattern?.pattern_id).toBe("gingham");
+    expect(resolveWornTorso({ item_type_id: "sundress", color: "#ffff00" })?.pattern).toBeNull();
+  });
+});
+
 describe("footwear styles", () => {
   test("cuts every feet wearable", () => {
     for (const definition of listWearableItemTypes("feet")) {

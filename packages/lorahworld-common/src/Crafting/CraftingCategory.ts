@@ -1,13 +1,14 @@
 /**
  * How the crafting dialog and the wiki sort recipes: raw materials, tools
  * and weapons, things to build with, furnishings to make a house a home,
- * the stations themselves, home cooking, and potions.
+ * things to wear, the stations themselves, home cooking, and potions.
  */
 export const craftingCategoryIds = [
   "materials",
   "tools",
   "building",
   "decor",
+  "clothing",
   "stations",
   "cooking",
   "potions",
@@ -20,6 +21,7 @@ export const CRAFTING_CATEGORY_NAMES: Record<CraftingCategoryId, string> = {
   tools: "Tools",
   building: "Building",
   decor: "Decor",
+  clothing: "Clothing",
   stations: "Stations",
   cooking: "Cooking",
   potions: "Potions",

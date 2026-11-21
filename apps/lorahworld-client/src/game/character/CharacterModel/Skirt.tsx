@@ -10,9 +10,16 @@ import {
   type BufferAttribute,
 } from "three";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
+import type { IWearablePattern } from "@lorahworld/common/Equipment";
 import type { SkirtStyle } from "@/game/equipment/legwear-styles";
+import FabricMaterial from "@/game/equipment/fabric/FabricMaterial";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
-import { createSkirtParts, type ISkirtPart, type ISkirtParts } from "./body/skirt-parts";
+import {
+  createSkirtParts,
+  type ISkirtPart,
+  type ISkirtParts,
+  type ISkirtUnder,
+} from "./body/skirt-parts";
 import { poseSkirt, type ISkirtLegPose } from "./body/skirt-pose";
 import {
   copySkirtLegPose,
@@ -28,6 +35,8 @@ extend({ Group, Mesh, MeshStandardMaterial });
 export interface SkirtProps {
   style: SkirtStyle;
   color: string;
+  /** A print on the cloth (see `FabricMaterial`). */
+  pattern?: IWearablePattern | null;
   bodyType: BodyType;
   /** The torso's widening, which the skirt hangs over (see `Torso`). */
   bodyScale: number;
@@ -36,6 +45,11 @@ export interface SkirtProps {
    * hem over a worn skirt (see `TORSO_WEAR_STYLES`).
    */
   outset?: number;
+  /**
+   * The skirt worn under it, which it hangs out over (a dress over a
+   * tutu stands out like a petticoat rather than the tulle poking through).
+   */
+  under?: ISkirtUnder | null;
 }
 
 /** A hem trim a shade darker than the skirt. */
@@ -63,17 +77,38 @@ function posePart(part: ISkirtPart, pose: ISkirtLegPose, thighLength: number): v
  * is swung with them (`body/skirt-pose.ts`): the front with the leg
  * furthest forward, the back with the leg furthest back, so a stride or a
  * crouch carries the cloth rather than poking through it. A standing
- * character's skirt is left alone.
+ * character's skirt is left alone. A tiered skirt is a shell per tier, all
+ * swung alike; a printed one wears its print (`FabricMaterial`).
  */
-function Skirt({ style, color, bodyType, bodyScale, outset = 0 }: SkirtProps): ReactElement {
+function Skirt({
+  style,
+  color,
+  pattern = null,
+  bodyType,
+  bodyScale,
+  outset = 0,
+  under = null,
+}: SkirtProps): ReactElement {
   const shape: IPlayerModelShape = useCharacterModelJoints();
+  const underStyle: SkirtStyle | null = under?.style ?? null;
+  const underClearance: number = under?.clearance ?? 0;
   const parts: ISkirtParts = useMemo(
-    () => createSkirtParts(shape, bodyType, bodyScale, style, outset),
-    [shape, bodyType, bodyScale, style, outset],
+    () =>
+      createSkirtParts(
+        shape,
+        bodyType,
+        bodyScale,
+        style,
+        outset,
+        underStyle ? { style: underStyle, clearance: underClearance } : null,
+      ),
+    [shape, bodyType, bodyScale, style, outset, underStyle, underClearance],
   );
   useEffect(
     () => () => {
-      parts.cloth.geometry.dispose();
+      for (const part of parts.cloth) {
+        part.geometry.dispose();
+      }
       parts.trim?.geometry.dispose();
     },
     [parts],
@@ -101,7 +136,9 @@ function Skirt({ style, color, bodyType, bodyScale, outset = 0 }: SkirtProps): R
     if (posed.current.parts === parts && isSameSkirtLegPose(pose.current, posed.current.pose)) {
       return;
     }
-    posePart(parts.cloth, pose.current, parts.thighLength);
+    for (const part of parts.cloth) {
+      posePart(part, pose.current, parts.thighLength);
+    }
     if (parts.trim) {
       posePart(parts.trim, pose.current, parts.thighLength);
     }
@@ -111,9 +148,11 @@ function Skirt({ style, color, bodyType, bodyScale, outset = 0 }: SkirtProps): R
 
   return (
     <group ref={groupRef}>
-      <mesh geometry={parts.cloth.geometry} dispose={null}>
-        <meshStandardMaterial color={color} />
-      </mesh>
+      {parts.cloth.map((part: ISkirtPart, index: number) => (
+        <mesh key={index} geometry={part.geometry} dispose={null}>
+          <FabricMaterial color={color} pattern={pattern} />
+        </mesh>
+      ))}
       {parts.trim && (
         <mesh geometry={parts.trim.geometry} dispose={null}>
           <meshStandardMaterial color={hemTrimColor(color)} />

@@ -72,11 +72,12 @@ describe("ear styles", () => {
 
   test.each([...validEarStyles])("%s: sits below the brim of every hat", (id: EarStyle) => {
     for (const entry of Object.values(HEAD_WEARABLE_MODELS)) {
-      if (!entry) {
-        continue;
+      const covering = entry?.covering;
+      if (!covering) {
+        continue; // worn on the hair, pressing nothing down
       }
       forEachVertex(EAR_STYLE_REGISTRY[id].getGeometry().outer, (vertex) => {
-        expect(isInsideCrown(entry.covering, vertex.x, vertex.y, vertex.z)).toBe(true);
+        expect(isInsideCrown(covering, vertex.x, vertex.y, vertex.z)).toBe(true);
       });
     }
   });

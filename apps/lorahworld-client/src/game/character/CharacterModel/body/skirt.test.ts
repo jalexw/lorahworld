@@ -6,14 +6,21 @@ import {
   type BodyType,
 } from "@lorahworld/common/player";
 import { LEGWEAR_STYLES, type SkirtStyle } from "@/game/equipment/legwear-styles";
+import { TORSO_WEAR_STYLES } from "@/game/equipment/torso-wear-styles";
 import { createSkirtParts } from "./skirt-parts";
 import { SKIRT_AROUND } from "./skirt-geometry";
 import { legChordAngle, ownLegSwing, poseSkirt, type ISkirtLegPose } from "./skirt-pose";
 import { createTorsoRings, createTorsoShapeInput, torsoRingAt } from "./torso-profile";
 
-const SKIRTS: [string, SkirtStyle][] = Object.entries(LEGWEAR_STYLES).flatMap(([id, style]) =>
-  style.kind === "skirt" ? [[id, style] as [string, SkirtStyle]] : [],
-);
+/** Every skirt, and every hem a tunic, robe or dress hangs below the belt. */
+const SKIRTS: [string, SkirtStyle][] = [
+  ...Object.entries(LEGWEAR_STYLES).flatMap(([id, style]) =>
+    style.kind === "skirt" ? [[id, style] as [string, SkirtStyle]] : [],
+  ),
+  ...Object.entries(TORSO_WEAR_STYLES).flatMap(([id, style]) =>
+    style.hem ? [[`${id}'s hem`, style.hem] as [string, SkirtStyle]] : [],
+  ),
+];
 
 /** Every skirt on every build, at the narrowest and widest body sizes. */
 function* everySkirt(): Generator<[string, SkirtStyle, PlayerModelShape, BodyType, number]> {
@@ -70,16 +77,17 @@ describe("skirts", () => {
 
   test("its outside faces out and its inside faces the legs", () => {
     for (const [, style, shape, bodyType, bodyScale] of everySkirt()) {
-      const { cloth } = createSkirtParts(shape, bodyType, bodyScale, style);
-      const positions = cloth.geometry.getAttribute("position");
-      const normals = cloth.geometry.getAttribute("normal");
-      const columns = SKIRT_AROUND + 1;
-      const rows = positions.count / columns;
-      expect(Number.isInteger(rows)).toBeTrue();
-      for (let i = 0; i < positions.count; i++) {
-        const outward = positions.getX(i) * normals.getX(i) + positions.getZ(i) * normals.getZ(i);
-        const outside = Math.floor(i / columns) >= rows / 2;
-        expect(outside ? outward > 0 : outward < 0).toBeTrue();
+      for (const { geometry } of createSkirtParts(shape, bodyType, bodyScale, style).cloth) {
+        const positions = geometry.getAttribute("position");
+        const normals = geometry.getAttribute("normal");
+        const columns = SKIRT_AROUND + 1;
+        const rows = positions.count / columns;
+        expect(Number.isInteger(rows)).toBeTrue();
+        for (let i = 0; i < positions.count; i++) {
+          const outward = positions.getX(i) * normals.getX(i) + positions.getZ(i) * normals.getZ(i);
+          const outside = Math.floor(i / columns) >= rows / 2;
+          expect(outside ? outward > 0 : outward < 0).toBeTrue();
+        }
       }
     }
   });
@@ -112,7 +120,9 @@ describe("a skirt swung by the legs", () => {
 
   test("standing still, the skirt hangs exactly as built", () => {
     const shape = new PlayerModelShape({ rigStyle: "petite", bodyType: "female" });
-    const { cloth, thighLength: thigh } = createSkirtParts(shape, "female", 1, LEGWEAR_STYLES.long_skirt as SkirtStyle);
+    const [cloth] = createSkirtParts(shape, "female", 1, LEGWEAR_STYLES.long_skirt as SkirtStyle).cloth;
+    const thigh = createSkirtParts(shape, "female", 1, LEGWEAR_STYLES.long_skirt as SkirtStyle).thighLength;
+    if (!cloth) throw new Error("no cloth");
     const positions = new Float32Array(cloth.skin.rest.length);
     const normals = new Float32Array(cloth.skin.rest.length);
     const still: ISkirtLegPose = { left: { thigh: 0, knee: 0 }, right: { thigh: 0, knee: 0 } };
@@ -136,10 +146,17 @@ describe("a skirt swung by the legs", () => {
         const shape = new PlayerModelShape({ rigStyle, bodyType });
         for (const [id, style] of SKIRTS) {
           const name = `${id} on a ${rigStyle} ${bodyType}, ${poseName}`;
-          const { cloth, thighLength: thigh, profile } = createSkirtParts(shape, bodyType, 1, style);
+          const { cloth: tiers, thighLength: thigh } = createSkirtParts(shape, bodyType, 1, style);
+          for (const [tierIndex, cloth] of tiers.entries()) {
           const positions = new Float32Array(cloth.skin.rest.length);
           const normals = new Float32Array(cloth.skin.rest.length);
           poseSkirt(cloth.skin, pose, thigh, positions, normals);
+          let lowest = Infinity;
+          let highest = -Infinity;
+          for (let i = 1; i < cloth.skin.rest.length; i += 3) {
+            lowest = Math.min(lowest, cloth.skin.rest[i]!);
+            highest = Math.max(highest, cloth.skin.rest[i]!);
+          }
           const columns = SKIRT_AROUND + 1;
           const outsideFrom = (positions.length / 3 / columns / 2) * columns;
           const { legs } = shape.rig;
@@ -148,7 +165,7 @@ describe("a skirt swung by the legs", () => {
             // front), the surface it leads with — its front swinging
             // forward, its back swinging back — must stay inside the
             // skirt's outside wherever the skirt reaches that far down it
-            for (let s = 0.05; s <= -profile.hem - 0.03; s += 0.04) {
+            for (let s = Math.max(0.05, -highest + 0.03); s <= -lowest - 0.03; s += 0.04) {
               const angle = legChordAngle(leg, s, thigh);
               const along = { y: -Math.cos(angle), z: -Math.sin(angle) };
               const across = { y: -Math.sin(angle), z: Math.cos(angle) };
@@ -172,10 +189,11 @@ describe("a skirt swung by the legs", () => {
               const poked = angle < 0 ? front < radius * 0.9 : back > -radius * 0.9;
               if (poked) {
                 throw new Error(
-                  `${name}: the leg pokes through ${s.toFixed(2)} down (front ${front.toFixed(3)}, back ${back.toFixed(3)}, leg ${radius})`,
+                  `${name}: the leg pokes through tier ${tierIndex} ${s.toFixed(2)} down (front ${front.toFixed(3)}, back ${back.toFixed(3)}, leg ${radius})`,
                 );
               }
             }
+          }
           }
         }
       }

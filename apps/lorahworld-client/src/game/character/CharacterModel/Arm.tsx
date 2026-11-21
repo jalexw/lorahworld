@@ -4,6 +4,10 @@ import { useEffect, useMemo, type ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import type { IWearablePattern } from "@lorahworld/common/Equipment";
+import type { SleeveStyle } from "@/game/equipment/torso-wear-styles";
+import FabricMaterial from "@/game/equipment/fabric/FabricMaterial";
+import { scaleTurnedFabricUVs } from "@/game/equipment/fabric/fabric-uv";
 import type { RefObject } from "react";
 import SwappableHeldItem from "@/game/items/SwappableHeldItem";
 import useHeldItemCarryPose from "@/game/items/useHeldItemCarryPose";
@@ -14,6 +18,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   SphereGeometry,
+  type BufferGeometry,
   TorusGeometry,
   Vector3,
   Euler,
@@ -25,6 +30,7 @@ import {
   upperArmRadius,
 } from "./body/limb-geometry";
 import { getHandGeometry } from "./body/hand-geometry";
+import { createPuffSleeveGeometry, createPuffSleeveShape } from "./body/puff-sleeve-geometry";
 import Pauldron from "./Pauldron";
 
 extend({
@@ -38,8 +44,14 @@ export interface ArmProps {
   skinColor: string;
   /** What the torso piece paints the sleeve and shoulder, or null for bare. */
   shirtColor: string | null;
-  /** The sleeve runs to the wrist (a tunic, a robe) rather than ending above the elbow. */
-  longSleeves?: boolean;
+  /** A print on the sleeve's cloth. */
+  shirtPattern?: IWearablePattern | null;
+  /**
+   * How the torso piece is sleeved: not at all (a sundress — the arm bare
+   * to the shoulder), to above the elbow, in a gathered puff over the
+   * shoulder, or to the wrist (a tunic, a robe).
+   */
+  sleeves?: SleeveStyle;
   /** A worn cuirass's colour: a metal pauldron caps the shoulder. */
   pauldronColor?: string | null;
   name: typeof BodyParts.armLeft | typeof BodyParts.armRight;
@@ -58,6 +70,8 @@ export interface ArmProps {
 const SLEEVE_CUFF_TUBE: number = 0.011;
 /** A long sleeve's cuff at the wrist. */
 const WRIST_CUFF_TUBE: number = 0.014;
+/** The band a puff sleeve is gathered into above the elbow. */
+const PUFF_BAND_TUBE: number = 0.013;
 
 // Helper function to calculate rotation to align a limb (+y) with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
@@ -92,7 +106,8 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
 function Arm({
   skinColor,
   shirtColor: wornShirtColor,
-  longSleeves = false,
+  shirtPattern = null,
+  sleeves: sleeveStyle = "short",
   pauldronColor = null,
   name,
   bodyType,
@@ -169,25 +184,66 @@ function Arm({
   // The segments are turned on a lathe from the near joint toward the far
   // one: a shoulder's bulk easing to the elbow, a forearm full below the
   // elbow and slim at the wrist
+  // (each carrying a print's coordinates, for a printed sleeve)
   const upperArmGeometry = useMemo(
-    () => createRoundedLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii, deltoid)),
+    () =>
+      scaleTurnedFabricUVs(
+        createRoundedLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii, deltoid)),
+        Math.PI * (upperArmRadii.top + upperArmRadii.bottom),
+        upperArmLength,
+        true,
+      ),
     [upperArmLength, upperArmRadii, deltoid],
   );
   const forearmGeometry = useMemo(
-    () => createRoundedLimbGeometry(forearmLength, forearmRadius(arms.forearm)),
+    () =>
+      scaleTurnedFabricUVs(
+        createRoundedLimbGeometry(forearmLength, forearmRadius(arms.forearm)),
+        Math.PI * (arms.forearm.top + arms.forearm.bottom),
+        forearmLength,
+        true,
+      ),
     [forearmLength, arms.forearm],
+  );
+  const shoulderGeometry: BufferGeometry = useMemo(
+    () =>
+      scaleTurnedFabricUVs(
+        new SphereGeometry(shoulderSphereRadius, jointSphereSegments, jointSphereSegments),
+        Math.PI * 2 * shoulderSphereRadius,
+        Math.PI * shoulderSphereRadius,
+        false,
+      ),
+    [shoulderSphereRadius],
+  );
+  // A puff sleeve: a gathered balloon over the shoulder, banded above the elbow
+  const puffed: boolean = wornShirtColor !== null && sleeveStyle === "puff";
+  const puffShape = useMemo(
+    () =>
+      createPuffSleeveShape(upperArmLength, shoulderSphereRadius, upperArmRadius(upperArmRadii, deltoid)),
+    [upperArmLength, shoulderSphereRadius, upperArmRadii, deltoid],
+  );
+  const puffGeometry: BufferGeometry | null = useMemo(
+    () => (puffed ? createPuffSleeveGeometry(puffShape) : null),
+    [puffed, puffShape],
   );
   useEffect(
     () => () => {
       upperArmGeometry.dispose();
       forearmGeometry.dispose();
+      shoulderGeometry.dispose();
+      puffGeometry?.dispose();
     },
-    [upperArmGeometry, forearmGeometry],
+    [upperArmGeometry, forearmGeometry, shoulderGeometry, puffGeometry],
   );
   // A short sleeve ends in a turned-up cuff just above the elbow, a long
-  // one at the wrist (over the forearm, painted the sleeve's colour)
-  const sleeved: boolean = wornShirtColor !== null;
-  const long: boolean = sleeved && longSleeves;
+  // one at the wrist (over the forearm, painted the sleeve's colour); a
+  // sleeveless piece and a puff leave the arm bare below the shoulder
+  const clothed: boolean = wornShirtColor !== null && sleeveStyle !== "none";
+  const sleeved: boolean = clothed && (sleeveStyle === "short" || sleeveStyle === "long");
+  const long: boolean = clothed && sleeveStyle === "long";
+  const shoulderColor: string = clothed ? shirtColor : skinColor;
+  const upperArmColor: string = sleeved ? shirtColor : skinColor;
+  const sleevePattern: IWearablePattern | null = clothed ? shirtPattern : null;
   const cuffPosition = relativeElbow.clone().multiplyScalar(0.9);
   const cuffRadius: number = upperArmRadii.top + (upperArmRadii.bottom - upperArmRadii.top) * 0.9;
   const wristCuffPosition = relativeHand.clone().multiplyScalar(0.84);
@@ -206,15 +262,8 @@ function Arm({
       <group ref={carryPose.shoulderGroupRef}>
         <group ref={carryPose.armGroupRef} name={name}>
           {/** Shoulder joint: shirt-colored ball blending the arm into the torso */}
-          <mesh>
-            <sphereGeometry
-              args={[
-                shoulderSphereRadius,
-                jointSphereSegments,
-                jointSphereSegments,
-              ]}
-            />
-            <meshStandardMaterial color={shirtColor} />
+          <mesh geometry={shoulderGeometry} dispose={null}>
+            <FabricMaterial color={shoulderColor} pattern={sleevePattern} />
           </mesh>
 
           {/** Upper Arm (shirt sleeve) */}
@@ -227,8 +276,19 @@ function Arm({
             ]}
             dispose={null}
           >
-            <meshStandardMaterial color={shirtColor} />
+            <FabricMaterial color={upperArmColor} pattern={sleeved ? sleevePattern : null} />
           </mesh>
+          {puffGeometry && (
+            <group rotation={[upperArmRotation.x, upperArmRotation.y, upperArmRotation.z]}>
+              <mesh geometry={puffGeometry} dispose={null}>
+                <FabricMaterial color={shirtColor} pattern={sleevePattern} />
+              </mesh>
+              <mesh position={[0, puffShape.band, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[puffShape.bandRadius, PUFF_BAND_TUBE, 10, 32]} />
+                <meshStandardMaterial color={shirtColor} />
+              </mesh>
+            </group>
+          )}
           {pauldronColor !== null && (
             <Pauldron
               color={pauldronColor}
@@ -279,7 +339,7 @@ function Arm({
                   ]}
                   dispose={null}
                 >
-                  <meshStandardMaterial color={forearmColor} />
+                  <FabricMaterial color={forearmColor} pattern={long ? sleevePattern : null} />
                 </mesh>
                 {long && (
                   <group

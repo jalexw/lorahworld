@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry } from "three";
+import { createLoftFabricUVs } from "@/game/equipment/fabric/fabric-uv";
 import { torsoRingAt, type TorsoRing } from "./torso-profile";
 
 /** How square the torso's cross sections are (2 = an ellipse): nearly round, for a soft, rounded body. */
@@ -32,6 +33,12 @@ export interface TorsoSectionOptions {
   readonly inflate?: number;
   /** Rings along the section. */
   readonly rows?: number;
+  /**
+   * Where the section ends at the top, per angle round it (from the front
+   * toward +x), instead of a level `toY`: a neckline scooped down at the
+   * front. The rows run from `fromY` to it at every angle.
+   */
+  readonly topAt?: (angle: number) => number;
   readonly capBottom?: boolean;
   readonly capTop?: boolean;
 }
@@ -40,6 +47,8 @@ export interface TorsoSectionOptions {
  * The torso's surface between two heights: a loft through its cross
  * sections, `inflate` outside the body, optionally closed at either end.
  * The shirt, the trousers and the belt are each a section of the same body.
+ * Its seam runs down the back, and it carries a print's texture
+ * coordinates (`fabric-uv.ts`).
  */
 export function createTorsoSectionGeometry(
   rings: readonly TorsoRing[],
@@ -53,12 +62,12 @@ export function createTorsoSectionGeometry(
   const indices: number[] = [];
 
   for (let row = 0; row <= rows; row++) {
-    const y: number = fromY + ((toY - fromY) * row) / rows;
-    const ring = torsoRingAt(rings, y);
     for (let step = 0; step <= AROUND; step++) {
-      // Angle 0 faces forward (+z), increasing toward +x
-      const angle: number = (step / AROUND) * Math.PI * 2;
-      const [x, z] = torsoSectionPoint(ring, angle, inflate);
+      // Angle 0 faces forward (+z), increasing toward +x; the seam is at the back
+      const angle: number = Math.PI + (step / AROUND) * Math.PI * 2;
+      const top: number = options.topAt ? options.topAt(angle) : toY;
+      const y: number = fromY + ((top - fromY) * row) / rows;
+      const [x, z] = torsoSectionPoint(torsoRingAt(rings, y), angle, inflate);
       positions.push(x, y, z);
     }
   }
@@ -93,6 +102,13 @@ export function createTorsoSectionGeometry(
 
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute(
+    "uv",
+    new BufferAttribute(
+      createLoftFabricUVs(positions, columns, AROUND / 2),
+      2,
+    ),
+  );
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;

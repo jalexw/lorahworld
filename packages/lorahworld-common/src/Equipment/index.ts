@@ -9,6 +9,14 @@ export type { EquipmentSlotId, EquipmentSlotDefinition } from "./EquipmentSlotId
 
 export type { WearableDefinition } from "./WearableDefinition";
 
+export {
+  fabricPatternIds,
+  isFabricPatternId,
+  FABRIC_PATTERNS,
+  getFabricPatternDefinition,
+} from "./FabricPattern";
+export type { FabricPatternId, FabricPatternDefinition, IWearablePattern } from "./FabricPattern";
+
 export { createEmptyEquipmentLoadout } from "./EquipmentLoadout";
 export type { EquipmentLoadout, IWornItem } from "./EquipmentLoadout";
 
@@ -20,6 +28,7 @@ export {
   isWearableItemType,
   listWearableItemTypes,
   getWornItemColor,
+  getWornItemPattern,
 } from "./wearables";
 
 export { getEquipmentStatBonuses, applyEquipmentStatBonuses } from "./equipment-stat-bonuses";

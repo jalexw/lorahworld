@@ -19,6 +19,7 @@ import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import {
   createStarterLoadout,
   getWornItemColor,
+  getWornItemPattern,
   resolveOutfitColors,
   type EquipmentLoadout,
   type IOutfitColors,
@@ -38,6 +39,7 @@ import Leg from "./Leg";
 import Arm from "./Arm";
 import Skirt from "./Skirt";
 import Cuirass from "./Cuirass";
+import Sash, { defaultSashColor } from "./Sash";
 
 /** How far a tunic's or robe's hem hangs outside a skirt worn under it. */
 const HEM_OVER_SKIRT_OUTSET: number = 0.022;
@@ -184,12 +186,18 @@ function CharacterModel({
     () => resolveWornLegwear(loadout.legs),
     [loadout],
   );
-  // The torso piece's cut: long sleeves, a hem below the belt, plate
+  // The torso piece's cut: its sleeves, neckline, a hem below the belt (a
+  // dress's skirt), a sash, plate — and its print
   const torso: IWornTorso | null = useMemo(
     () => resolveWornTorso(loadout.torso),
     [loadout],
   );
   const pauldronColor: string | null = torso?.style.plate?.pauldrons ? torso.color : null;
+  // A dress's sash, tied over whatever its hem hangs out over
+  const sashColor: string | null = torso?.style.sash
+    ? (torso.style.sash.color ?? defaultSashColor(torso.color))
+    : null;
+  const hemOutset: number = legwear.skirt ? HEM_OVER_SKIRT_OUTSET : 0;
   // Shoes or boots, and of what
   const footwear: IWornFootwear | null = useMemo(
     () => resolveWornFootwear(loadout.feet),
@@ -224,7 +232,10 @@ function CharacterModel({
                 <Torso
                   skinColor={skinColor}
                   shirtColor={outfit.shirt}
+                  shirtPattern={torso?.pattern ?? null}
+                  neckline={torso?.style.neckline ?? null}
                   pantsColor={outfit.pants}
+                  beltHidden={torso?.style.dress ?? false}
                   bodyScale={bodyScale}
                   bodyType={bodyType}
                 />
@@ -232,6 +243,7 @@ function CharacterModel({
                   <Skirt
                     style={legwear.skirt.style}
                     color={legwear.skirt.color}
+                    pattern={legwear.skirt.pattern}
                     bodyType={bodyType}
                     bodyScale={bodyScale}
                   />
@@ -240,9 +252,23 @@ function CharacterModel({
                   <Skirt
                     style={torso.style.hem}
                     color={torso.color}
+                    pattern={torso.pattern}
                     bodyType={bodyType}
                     bodyScale={bodyScale}
-                    outset={legwear.skirt ? HEM_OVER_SKIRT_OUTSET : 0}
+                    outset={hemOutset}
+                    under={
+                      legwear.skirt
+                        ? { style: legwear.skirt.style, clearance: HEM_OVER_SKIRT_OUTSET }
+                        : null
+                    }
+                  />
+                )}
+                {sashColor !== null && (
+                  <Sash
+                    color={sashColor}
+                    bodyType={bodyType}
+                    bodyScale={bodyScale}
+                    outset={torso?.style.hem ? hemOutset : 0}
                   />
                 )}
                 {torso?.style.plate && (
@@ -265,7 +291,11 @@ function CharacterModel({
                   accessory={
                     <>
                       {headWearable && headWearableColor !== null && (
-                        <headWearable.Model color={headWearableColor} />
+                        <headWearable.Model
+                          color={headWearableColor}
+                          pattern={loadout.head ? getWornItemPattern(loadout.head) : null}
+                          hairStyle={hairStyle}
+                        />
                       )}
                       {headAccessory}
                     </>
@@ -275,7 +305,8 @@ function CharacterModel({
                 <Arm
                   skinColor={skinColor}
                   shirtColor={outfit.shirt}
-                  longSleeves={torso?.style.sleeves === "long"}
+                  shirtPattern={torso?.pattern ?? null}
+                  sleeves={torso?.style.sleeves}
                   pauldronColor={pauldronColor}
                   name={BodyParts.armLeft}
                   bodyType={bodyType}
@@ -283,7 +314,8 @@ function CharacterModel({
                 <Arm
                   skinColor={skinColor}
                   shirtColor={outfit.shirt}
-                  longSleeves={torso?.style.sleeves === "long"}
+                  shirtPattern={torso?.pattern ?? null}
+                  sleeves={torso?.style.sleeves}
                   pauldronColor={pauldronColor}
                   name={BodyParts.armRight}
                   bodyType={bodyType}

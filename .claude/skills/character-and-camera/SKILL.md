@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, small ears — round, pointed or elf —, chubby limbs, mitten hands with a thumb, bean shoes), hair built from tapering locks over a shadowed under-layer (partings, whorls, long curtains, tails as bundles of locks, per-vertex shading), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs, and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, the melee strikes' own clips (the sword's and the battleaxe's, posed with the wrist and checked on a rig mirror for clearance), crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the camera clipping into walls or ceilings, camera collision, the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, hair looking fake, solid or like a helmet, hair locks, partings or fringes, ears, elf ears, shoes, boots, hands, thumbs, tunics, robes, sleeves, cuirasses, pauldrons, greaves, helmets, the neck, torso, trousers, shorts, skirts or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, small ears — round, pointed or elf —, chubby limbs, mitten hands with a thumb, bean shoes), hair built from tapering locks over a shadowed under-layer (partings, whorls, long curtains, tails as bundles of locks, per-vertex shading), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs — tiered ones too —, dresses with puff or no sleeves, necklines and sashes, fabric prints, tucking hair under hats, and fitting headbands, bows, ribbons and crowns over the hair), hand-authored keyframe animation clips and the movement/one-shot animation controller, the melee strikes' own clips (the sword's and the battleaxe's, posed with the wrist and checked on a rig mirror for clearance), crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the camera clipping into walls or ceilings, camera collision, the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, hair looking fake, solid or like a helmet, hair locks, partings or fringes, ears, elf ears, shoes, boots, hands, thumbs, tunics, robes, sleeves, cuirasses, pauldrons, greaves, helmets, the neck, torso, trousers, shorts, skirts, tutus, dresses, gowns, puff sleeves, necklines, sashes, prints on clothes, headbands, bows, crowns or tiaras on the hair, or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -266,6 +266,71 @@ and `MultiPlayerRenderer` pass the live equipment from
 editor passes its try-on; headshots and the wiki fall back to the starter
 outfit. The first-person sleeve (`FirstPersonHeldItem.tsx`) is the worn
 torso piece's colour too.
+
+**Dresses and the girly cuts.** A torso style's `sleeves` are `none` (a
+sundress: the shoulder ball and arm bare), `short`, `puff` or `long`: a
+puff (`body/puff-sleeve-geometry.ts`, in the upper arm's frame inside `Arm`)
+is a gathered balloon domed over the shoulder ball and tied off above the
+elbow by a band, loose enough to clear the arm anywhere above it (pinned
+by `body/dress-cut.test.ts`). A `neckline` (`scoop`, `square`,
+`sweetheart` with a `depth` at the front; `body/neckline.ts`:
+`necklineDepthAt` — half as deep at the back, nothing over the shoulders,
+where the bodice runs on up as straps) cuts the bodice's top along a curve
+(`createTorsoSectionGeometry`'s `topAt`) over a bare skin chest
+(`Torso`'s décolletage). A `sash` (`Sash.tsx`) is a satin band round the
+waistband over the dress's skirt, tied at the back in the shared bow
+(`equipment/wearables/bow/`: `getBowGeometry` — two pinched, creased loops,
+a knot and notched tails, one shape per size, shared with the hair bows).
+`dress: true` hides the belt of what is worn on the legs under it. A
+`SkirtStyle` (a skirt's or a dress's hem) may have `tiers`
+(`body/skirt-tiers.ts`: `createSkirtTiers` — a shell per tier, each
+widening by `ruffle` over the next, which starts tucked just inside it; the
+tutu, the ruffle skirt, the party dress, the ball gown): `createSkirtParts`
+returns its `cloth` as one part per tier (all swung alike) and a `reach(y)`
+— how far the cloth stands out of the profile. A hem worn over a skirt hangs
+out over the skirt's own reach (`coverSkirtProfile`, the `under` argument;
+a dress over a tutu stands out like a petticoat) and starts a little above
+the waistband so the skirt never peeks out at the seam. `skirt.test.ts`
+runs every skirt *and every torso hem* through the leg-clearance poses.
+
+**Prints** (`equipment/fabric/`). A printed piece (`IWearablePattern`) is
+drawn with `FabricMaterial` — its plain colour, or a tiling texture of its
+print that already holds its colour (a separate shader program, so it is
+keyed on being printed rather than toggling the map): `fabric-pattern-tiles.ts`
+renders each print as a pure 16×16 tile of texel roles (cloth, motif, detail,
+seed, half-tone) in the piece's colours (two motifs a tile, half-dropped;
+`fabricIconRole` is the same print at icon scale), `fabric-texture.ts` caches
+one texture per print and colours. The garments carry texture coordinates
+in tiles (`fabric-uv.ts`, `FABRIC_TILE_SPAN` rig units a tile): the torso
+loft and the skirt shells by arc length round each ring from the front
+(their seams down the back) and height (a skirt's by its length down the
+front, so a print keeps its size as an A-line or a tutu widens), the arm's
+lathes and shoulder ball rescaled to a whole number of tiles round, the
+bows across their face. The first-person forearm wears a long sleeve's print.
+
+**Pieces worn on the hair** (`equipment/wearables/hair-accessories/`):
+the headband, the hair bow and polka-dot bow, the hair ribbon, the flower
+crown, the tiara and the princess crown take the head slot with `covering:
+null` — they press nothing down; `WearableModelProps` carries the wearer's
+`hairStyle` and each is fitted over it. `hair-fit.ts` bins every vertex of a
+hair style's geometry by direction from the head's centre (the furthest
+hair each way, never less than the head's 0.7) — `hairReachToward(map,
+direction, spread)`, `fitRadiiOverHair` (a run of directions seated on the
+hair, evened out by a running max then mean), `hairHeightAt`;
+`accessory-seats.ts` lays out bands over the head (`fitHeadArc`: an arc
+through the ears leaned back or forward — the headband a little forward of
+the crown so ponytails and buns stay behind it, the tiara further forward),
+rings round it (`fitHeadRing`, the flower crown's vine, lower over the brow)
+and pieces at a point (`seatOnHair`, facing out, top up); a crown rests level
+on the highest of the hair round its front and sides (`crownSeatHeight`; a
+bun stands up through its back) and never into a bald scalp.
+`accessory-placements.ts` says where each sits (the hair bow where a
+ponytail is tied, the ribbon's bow high over the left ear) — pure, shared by
+the models and `hair-accessories.test.ts`, which pins on every hair style
+that each piece is outside the head, out of the face, clear of every ear
+style, not floating over the hair and under its declared `top_y`
+(`HAIR_ACCESSORY_TOP_Y`). Every fit is built once per hair style and
+shared; the held model fits a bald head.
 
 ### The face (`face/`)
 

@@ -168,7 +168,7 @@ The wiki and lobby keep the root layout's viewport.
 `game/stores/useTouchInputStore.test.ts`. The PR screenshot bot
 (`apps/lorahworld-pr-screenshot-bot`) also shoots the touch layer from a
 phone-sized, touch-emulating context (`touch-controls-phone`), so the
-layout is reviewed on every PR; `window.__lorahworldDebug.getCameraOrientation()`
+layout can be reviewed on a PR the workflow is run for; `window.__lorahworldDebug.getCameraOrientation()`
 lets tooling check a scripted look.
 
 ## Recipes

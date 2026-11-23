@@ -119,10 +119,66 @@ const FLAME_WARD: readonly string[] = [
   "................",
 ];
 
+/** Dragon's Breath: a dragon's head roaring out a widening cone of flame. */
+const DRAGONS_BREATH: readonly string[] = [
+  "................",
+  "..............o.",
+  ".............oml",
+  "dd..........omlm",
+  ".dd.......oomllm",
+  "..ddd....omlllcl",
+  ".dsssd..omllcccc",
+  "dslsssdomlcccccc",
+  "dsssdmlccccccccc",
+  "dsddddomlccccccc",
+  ".ddd....omllcccc",
+  ".........omlllcl",
+  "..........oomllm",
+  "............omlm",
+  ".............oml",
+  "..............o.",
+];
+
+/** The dragon's dark, smouldering scales. */
+const DRAGON: SpritePalette = {
+  ...FIRE,
+  d: [74, 24, 16, 255],
+  s: [136, 46, 24, 255],
+};
+
+/** Wildfire: a ring of flames burning round a patch of scorched ground. */
+const WILDFIRE: readonly string[] = [
+  "................",
+  "................",
+  "................",
+  ".......o........",
+  "...o..omo...o...",
+  "..omo.mlm..omo..",
+  "..mlm.lcl..mlm..",
+  "o.lclkmcmkklcl.o",
+  "ommcmggggggmcmmo",
+  "mlgoggggggggoglm",
+  "lcomoggogggomocl",
+  "kgmlmgomoggmlmgk",
+  ".klclgmlmgglclk.",
+  "..mcmglclggmcm..",
+  "....kkmcmkkk....",
+  "................",
+];
+
+/** Scorched ground and the embers glowing round its rim. */
+const SCORCHED: SpritePalette = {
+  ...FIRE,
+  g: [72, 42, 30, 255],
+  k: [196, 70, 16, 255],
+};
+
 export const FIRE_SPELL_ICONS: SpellIconSprites = {
   ember_volley: () => rasterizeSprite(EMBER_VOLLEY, FIRE),
   meteor: () => rasterizeSprite(METEOR, FIRE),
   inner_fire: () => rasterizeSprite(INNER_FIRE, EMBER_BODY),
   hellfire: () => rasterizeSprite(HELLFIRE, HELL),
   flame_ward: () => rasterizeSprite(FLAME_WARD, FIRE),
+  dragons_breath: () => rasterizeSprite(DRAGONS_BREATH, DRAGON),
+  wildfire: () => rasterizeSprite(WILDFIRE, SCORCHED),
 };

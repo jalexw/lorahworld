@@ -123,6 +123,26 @@ const REPULSE: readonly string[] = [
   "................",
 ];
 
+/** Storm Step: the caster dashing forward as wind, a cut left in the air ahead. */
+const STORM_STEP: readonly string[] = [
+  "................",
+  "..........oo....",
+  "..........oo....",
+  ".........oo.....",
+  "mmmmm...ooo..o..",
+  "......oooo.oo.l.",
+  ".....o.oo.....cl",
+  "llllll.oo......c",
+  ".......oooo....c",
+  "...oo.o...o...cl",
+  "mm...oo...o..cl.",
+  "..........oo....",
+  "..mmmmm.........",
+  "................",
+  "................",
+  "................",
+];
+
 export const WIND_SPELL_ICONS: SpellIconSprites = {
   zephyr_dart: () => rasterizeSprite(ZEPHYR_DART, WIND),
   gale: () => rasterizeSprite(GALE, WIND),
@@ -130,4 +150,5 @@ export const WIND_SPELL_ICONS: SpellIconSprites = {
   waldgose: () => rasterizeSprite(WALDGOSE, WIND),
   chain_lightning: () => rasterizeSprite(CHAIN_LIGHTNING, WIND),
   repulse: () => rasterizeSprite(REPULSE, WIND),
+  storm_step: () => rasterizeSprite(STORM_STEP, WIND),
 };

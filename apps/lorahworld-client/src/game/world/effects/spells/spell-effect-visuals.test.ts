@@ -25,10 +25,32 @@ describe("spell effect visuals", () => {
     expect(getSpellVisualStyle("earthquake").kind).toBe("shockwave");
     expect(getSpellVisualStyle("frost_nova").kind).toBe("frost_ring");
     expect(getSpellVisualStyle("blizzard").kind).toBe("snowfall");
-    // Every overridden spell is a strike that exists
+    expect(getSpellVisualStyle("fissure").kind).toBe("ground_crack");
+    expect(getSpellVisualStyle("gravity_well").kind).toBe("gravity_well");
+    expect(getSpellVisualStyle("entangling_roots").kind).toBe("root_burst");
+    // Every overridden spell exists and works without a projectile
     for (const spell_id of Object.keys(SPELL_VISUAL_OVERRIDES) as SpellId[]) {
-      expect(getSpellDefinition(spell_id).effect.kind).toBe("area_strike");
+      expect(getSpellDefinition(spell_id).effect.kind).not.toBe("projectile");
     }
+  });
+
+  test("breaths fill a cone, zones linger as long as they last, and barrages open a rift for as long as they fall", () => {
+    expect(getSpellVisualStyle("dragons_breath").kind).toBe("cone_blast");
+    expect(getSpellVisualStyle("tidal_wave").kind).toBe("cone_blast");
+    expect(getSpellVisualStyle("tidal_wave").sound).toBe("wave_crash");
+    for (const spell_id of ["wildfire", "quicksand", "sacred_grove"] as const) {
+      const spell = getSpellDefinition(spell_id);
+      if (spell.effect.kind !== "zone") throw new Error(`${spell_id} is a zone`);
+      expect(getSpellVisualStyle(spell_id).kind).toBe("ground_zone");
+      expect(getSpellVisualStyle(spell_id).duration_ms).toBe(spell.effect.duration_seconds * 1000);
+    }
+    for (const spell_id of ["starfall", "hailstorm"] as const) {
+      const style = getSpellVisualStyle(spell_id);
+      expect(style.kind).toBe("sky_rift");
+      expect(style.duration_ms).toBeGreaterThan(1000);
+      expect(style.duration_ms).toBeLessThan(2000);
+    }
+    expect(getSpellVisualStyle("battle_hymn").sound).toBe("hymn_chord");
   });
 
   test("buffs sparkle on the caster and auras ring out, in their school's colors", () => {
@@ -54,7 +76,10 @@ describe("spell effect visuals", () => {
       const style = getSpellVisualStyle(spell_id);
       expect(spellVisualKinds).toContain(style.kind);
       expect(style.duration_ms).toBeGreaterThan(0);
-      expect(style.duration_ms).toBeLessThanOrEqual(2000);
+      // Only a zone plays on for longer: for as long as it lies there
+      if (getSpellDefinition(spell_id).effect.kind !== "zone") {
+        expect(style.duration_ms).toBeLessThanOrEqual(2000);
+      }
       expect(style.light_intensity).toBeGreaterThanOrEqual(0);
       expect(style.color).toMatch(/^#[0-9a-f]{6}$/);
       expect(style.accent_color).toMatch(/^#[0-9a-f]{6}$/);

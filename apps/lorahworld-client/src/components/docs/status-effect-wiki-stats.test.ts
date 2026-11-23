@@ -82,10 +82,28 @@ describe("listSpellStatusGrants", () => {
     expect(listSpellStatusGrants(getSpellDefinition("boon")).map((g) => g.effect_id)).toEqual([
       "haste",
     ]);
-    // Healing and plain damage lay nothing
+    // A breath's, a lingering zone's, a barrage's projectiles' and a
+    // gravity well's
+    expect(listSpellStatusGrants(getSpellDefinition("dragons_breath")).map((g) => g.effect_id)).toEqual([
+      "burning",
+    ]);
+    expect(listSpellStatusGrants(getSpellDefinition("quicksand")).map((g) => g.effect_id)).toEqual([
+      "mired",
+    ]);
+    expect(listSpellStatusGrants(getSpellDefinition("hailstorm")).map((g) => g.effect_id)).toEqual([
+      "chilled",
+    ]);
+    expect(listSpellStatusGrants(getSpellDefinition("gravity_well")).map((g) => g.effect_id)).toEqual([
+      "bound",
+    ]);
+    // Healing and plain damage lay nothing — a healing zone, a plain
+    // barrage and a storm step neither
     expect(listSpellStatusGrants(getSpellDefinition("sanctuary"))).toEqual([]);
     expect(listSpellStatusGrants(getSpellDefinition("fireball"))).toEqual([]);
     expect(listSpellStatusGrants(getSpellDefinition("healing_orb"))).toEqual([]);
+    expect(listSpellStatusGrants(getSpellDefinition("sacred_grove"))).toEqual([]);
+    expect(listSpellStatusGrants(getSpellDefinition("starfall"))).toEqual([]);
+    expect(listSpellStatusGrants(getSpellDefinition("storm_step"))).toEqual([]);
   });
 
   test("the spells laying an effect come in registry order", () => {
@@ -93,6 +111,7 @@ describe("listSpellStatusGrants", () => {
       "boon",
       "haste",
       "wayfarers_blessing",
+      "battle_hymn",
     ]);
     expect(listSpellsLayingStatusEffect("bound").map((spell) => spell.spell_id)).toEqual([
       "waldgose",
@@ -100,6 +119,17 @@ describe("listSpellStatusGrants", () => {
       "judradjim",
       "glacial_prison",
       "repulse",
+      "gravity_well",
+      "entangling_roots",
+    ]);
+    expect(listSpellsLayingStatusEffect("mired").map((spell) => spell.spell_id)).toEqual([
+      "fissure",
+      "quicksand",
+    ]);
+    expect(listSpellsLayingStatusEffect("burning").map((spell) => spell.spell_id)).toEqual([
+      "hellfire",
+      "dragons_breath",
+      "wildfire",
     ]);
   });
 });
@@ -142,5 +172,16 @@ describe("buildStatusEffectWikiStats", () => {
     const walking = buildStatusEffectWikiStats(getStatusEffectDefinition("water_walking"));
     expect(statValue(walking, "Strength")).toBe("On or off");
     expect(statValue(walking, "Laid by")).toBe("Water Walking (30s), Wayfarer's Blessing (45s)");
+  });
+
+  test("mired quotes how much it slows and the breath and the zone that lay it", () => {
+    const mired = buildStatusEffectWikiStats(getStatusEffectDefinition("mired"));
+    expect(statValue(mired, "Laid on")).toBe("Mobs");
+    expect(statValue(mired, "Movement speed")).toBe("-50%");
+    expect(statValue(mired, "Laid by")).toBe("Fissure (-50%, 2.5s), Quicksand (-65%, 1.5s)");
+    // A barrage's riders reach the effect's entry too
+    expect(String(statValue(buildStatusEffectWikiStats(getStatusEffectDefinition("chilled")), "Laid by"))).toEndWith(
+      "Tidal Wave (-40%, 3s), Hailstorm (-40%, 2s)",
+    );
   });
 });

@@ -111,10 +111,39 @@ const BLIZZARD: readonly string[] = [
   "..........m.....",
 ];
 
+/** Hailstorm: hailstones hammering down out of a dark, heavy cloud. */
+const HAILSTORM: readonly string[] = [
+  "....kkk...kkk...",
+  "..kkDDDkkkDDDk..",
+  ".kDDdddDDDdddDk.",
+  "kDddddddddddddDk",
+  "kdddddddddddddDk",
+  ".kdddkkkkdddddk.",
+  "..kkk....kkkkk..",
+  "...m....m...m...",
+  "...m....m...oo..",
+  "..oo....m..olco.",
+  ".olco...m..ollo.",
+  ".ollo..oo...oo..",
+  "..oo..olco......",
+  "......ollo......",
+  "...l...oo...l...",
+  "..l.l......l.l..",
+];
+
+/** The frost palette under a slate-dark hail cloud. */
+const HAIL_CLOUD: SpritePalette = {
+  ...FROST,
+  k: [42, 52, 74, 255],
+  d: [66, 80, 106, 255],
+  D: [96, 112, 140, 255],
+};
+
 export const FROST_SPELL_ICONS: SpellIconSprites = {
   ice_shard: () => rasterizeSprite(ICE_SHARD, FROST),
   frost_nova: () => rasterizeSprite(FROST_NOVA, FROST),
   ice_lance: () => rasterizeSprite(ICE_LANCE, FROST),
   glacial_prison: () => rasterizeSprite(GLACIAL_PRISON, PRISON_ICE),
   blizzard: () => rasterizeSprite(BLIZZARD, FROST),
+  hailstorm: () => rasterizeSprite(HAILSTORM, HAIL_CLOUD),
 };

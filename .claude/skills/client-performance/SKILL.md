@@ -94,7 +94,9 @@ uniforms —, `audio.ambience` — the soundscape's step —, and the ambient
 life's `life.fireflies`, `life.butterflies`, `life.leaves`, `life.smoke`,
 `life.dust` with their throttled re-picks `life.fireflies.cells`,
 `life.butterflies.select`, `life.leaves.select`, `life.smoke.select`, and
-`birds.frame`, the birds' flocks, perched groups and bats). Do not measure inside tight per-instance loops; measure
+`birds.frame`, the birds' flocks, perched groups and bats; and
+`effects.particles`, the spells' particles — trails, impact sprays, spell
+effects' streams — see the `magic` skill). Do not measure inside tight per-instance loops; measure
 the loop.
 
 ## Known causes and rules of thumb

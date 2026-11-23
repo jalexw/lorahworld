@@ -18,6 +18,10 @@ import {
   type LeapSpellSoundEffectId,
 } from "./spell-leap-sound-effects";
 import {
+  FIELD_SPELL_SOUND_EFFECTS,
+  type FieldSpellSoundEffectId,
+} from "./spell-field-sound-effects";
+import {
   ARRIVAL_SOUND_EFFECTS,
   type ArrivalSoundEffectId,
 } from "./arrival-sound-effects";
@@ -43,6 +47,7 @@ export type SoundEffectId =
   | StrikeSoundEffectId
   | SpellSoundEffectId
   | LeapSpellSoundEffectId
+  | FieldSpellSoundEffectId
   | ArrivalSoundEffectId;
 
 /**
@@ -66,6 +71,8 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   ...SPELL_SOUND_EFFECTS,
   // ... and the leaping ones (Chain Lightning, Blink) in spell-leap-sound-effects.ts
   ...LEAP_SPELL_SOUND_EFFECTS,
+  // ... and the waves, wells, showers, roots and hymn in spell-field-sound-effects.ts
+  ...FIELD_SPELL_SOUND_EFFECTS,
   // Arriving in a world lives in arrival-sound-effects.ts
   ...ARRIVAL_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,

@@ -55,6 +55,8 @@ describe("The abilities panel", () => {
       "inner_fire",
       "flame_ward",
       "meteor",
+      "dragons_breath",
+      "wildfire",
       "hellfire",
     ]);
   });

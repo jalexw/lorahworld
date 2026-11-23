@@ -142,6 +142,26 @@ const COUNTRY_ROAD: SpritePalette = {
   R: [146, 112, 72, 255],
 };
 
+/** Battle Hymn: a sword raised to a rousing hymn, its notes ringing out. */
+const BATTLE_HYMN: readonly string[] = [
+  "...oo...........",
+  "..ocpo..........",
+  "..ocpo.....mmmmm",
+  "..ocpo.....mmmmm",
+  "..ocpo.....m...m",
+  "..ocpo.....m...m",
+  "..ocpo.....m...m",
+  "..ocpo....mm..mm",
+  "..ocpo...mlm.mlm",
+  "..ocpo...mm..mm.",
+  "omllllmo....mm..",
+  "oooooooo....m.m.",
+  "..ommo......m...",
+  "..ommo.....mm...",
+  "..olco....mlm...",
+  "...oo.....mm....",
+];
+
 export const ENCHANTMENT_SPELL_ICONS: SpellIconSprites = {
   boon: () => rasterizeSprite(BOON, ENCHANTMENT),
   lumen: () => rasterizeSprite(LUMEN, ENCHANTMENT),
@@ -149,4 +169,5 @@ export const ENCHANTMENT_SPELL_ICONS: SpellIconSprites = {
   clarity: () => rasterizeSprite(CLARITY, MANA_DROP),
   aegis: () => rasterizeSprite(AEGIS, ENCHANTMENT),
   wayfarers_blessing: () => rasterizeSprite(WAYFARERS_BLESSING, COUNTRY_ROAD),
+  battle_hymn: () => rasterizeSprite(BATTLE_HYMN, ENCHANTMENT),
 };

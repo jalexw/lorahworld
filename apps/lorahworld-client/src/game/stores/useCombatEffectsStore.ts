@@ -15,6 +15,7 @@ export type CombatEffectKind =
   | "ice_shard_impact"
   | "boon_orb_impact"
   | "life_drain_impact"
+  | "falling_star_impact"
   | "heal_glow"
   | "mob_death";
 

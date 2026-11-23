@@ -6,7 +6,11 @@
 // for grants, so a new spell's buff or debuff (or a new potion) shows up
 // on its effect's entry by existing.
 
-import { listSpellDefinitions, type SpellDefinition } from "@lorahworld/common/Combat";
+import {
+  listSpellDefinitions,
+  listSpellStatusGrants,
+  type SpellDefinition,
+} from "@lorahworld/common/Combat";
 import {
   formatStatusEffectMagnitude,
   getStatusEffectDefinition,
@@ -50,27 +54,12 @@ const MAGNITUDE_FORMAT_HINTS: Record<StatusEffectMagnitudeFormat, string> = {
   points_per_second: "Every second while it lasts",
 };
 
-/** Every status effect a spell lays, in the order its definition lists them. */
-export function listSpellStatusGrants(spell: SpellDefinition): readonly IStatusEffectGrant[] {
-  const { effect } = spell;
-  switch (effect.kind) {
-    case "self_buff":
-    case "aura_buff":
-      return effect.effects;
-    case "area_strike":
-    case "chain_strike":
-      return effect.effects ?? [];
-    case "projectile":
-      return effect.impact.kind === "heal" ? [] : (effect.impact.effects ?? []);
-    case "self_heal":
-    case "self_regen":
-    case "flower_field":
-    case "aura_heal":
-    case "blink":
-    case "grow_crops":
-      return [];
-  }
-}
+/**
+ * Every status effect a spell lays, whatever its kind (a buff's, a strike's,
+ * a breath's, a zone's, a barrage's projectiles', a storm step's) — the
+ * shared walk in `@lorahworld/common/Combat`, re-exported for the wiki.
+ */
+export { listSpellStatusGrants };
 
 /** A grant's strength as the HUD prints it ("+35%", "40", "6/s"), or null for an on/off effect. */
 export function formatStatusGrantMagnitude(grant: IStatusEffectGrant): string | null {

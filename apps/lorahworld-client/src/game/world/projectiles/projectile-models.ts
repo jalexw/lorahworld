@@ -13,6 +13,7 @@ import BoonOrbProjectile from "./BoonOrbProjectile";
 import SorganeilProjectile from "./SorganeilProjectile";
 import LightArrowProjectile from "./LightArrowProjectile";
 import LifeDrainProjectile from "./LifeDrainProjectile";
+import FallingStarProjectile from "./FallingStarProjectile";
 
 export interface ProjectileModelProps {
   projectile_id: string;
@@ -63,6 +64,11 @@ export const PROJECTILE_MODELS: Record<
   ice_shard: { Model: IceShardProjectile, impact_effect: "ice_shard_impact" },
   // Enchantment: Boon's golden mote, flying through mobs to an ally
   boon_orb: { Model: BoonOrbProjectile, impact_effect: "boon_orb_impact" },
+  // Arcane magic's Starfall: stars called down out of the sky
+  falling_star: {
+    Model: FallingStarProjectile,
+    impact_effect: "falling_star_impact",
+  },
 };
 
 export function getProjectileModel(

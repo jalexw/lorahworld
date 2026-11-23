@@ -115,6 +115,14 @@ export const EFFECT_STYLES: Record<CombatEffectKind, ICombatEffectStyle> = {
     durationMs: 420,
     lightIntensity: 5,
   },
+  // A falling star bursting on the ground: a wide, bright violet-white flash
+  falling_star_impact: {
+    color: "#c8b4ff",
+    coreColor: "#fffbe8",
+    radius: 1.3,
+    durationMs: 380,
+    lightIntensity: 9,
+  },
   // Healing landing on someone: a gentle glow blooming from their body,
   // smaller and longer than a burst so it reads as mending, not an impact
   heal_glow: {

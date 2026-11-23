@@ -12,6 +12,12 @@ import FrostRingVisual from "./FrostRingVisual";
 import SnowfallVisual from "./SnowfallVisual";
 import ChainBoltVisual from "./ChainBoltVisual";
 import BlinkVisual from "./BlinkVisual";
+import ConeBlastVisual from "./ConeBlastVisual";
+import GroundCrackVisual from "./GroundCrackVisual";
+import GroundZoneVisual from "./GroundZoneVisual";
+import SkyRiftVisual from "./SkyRiftVisual";
+import GravityWellVisual from "./GravityWellVisual";
+import RootBurstVisual from "./RootBurstVisual";
 
 /** The component that plays each kind of spell visual. */
 export const SPELL_VISUAL_COMPONENTS: Record<SpellVisualKind, ComponentType<SpellVisualProps>> = {
@@ -26,4 +32,10 @@ export const SPELL_VISUAL_COMPONENTS: Record<SpellVisualKind, ComponentType<Spel
   snowfall: SnowfallVisual,
   chain_bolt: ChainBoltVisual,
   blink: BlinkVisual,
+  cone_blast: ConeBlastVisual,
+  ground_crack: GroundCrackVisual,
+  ground_zone: GroundZoneVisual,
+  sky_rift: SkyRiftVisual,
+  gravity_well: GravityWellVisual,
+  root_burst: RootBurstVisual,
 };

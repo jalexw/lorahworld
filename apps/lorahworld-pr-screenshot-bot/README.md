@@ -8,10 +8,26 @@ multiplayer shot**, the **touch controls on a phone-sized screen**, and the
 **character editor** — and posts them as a
 single, continuously updated comment on pull requests.
 
+## Running it
+
+The `.github/workflows/pr-screenshots.yml` workflow runs only when dispatched
+by hand, for one pull request: **Actions → PR Screenshots → Run workflow**,
+entering the PR's number, or
+
+```bash
+gh workflow run pr-screenshots.yml -f pr_number=123
+```
+
+It captures the PR's current head commit (whichever branch the run is
+dispatched from only decides which copy of the workflow file runs), and
+refuses a PR from a fork, since a dispatched run's token can push and
+comment. It used to run on every pull request; now that the game can be
+played single-player with no server at all (`/play-offline`), the slow,
+software-rendered capture is kept for the PRs that want screenshots.
+
 ## How it works
 
-The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
-(same-repo branches only):
+Each run:
 
 1. Boots the full stack on the runner: Postgres (service container), the game
    server, and the Next.js client — in **insecure dev mode**
@@ -96,14 +112,14 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    than relying on the copy on `main`.
 4. `src/post-comment.ts` upserts one marker-tagged PR comment
    (`<!-- lorahworld-pr-screenshot-bot -->`) and edits the same comment in
-   place on later pushes. On a **public** repository it embeds the images
+   place on later runs for that PR. On a **public** repository it embeds the images
    inline via `raw.githubusercontent.com/<repo>/<commit-sha>/…` URLs pinned
    to the just-pushed commit. On a **private** repository those URLs 404 for
    GitHub's anonymous Camo image proxy, so the comment instead links each
    PNG's `github.com/…/blob/<sha>/…` page, which renders the image for
    anyone with repository access. Visibility is detected automatically each
    run, so making the repo public upgrades the comment to inline images on
-   the next push.
+   the next run.
 
 ## Screens captured
 

@@ -26,12 +26,24 @@ name: PR Screenshots
 # Every publish also copies apps/lorahworld-client/vercel.json onto the
 # screenshots branch, whose git.deploymentEnabled setting stops Vercel from
 # trying (and failing) to build the code-less branch on each push.
+#
+# It runs only when dispatched by hand — Actions → PR Screenshots → Run
+# workflow, or `gh workflow run pr-screenshots.yml -f pr_number=<n>` — for
+# the pull request named, capturing that PR's head commit. It used to run on
+# every PR; offline single-player (/play-offline) now covers most quick
+# looks at a change, so the heavy software-rendered capture is kept for when
+# a PR wants its screenshots.
 
 on:
-  pull_request:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to capture and comment on
+        required: true
+        type: number
 
 concurrency:
-  group: pr-screenshots-${{ github.event.pull_request.number }}
+  group: pr-screenshots-${{ inputs.pr_number }}
   cancel-in-progress: true
 
 env:
@@ -47,9 +59,6 @@ env:
 
 jobs:
   screenshots:
-    # The GITHUB_TOKEN on fork PRs is read-only: it can neither push to the
-    # screenshots branch nor comment, so only run for same-repo branches.
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -72,8 +81,29 @@ jobs:
           --health-retries 5
 
     steps:
+      # A dispatched run's GITHUB_TOKEN can push and comment, so it must
+      # never run a fork's code: only same-repo PR branches are captured.
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          PR_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+          HEAD_REPO="$(jq -r '.head.repo.full_name // ""' <<<"$PR_JSON")"
+          HEAD_SHA="$(jq -r '.head.sha' <<<"$PR_JSON")"
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::PR #${PR_NUMBER} comes from '${HEAD_REPO:-a deleted fork}', not ${GITHUB_REPOSITORY}; only same-repo branches are captured."
+            exit 1
+          fi
+          echo "Capturing PR #${PR_NUMBER} at ${HEAD_SHA} ($(jq -r '.head.ref' <<<"$PR_JSON"))."
+          echo "head_sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.pr.outputs.head_sha }}
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -151,8 +181,8 @@ jobs:
       - name: Publish screenshots to the pr-screenshots branch
         id: publish
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          PR_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
         run: |
           set -euo pipefail
           BRANCH=pr-screenshots
@@ -210,10 +240,10 @@ jobs:
         working-directory: apps/lorahworld-pr-screenshot-bot
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ inputs.pr_number }}
           SCREENSHOTS_COMMIT_SHA: ${{ steps.publish.outputs.commit_sha }}
-          SCREENSHOTS_PATH: pr-${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SCREENSHOTS_PATH: pr-${{ inputs.pr_number }}
+          PR_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
           WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bun run comment
 

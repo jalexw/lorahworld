@@ -113,7 +113,7 @@ function buildCommentBody(repositoryIsPrivate: boolean): string {
     `Captured from this pull request's code at ${prHeadSha} by the ` +
       "[pr-screenshots workflow]" +
       `(https://github.com/${repository}/blob/${prHeadSha}/.github/workflows/pr-screenshots.yml).` +
-      " This comment is updated in place on every push.",
+      " This comment is updated in place each time the workflow is run for this PR.",
     "",
     ...sections,
     "",

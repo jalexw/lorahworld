@@ -150,6 +150,53 @@ const STORM: SpritePalette = {
   d: [58, 44, 92, 255],
 };
 
+/** Gravity Well: a black point of crushing weight, light spiralling into it. */
+const GRAVITY_WELL: readonly string[] = [
+  "................",
+  ".....mmmm.......",
+  "...ooddddml...c.",
+  "..odd....ddl....",
+  ".od...llll.dl...",
+  ".od..lddddl.dl..",
+  "od..ldkkkkdldl..",
+  "o..lldkkkkdldl..",
+  "..ldldkkkkdll..o",
+  "..ldldkkkkdl..do",
+  "..ld.lddddl..do.",
+  "...ld.llll...do.",
+  "....ldd....ddo..",
+  ".c...lmddddoo...",
+  ".......mmmm.....",
+  "................",
+];
+
+/** The arcane light round a black, crushing core. */
+const VOID: SpritePalette = {
+  ...ARCANE,
+  d: [58, 44, 92, 255],
+  k: [20, 12, 34, 255],
+};
+
+/** Starfall: shooting stars streaking down out of the sky. */
+const STARFALL: readonly string[] = [
+  ".........o......",
+  "......l.m.......",
+  ".....lcl.....c..",
+  "....lcccl.......",
+  ".....lcl...o....",
+  "......l...o.....",
+  ".m.......mo.....",
+  "........mo......",
+  "....l..mm.......",
+  "....l.lm.......o",
+  "...lcl......l.m.",
+  ".llcccll...lcl..",
+  "...lcl....lcccl.",
+  "....l......lcl..",
+  "....l.......l...",
+  "................",
+];
+
 export const ARCANE_SPELL_ICONS: SpellIconSprites = {
   zoltraak: () => rasterizeSprite(ZOLTRAAK, ARCANE),
   defensive_magic: () => rasterizeSprite(DEFENSIVE_MAGIC, ARCANE),
@@ -158,4 +205,6 @@ export const ARCANE_SPELL_ICONS: SpellIconSprites = {
   catastravia: () => rasterizeSprite(CATASTRAVIA, ARCANE),
   judradjim: () => rasterizeSprite(JUDRADJIM, STORM),
   blink: () => rasterizeSprite(BLINK, ARCANE),
+  gravity_well: () => rasterizeSprite(GRAVITY_WELL, VOID),
+  starfall: () => rasterizeSprite(STARFALL, ARCANE),
 };

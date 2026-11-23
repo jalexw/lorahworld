@@ -137,4 +137,17 @@ export const WIND_MAGIC_SKILLS = {
     requires: [{ skill_id: "tailwind", rank: 1 }],
     ability: { kind: "spell", spell_id: "chain_lightning" },
   },
+  storm_step: {
+    skill_id: "storm_step",
+    tree_id: "wind_magic",
+    kind: "ability",
+    display_name: "Storm Step",
+    description:
+      "A spell for your wind focus: streak along your aim as the wind, cutting through everything you pass.",
+    max_rank: 1,
+    tier: 4,
+    column: 0,
+    requires: [{ skill_id: "repulse", rank: 1 }],
+    ability: { kind: "spell", spell_id: "storm_step" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

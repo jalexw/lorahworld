@@ -139,4 +139,30 @@ export const LIFE_MAGIC_SKILLS = {
     requires: [{ skill_id: "flower_field", rank: 1 }],
     ability: { kind: "spell", spell_id: "verdant_growth" },
   },
+  entangling_roots: {
+    skill_id: "entangling_roots",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Entangling Roots",
+    description:
+      "A spell for your life focus: roots burst up where you aim and hold everything there fast.",
+    max_rank: 1,
+    tier: 3,
+    column: 2,
+    requires: [{ skill_id: "swift_grace", rank: 1 }],
+    ability: { kind: "spell", spell_id: "entangling_roots" },
+  },
+  sacred_grove: {
+    skill_id: "sacred_grove",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Sacred Grove",
+    description:
+      "A spell for your life focus: a glade of light where you aim that mends everyone standing in it.",
+    max_rank: 1,
+    tier: 4,
+    column: 0,
+    requires: [{ skill_id: "verdant_growth", rank: 1 }],
+    ability: { kind: "spell", spell_id: "sacred_grove" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

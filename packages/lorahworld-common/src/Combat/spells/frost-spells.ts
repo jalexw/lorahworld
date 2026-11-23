@@ -118,4 +118,33 @@ export const FROST_SPELLS = {
       effects: [{ effect_id: "chilled", duration_seconds: 5, magnitude: 0.6 }],
     },
   },
+  hailstorm: {
+    spell_id: "hailstorm",
+    display_name: "Hailstorm",
+    description:
+      "Hail as big as fists hammers down where you aim: a dozen hailstones fall one after another within four blocks of the spot, each numbing whatever it strikes.",
+    icon_path: "/spells/hailstorm.png",
+    governing_stat: "frost_magic",
+    skill_tree_id: "frost_magic",
+    mana_cost: 58,
+    cooldown_seconds: 2.0,
+    recast_seconds: 13,
+    effect: {
+      kind: "sky_barrage",
+      range: 30,
+      radius: 4,
+      count: 12,
+      height: 12,
+      stagger_height: 8,
+      projectile_type_id: "ice_shard",
+      impact: {
+        kind: "damage",
+        amount: 10,
+        effects: [{ effect_id: "chilled", duration_seconds: 2, magnitude: 0.4 }],
+      },
+      speed: 30,
+      hit_radius: 0.4,
+      scale: 0.8,
+    },
+  },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

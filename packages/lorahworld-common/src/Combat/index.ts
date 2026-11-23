@@ -18,6 +18,7 @@ export {
   MOB_FLEE_SECONDS,
   MOB_WANDER_CHANGE_MIN_SECONDS,
   MOB_WANDER_CHANGE_MAX_SECONDS,
+  SKY_BARRAGE_SLANT,
   secondsToTicks,
 } from "./combat-constants";
 
@@ -209,6 +210,10 @@ export type {
   SpellChainStrikeConfig,
   SpellBlinkConfig,
   SpellGrowCropsConfig,
+  SpellPathStrike,
+  SpellConeStrikeConfig,
+  SpellZoneConfig,
+  SpellSkyBarrageConfig,
   SpellEffectKind,
 } from "./Spell";
 export {
@@ -269,5 +274,9 @@ export type {
   ProjectileImpact,
   ProjectileTypeId,
 } from "./ServerProjectileState";
+
+export { serverSpellZoneStateSchema } from "./ServerSpellZoneState";
+export { listSpellStatusGrants } from "./spell-status-grants";
+export type { ServerSpellZoneState } from "./ServerSpellZoneState";
 
 export type { TCombatLogEntry, TCombatEntityRef } from "./CombatLogEntry";

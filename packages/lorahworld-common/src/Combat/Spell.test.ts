@@ -117,6 +117,9 @@ describe("Spell registry", () => {
           for (const grant of effect.effects ?? []) {
             expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
           }
+          // A strike throws back or drags in, never both
+          expect(!!effect.knockback && !!effect.pull).toBeFalse();
+          expect(effect.pull ?? 0).toBeGreaterThanOrEqual(0);
           break;
         case "chain_strike":
           expect(effect.range).toBeGreaterThan(0);
@@ -128,10 +131,49 @@ describe("Spell registry", () => {
           break;
         case "blink":
           expect(effect.distance).toBeGreaterThan(0);
+          if (effect.strike) {
+            expect(effect.strike.radius).toBeGreaterThan(0);
+            expect(effect.strike.damage).toBeGreaterThan(0);
+            for (const grant of effect.strike.effects ?? []) {
+              expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
+            }
+          }
           break;
         case "grow_crops":
           expect(effect.radius).toBeGreaterThan(0);
           expect(effect.stages).toBeGreaterThanOrEqual(1);
+          break;
+        case "cone_strike":
+          expect(effect.range).toBeGreaterThan(0);
+          expect(effect.half_angle_radians).toBeGreaterThan(0);
+          expect(effect.half_angle_radians).toBeLessThan(Math.PI / 2);
+          expect(effect.damage).toBeGreaterThan(0);
+          for (const grant of effect.effects ?? []) {
+            expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
+          }
+          break;
+        case "zone":
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.range > 0).toBe(effect.target === "aim");
+          expect(effect.pulse_seconds).toBeGreaterThan(0);
+          expect(effect.duration_seconds).toBeGreaterThanOrEqual(effect.pulse_seconds);
+          // A zone does something every pulse: wounds, hinders or mends
+          expect((effect.damage ?? 0) > 0 || (effect.heal ?? 0) > 0 || (effect.effects ?? []).length > 0).toBeTrue();
+          for (const grant of effect.effects ?? []) {
+            expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
+          }
+          break;
+        case "sky_barrage":
+          expect(projectileTypeIds).toContain(effect.projectile_type_id);
+          expect(effect.range).toBeGreaterThan(0);
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.count).toBeGreaterThanOrEqual(1);
+          expect(effect.height).toBeGreaterThan(0);
+          expect(effect.stagger_height).toBeGreaterThanOrEqual(0);
+          expect(effect.speed).toBeGreaterThan(0);
+          expect(effect.hit_radius).toBeGreaterThan(0);
+          expect(effect.impact.kind).toBe("damage");
+          expect(getProjectileImpactAmount(effect.impact)).toBeGreaterThan(0);
           break;
         default: {
           const _exhaustive: never = effect;
@@ -186,13 +228,15 @@ describe("Spell registry", () => {
   });
 
   test("every projectile type but the arrow is launched by spells of one school", () => {
-    // Arrows are loosed by bows (see @/Archery), never cast
+    // Arrows are loosed by bows (see @/Archery), never cast; a barrage
+    // calls its projectiles down out of the sky
     for (const projectile_type_id of projectileTypeIds.filter(
       (id) => id !== "arrow",
     )) {
       const launchers = listSpellDefinitions().filter(
         (spell) =>
-          getSpellProjectile(spell)?.projectile_type_id === projectile_type_id,
+          getSpellProjectile(spell)?.projectile_type_id === projectile_type_id ||
+          (spell.effect.kind === "sky_barrage" && spell.effect.projectile_type_id === projectile_type_id),
       );
       expect(launchers.length).toBeGreaterThanOrEqual(1);
       expect(new Set(launchers.map((spell) => spell.skill_tree_id)).size).toBe(1);

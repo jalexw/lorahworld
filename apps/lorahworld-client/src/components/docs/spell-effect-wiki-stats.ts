@@ -4,13 +4,21 @@
 // `effect` kind): how a projectile flies and what rides on it, how far an
 // aura reaches, where a strike lands and how wide, whom a self-cast reaches.
 // The rows every spell shares are `spell-wiki-stats.ts`; a projectile's
-// own are `projectile-wiki-stats.ts`.
+// and a barrage's own are `projectile-wiki-stats.ts`, the strikes' (round a
+// point, chained, in a cone, along a blink) `spell-strike-wiki-stats.ts`
+// and a lingering zone's `spell-zone-wiki-stats.ts`.
 
 import type { SpellDefinition } from "@lorahworld/common/Combat";
 import type { WikiStat } from "./wiki-stat-list";
 import { formatDistance } from "./stat-formatting";
-import { describeStatusEffectGrants } from "./status-effect-wiki-stats";
-import { buildProjectileWikiStats } from "./projectile-wiki-stats";
+import { buildProjectileWikiStats, buildSkyBarrageWikiStats } from "./projectile-wiki-stats";
+import {
+  buildAreaStrikeWikiStats,
+  buildBlinkWikiStats,
+  buildChainStrikeWikiStats,
+  buildConeStrikeWikiStats,
+} from "./spell-strike-wiki-stats";
+import { buildZoneWikiStats } from "./spell-zone-wiki-stats";
 
 export { projectileRange } from "./projectile-wiki-stats";
 
@@ -67,86 +75,17 @@ export function buildSpellEffectWikiStats(spell: SpellDefinition): WikiStat[] {
         },
       ];
     case "area_strike":
-      return [
-        effect.target === "aim"
-          ? {
-              label: "Strikes",
-              value: "Where you aim",
-              hint: "The first mob, wall or ground along the aim within its range, dropped to the floor below it",
-            }
-          : {
-              label: "Strikes",
-              value: "Around you",
-              hint: "Centred on the caster's own feet",
-            },
-        ...(effect.target === "aim"
-          ? [
-              {
-                label: "Range",
-                value: formatDistance(effect.range),
-                hint: "Aimed further, or at the open sky, it lands this far along the aim",
-              },
-            ]
-          : []),
-        {
-          label: "Strike radius",
-          value: formatDistance(effect.radius),
-          hint: "Every mob this close to the point is struck at once; players never are",
-        },
-        ...(effect.effects && effect.effects.length > 0
-          ? [
-              {
-                label: "On every mob struck",
-                value: describeStatusEffectGrants(effect.effects),
-                hint: "Laid on the mobs that survive the blow",
-              },
-            ]
-          : []),
-        ...(effect.knockback
-          ? [
-              {
-                label: "Knockback",
-                value: formatDistance(effect.knockback),
-                hint: "Every mob left standing is thrown this far back from the point — a wall stops it short",
-              },
-            ]
-          : []),
-      ];
+      return buildAreaStrikeWikiStats(effect);
     case "chain_strike":
-      return [
-        {
-          label: "Range",
-          value: formatDistance(effect.range),
-          hint: "The first mob along the aim this close; cannot be cast with none in reach",
-        },
-        {
-          label: "Leaps",
-          value: `Up to ${effect.jumps} more`,
-          hint: `To the nearest mob not yet struck within ${formatDistance(effect.jump_radius)} of the last, in sight of it`,
-        },
-        {
-          label: "Each leap",
-          value: `${Math.round(effect.falloff * 100)}% of the hit before`,
-          hint: "Mobs only — a player is never struck",
-        },
-        ...(effect.effects && effect.effects.length > 0
-          ? [
-              {
-                label: "On every mob struck",
-                value: describeStatusEffectGrants(effect.effects),
-                hint: "Laid on the mobs that survive the bolt",
-              },
-            ]
-          : []),
-      ];
+      return buildChainStrikeWikiStats(effect);
+    case "cone_strike":
+      return buildConeStrikeWikiStats(effect);
     case "blink":
-      return [
-        {
-          label: "Travels",
-          value: "Level along the aim",
-          hint: "Carried there the way you would walk: a wall stops you short, a step is climbed, a drop leaves you to fall",
-        },
-      ];
+      return buildBlinkWikiStats(effect);
+    case "zone":
+      return buildZoneWikiStats(effect);
+    case "sky_barrage":
+      return buildSkyBarrageWikiStats(effect);
     case "grow_crops":
       return [
         {

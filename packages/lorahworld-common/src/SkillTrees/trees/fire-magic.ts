@@ -130,4 +130,30 @@ export const FIRE_MAGIC_SKILLS = {
     requires: [{ skill_id: "inner_fire", rank: 1 }],
     ability: { kind: "spell", spell_id: "flame_ward" },
   },
+  dragons_breath: {
+    skill_id: "dragons_breath",
+    tree_id: "fire_magic",
+    kind: "ability",
+    display_name: "Dragon's Breath",
+    description:
+      "A spell for your fire focus: breathe a cone of flame that scorches everything in front of you and sets it burning.",
+    max_rank: 1,
+    tier: 3,
+    column: 2,
+    requires: [{ skill_id: "quickfire", rank: 1 }],
+    ability: { kind: "spell", spell_id: "dragons_breath" },
+  },
+  wildfire: {
+    skill_id: "wildfire",
+    tree_id: "fire_magic",
+    kind: "ability",
+    display_name: "Wildfire",
+    description:
+      "A spell for your fire focus: set the ground ablaze where you aim, burning everything that stands in it for six seconds.",
+    max_rank: 1,
+    tier: 4,
+    column: 0,
+    requires: [{ skill_id: "flame_ward", rank: 1 }],
+    ability: { kind: "spell", spell_id: "wildfire" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

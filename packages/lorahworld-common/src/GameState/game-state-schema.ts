@@ -16,6 +16,7 @@ import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } fro
 import { createPlayerResumeStateSchema } from "./PlayerResumeState";
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
+import { serverSpellZoneStateSchema } from "@/Combat/ServerSpellZoneState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
 import { createBlockBreakingStateSchema } from "@/Blocks/BlockBreaking";
 import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
@@ -89,6 +90,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mobs: z.record(uuidSchema, serverMobStateSchema),
       // projectile instance id => projectile (e.g. fireball) in flight
       projectiles: z.record(uuidSchema, serverProjectileStateSchema),
+      // zone id => a lingering spell zone on the ground (a wildfire, a
+      // quicksand, a sacred grove), pulsing until it is gone; absent = none
+      spell_zones: z.record(uuidSchema, serverSpellZoneStateSchema).optional(),
       // server tick at which the world next tries to spawn a mob
       next_mob_spawn_tick: validServerTickSchema.optional(),
       // structure site key => the garrison roused there (see @/Structures)

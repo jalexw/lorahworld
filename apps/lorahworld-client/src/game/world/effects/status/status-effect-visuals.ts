@@ -10,7 +10,8 @@
 // glow on the body (the empowered's ember
 // warmth, a flame ward's heat, the concealed's faint shimmer, a chilled
 // mob's frost), ripples at a water walker's feet, rings of light
-// binding a mob, and flames licking up a burning one. A `Record` over every
+// binding a mob, flames licking up a burning one, and mud churning round
+// the feet of a mired one. A `Record` over every
 // effect, so a new effect is a type error until it has a look.
 
 import { statusEffectIds, type StatusEffectId } from "@lorahworld/common/StatusEffects";
@@ -116,6 +117,12 @@ export const STATUS_EFFECT_VISUALS: Record<StatusEffectId, readonly StatusVisual
     { kind: "motes", motion: "orbit", shape: "glow", count: 7, color: "#ff8c2a", size: 0.045, speed: 0.9 },
   ],
   burning: [{ kind: "flames", color: "#ff6a1a", accent_color: "#ffd23f", count: 4, light_intensity: 3 }],
+  // Clods of mud churning slowly round the feet of a mired mob, the ground
+  // rippling where it sinks
+  mired: [
+    { kind: "motes", motion: "swirl_feet", shape: "stone", count: 8, color: "#6b4a2a", size: 0.05, speed: 0.35 },
+    { kind: "foot_ripples", color: "#8a6a3a", count: 2 },
+  ],
 };
 
 /** One status effect's layers. */

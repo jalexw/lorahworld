@@ -33,6 +33,10 @@ export type {
   SpellChainStrikeConfig,
   SpellBlinkConfig,
   SpellGrowCropsConfig,
+  SpellPathStrike,
+  SpellConeStrikeConfig,
+  SpellZoneConfig,
+  SpellSkyBarrageConfig,
   SpellEffectKind,
 } from "./spells/SpellDefinition";
 export {

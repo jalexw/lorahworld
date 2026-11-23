@@ -115,4 +115,17 @@ export const ENCHANTMENT_SKILLS = {
     ability: { kind: "spell", spell_id: "wayfarers_blessing" },
     grimoire: "grimoire_wayfarers_blessing",
   },
+  battle_hymn: {
+    skill_id: "battle_hymn",
+    tree_id: "enchantment",
+    kind: "ability",
+    display_name: "Battle Hymn",
+    description:
+      "A spell for your enchanter's wand: a hymn that makes you and everyone near you strike harder and move quicker.",
+    max_rank: 1,
+    tier: 3,
+    column: 2,
+    requires: [{ skill_id: "deft_weaving", rank: 1 }],
+    ability: { kind: "spell", spell_id: "battle_hymn" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

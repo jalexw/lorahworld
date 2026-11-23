@@ -2,7 +2,7 @@
  * Every status effect a spell (or a potion, `@/Potions`) can lay on a
  * player or a mob. A status effect
  * is a timed condition — a buff on a player (haste, a barrier, footing on
- * water) or a debuff on a mob (bound, chilled, burning) — carried on the
+ * water) or a debuff on a mob (bound, chilled, burning, mired) — carried on the
  * entity's state with the tick it wears off (see `StatusEffectInstance.ts`)
  * and read wherever the simulation resolves what it changes. Adding one is
  * an id here, a definition in `effects/`, and a read at the site it
@@ -26,6 +26,7 @@ export const statusEffectIds = [
   "bound",
   "chilled",
   "burning",
+  "mired",
 ] as const satisfies readonly string[];
 
 export type StatusEffectId = (typeof statusEffectIds)[number];

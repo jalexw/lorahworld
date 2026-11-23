@@ -160,6 +160,7 @@ export {
 } from "./apply-admin-set-game-mode";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
+export { advanceSpellZones, laySpellZone, listPlayersInZone } from "./spell-zones";
 export { spawnMobsIfDue } from "./spawn-mobs";
 export { despawnDistantMobs } from "./despawn-distant-mobs";
 export {

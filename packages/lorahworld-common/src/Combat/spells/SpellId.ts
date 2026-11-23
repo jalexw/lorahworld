@@ -63,6 +63,20 @@ export const spellIds = [
   "life_drain",
   "verdant_growth",
   "flame_ward",
+  // Breaths and waves, lingering zones, barrages from the sky, a gravity
+  // well, a storm step and a hymn: one or two more for every school
+  "dragons_breath",
+  "wildfire",
+  "tidal_wave",
+  "fissure",
+  "quicksand",
+  "gravity_well",
+  "starfall",
+  "storm_step",
+  "entangling_roots",
+  "sacred_grove",
+  "battle_hymn",
+  "hailstorm",
 ] as const satisfies readonly string[];
 
 export type SpellId = (typeof spellIds)[number];

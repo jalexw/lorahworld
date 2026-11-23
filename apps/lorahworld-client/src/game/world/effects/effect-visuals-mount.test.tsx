@@ -1,13 +1,14 @@
-// Mounts every spell visual, every status effect layer and every
-// projectile model in a real R3F root (with a stand-in renderer, as bun
-// tests have no WebGL) and runs its frame callbacks for a while: each one
-// must mount, animate and unmount without throwing, the spell visuals must
-// play out and ask to be cleared, and the glowing ones must ask the point
-// light pool for a light rather than mounting one of their own.
+// Mounts every spell visual, every status effect layer, every projectile
+// model and the spell particles in a real R3F root (with a stand-in
+// renderer, as bun tests have no WebGL) and runs its frame callbacks for a
+// while: each one must mount, animate and unmount without throwing, the
+// spell visuals must play out and ask to be cleared, the glowing ones must
+// ask the point light pool for a light rather than mounting one of their
+// own, and the particles shed by an impact and a spell visual must be drawn.
 
 import { expect, test } from "bun:test";
 import { createElement, type ReactElement } from "react";
-import { act, advance, createRoot, useFrame } from "@react-three/fiber";
+import { act, advance, createRoot, useFrame, useThree } from "@react-three/fiber";
 import { projectileTypeIds, type SpellId } from "@lorahworld/common/Combat";
 import { statusEffectIds } from "@lorahworld/common/StatusEffects";
 import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
@@ -18,6 +19,10 @@ import { PointLightPoolContext, createPointLightRegistry } from "@/game/world/li
 import { SPELL_VISUAL_COMPONENTS } from "./spells/spell-visual-components";
 import { getSpellVisualStyleAs, spellVisualKinds, type SpellVisualKind } from "./spells/spell-effect-visuals";
 import StatusEffectVisuals from "./status/StatusEffectVisuals";
+import SpellParticles from "./particles/SpellParticles";
+import useCombatEffectsStore from "@/stores/useCombatEffectsStore";
+import useSpellEffectsStore from "@/stores/useSpellEffectsStore";
+import type { Points, Scene as ThreeScene } from "three";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -54,6 +59,12 @@ const SPELL_FOR_KIND: Record<SpellVisualKind, SpellId> = {
   snowfall: "blizzard",
   chain_bolt: "chain_lightning",
   blink: "blink",
+  cone_blast: "dragons_breath",
+  ground_crack: "fissure",
+  ground_zone: "wildfire",
+  sky_rift: "starfall",
+  gravity_well: "gravity_well",
+  root_burst: "entangling_roots",
 };
 
 /** The way a travelling spell went (a chain's leaps, a blink), from where it plays. */
@@ -83,7 +94,9 @@ test("every spell visual, status effect layer and projectile model mounts, anima
     started_at_ms: now - Math.max(0, getSpellVisualStyleAs(SPELL_FOR_KIND[kind], kind).duration_ms - PLAY_MS),
   }));
 
+  let scene: ThreeScene | null = null;
   function FrameCounter(): null {
+    scene = useThree((state) => state.scene);
     useFrame(() => {
       frames++;
     });
@@ -95,6 +108,7 @@ test("every spell visual, status effect layer and projectile model mounts, anima
       PointLightPoolContext.Provider,
       { value: pool },
       createElement(FrameCounter, { key: "frames" }),
+      createElement(SpellParticles, { key: "particles" }),
       ...effects.map((effect) =>
         createElement(SPELL_VISUAL_COMPONENTS[effect.kind], {
           key: effect.effect_id,
@@ -138,12 +152,26 @@ test("every spell visual, status effect layer and projectile model mounts, anima
     size: { width: 64, height: 64, top: 0, left: 0 },
   });
   await act(async () => root.render(createElement(Scene)));
+  // An impact and a spell visual starting shed particles
+  await act(async () => {
+    useCombatEffectsStore.getState().spawnEffect("fireball_impact", [0, 1, 0]);
+    useSpellEffectsStore.getState().spawnSpellVisuals([
+      { spell_id: "wildfire", kind: "ground_zone", position: [0, 0, 0], radius: 3.5 },
+    ]);
+  });
   for (let frame = 0; frame < 20; frame++) {
     await act(async () => advance(performance.now(), true));
     await new Promise((resolve) => setTimeout(resolve, 45));
   }
 
   expect(frames).toBeGreaterThanOrEqual(20);
+  const particleLayers: Points[] = [];
+  (scene as ThreeScene | null)?.traverse((object) => {
+    if ((object as Points).isPoints) particleLayers.push(object as Points);
+  });
+  expect(particleLayers.some((points) => points.visible && points.geometry.drawRange.count > 0)).toBe(true);
+  useCombatEffectsStore.setState({ effects: [] });
+  useSpellEffectsStore.getState().clearSpellVisuals();
   expect([...finished].sort()).toEqual(effects.map((effect) => effect.effect_id).sort());
   // The glowing ones asked the pool for lights, each anchored in the scene
   expect(pool.sources.size).toBeGreaterThan(5);

@@ -84,6 +84,44 @@ describe("Ability summaries", () => {
     );
   });
 
+  test("breaths, lingering zones, barrages, a pull and a storm step read on one line", () => {
+    // A cone: its range and width, and what rides on it
+    expect(describeAbilityStats({ kind: "spell", spell_id: "dragons_breath" })).toBe(
+      "34 mana · 5 s recast · 22 damage in a cone (6 range, 52° wide), Burning 3 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "tidal_wave" })).toBe(
+      "42 mana · 8 s recast · 20 damage in a cone (8 range, 80° wide), knocked back 4, Chilled 3 s",
+    );
+    // A zone: per pulse, how often, how long, where and how wide
+    expect(describeAbilityStats({ kind: "spell", spell_id: "wildfire" })).toBe(
+      "55 mana · 14 s recast · 9 damage each second for 6 s where you aim (3.5 radius), Burning 2 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "sacred_grove" })).toBe(
+      "55 mana · 22 s recast · heals 6 each second for 10 s where you aim (4.5 radius)",
+    );
+    // A barrage: how many fall, each one's damage, how widely, and its riders
+    expect(describeAbilityStats({ kind: "spell", spell_id: "starfall" })).toBe(
+      "70 mana · 15 s recast · 10 × 16 damage from the sky where you aim (4.5 radius)",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "hailstorm" })).toBe(
+      "58 mana · 13 s recast · 12 × 10 damage from the sky where you aim (4 radius), Chilled 2 s",
+    );
+    // A strike that drags mobs in, and one that throws them back
+    expect(describeAbilityStats({ kind: "spell", spell_id: "gravity_well" })).toBe(
+      "48 mana · 12 s recast · 14 damage where you aim (5.5 radius), drags mobs in 3.5 blocks, Bound 1.2 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "repulse" })).toBe(
+      "30 mana · 8 s recast · 10 damage around you (5 radius), knocked back 6, Bound 1 s",
+    );
+    // A blink that strikes its path, and one that only carries you
+    expect(describeAbilityStats({ kind: "spell", spell_id: "storm_step" })).toBe(
+      "32 mana · 7 s recast · teleports you up to 8 blocks, strikes every mob within 1.6 blocks of its path for 24",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "blink" })).toBe(
+      "20 mana · 6 s recast · teleports you up to 9 blocks",
+    );
+  });
+
   test("the weapons holding a tree's abilities are listed by name", () => {
     expect(listAbilityWeaponNames("fire_magic")).toEqual(["Fire Staff", "Ember Wand"]);
     expect(listAbilityWeaponNames("arcane_magic")).toEqual(["Mage's Wand"]);

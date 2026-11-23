@@ -16,6 +16,7 @@ import PooledPointLight, {
 } from "@/game/world/lights/PooledPointLight";
 import { getCombatEffectStyle } from "./combat-effect-styles";
 import SpellEffectsRenderer from "./spells/SpellEffectsRenderer";
+import SpellParticles from "./particles/SpellParticles";
 
 extend({ Mesh, MeshBasicMaterial, SphereGeometry });
 
@@ -117,8 +118,9 @@ export function ExplosionEffect({
 
 /**
  * Renders the transient combat effects: impact blasts, heal glows and death
- * poofs, and the spells' own visuals (buff sparkles, aura rings and the
- * great strikes — `spells/`).
+ * poofs, the spells' own visuals (buff sparkles, aura rings and the great
+ * strikes — `spells/`), and the particles all of them shed, with the
+ * projectiles' trails (`particles/`).
  */
 export default function CombatEffectsRenderer(): ReactElement {
   const effects = useCombatEffectsStore((state) => state.effects);
@@ -129,6 +131,7 @@ export default function CombatEffectsRenderer(): ReactElement {
         <ExplosionEffect key={effect.effect_id} effect={effect} />
       ))}
       <SpellEffectsRenderer />
+      <SpellParticles />
     </>
   );
 }

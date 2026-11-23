@@ -3,7 +3,7 @@
 // What status effects do where the server resolves combat: the hits a
 // player takes (a barrier soaks them up, stoneskin softens them), the hits
 // they deal (empowered), their mana (clarity), whether monsters sense them
-// (concealed), whether they can drown (water breathing) — and how a mob is held (bound) or slowed (chilled). Pure
+// (concealed), whether they can drown (water breathing) — and how a mob is held (bound) or slowed (chilled, mired). Pure
 // functions of an entity's effect list, read by `GameState/simulation/`.
 
 import type { IStatusEffectGrant } from "./StatusEffectGrant";
@@ -101,10 +101,16 @@ export function isMobBound(list: TStatusEffectReadings): boolean {
   return hasStatusEffect(list, "bound");
 }
 
-/** Scales how fast a mob moves: 0 while bound, slower while chilled. */
+/**
+ * Scales how fast a mob moves: 0 while bound, slower while chilled or
+ * mired — the two compound, a mob both frozen and bogged down slowed by
+ * each in turn.
+ */
 export function getMobMovementMultiplier(list: TStatusEffectReadings): number {
   if (isMobBound(list)) {
     return 0;
   }
-  return Math.max(0, 1 - getStatusEffectMagnitude(list, "chilled"));
+  const chill: number = Math.max(0, 1 - getStatusEffectMagnitude(list, "chilled"));
+  const mire: number = Math.max(0, 1 - getStatusEffectMagnitude(list, "mired"));
+  return chill * mire;
 }

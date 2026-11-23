@@ -148,6 +148,63 @@ const SOIL: SpritePalette = {
   b: [110, 78, 44, 255],
 };
 
+/** Entangling Roots: roots bursting out of the soil, their tips coiling round. */
+const ENTANGLING_ROOTS: readonly string[] = [
+  "................",
+  ".........Rr.....",
+  "........R..r....",
+  "........R.rr....",
+  ".......Rr.......",
+  "..Rr...Rr...Rr..",
+  ".R..r.Rr.o.R..r.",
+  ".R.Rr.Rrm..Rr.r.",
+  "...Rr..Rr..Rr...",
+  "..Rr.o.Rr.o.Rr..",
+  "..Rrm.Rrr..mRr..",
+  ".Rrr..Rrr...Rrr.",
+  "Rrrr..Rrrr..Rrrr",
+  "kRrkkkRrrkkkkRrk",
+  "bbbbkbbbbbbbkbbb",
+  "bbbbbbbbbbbbbbbb",
+];
+
+/** Gnarled roots over dark soil. */
+const ROOTS: SpritePalette = {
+  ...LIFE,
+  R: [92, 60, 32, 255],
+  r: [168, 118, 66, 255],
+  k: [120, 86, 50, 255],
+  b: [84, 60, 36, 255],
+};
+
+/** Sacred Grove: a blossoming tree standing in a ring of healing light. */
+const SACRED_GROVE: readonly string[] = [
+  "..y.....p....y..",
+  "......oooo......",
+  "....oompmmoo....",
+  "...ompPpmmpmo...",
+  "..ommpmmmpPpmo..",
+  "..opPpmmmmpmmo..",
+  "..ommpmmpmmmmo..",
+  "...ommmpPpmmo...",
+  "....oommpmoo....",
+  "......otto......",
+  "y.....otto.....y",
+  "...lll.tt.lll...",
+  ".ll..p.tt....ll.",
+  "lc....ottto...cl",
+  ".lc..........cl.",
+  "..llccccccccll..",
+];
+
+/** Blossom pinks and a bark-brown trunk among life's greens. */
+const BLOSSOM: SpritePalette = {
+  ...LIFE,
+  t: [122, 84, 46, 255],
+  p: [240, 140, 190, 255],
+  P: [255, 214, 232, 255],
+};
+
 export const LIFE_SPELL_ICONS: SpellIconSprites = {
   renewal: () => rasterizeSprite(RENEWAL, LIFE),
   healing_wave: () => rasterizeSprite(HEALING_WAVE, LIFE),
@@ -155,4 +212,6 @@ export const LIFE_SPELL_ICONS: SpellIconSprites = {
   sanctuary: () => rasterizeSprite(SANCTUARY, LIFE),
   life_drain: () => rasterizeSprite(LIFE_DRAIN, DRAIN),
   verdant_growth: () => rasterizeSprite(VERDANT_GROWTH, SOIL),
+  entangling_roots: () => rasterizeSprite(ENTANGLING_ROOTS, ROOTS),
+  sacred_grove: () => rasterizeSprite(SACRED_GROVE, BLOSSOM),
 };

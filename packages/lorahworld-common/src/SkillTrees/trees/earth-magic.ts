@@ -111,4 +111,30 @@ export const EARTH_MAGIC_SKILLS = {
     ability: { kind: "spell", spell_id: "earthquake" },
     grimoire: "grimoire_earthquake",
   },
+  fissure: {
+    skill_id: "fissure",
+    tree_id: "earth_magic",
+    kind: "ability",
+    display_name: "Fissure",
+    description:
+      "A spell for your earth focus: split the ground in a straight line ahead, battering and miring everything on the crack.",
+    max_rank: 1,
+    tier: 3,
+    column: 0,
+    requires: [{ skill_id: "pebble_spray", rank: 1 }],
+    ability: { kind: "spell", spell_id: "fissure" },
+  },
+  quicksand: {
+    skill_id: "quicksand",
+    tree_id: "earth_magic",
+    kind: "ability",
+    display_name: "Quicksand",
+    description:
+      "A spell for your earth focus: turn the ground where you aim to sucking sand that mires everything wading in.",
+    max_rank: 1,
+    tier: 3,
+    column: 2,
+    requires: [{ skill_id: "rooted_rhythm", rank: 1 }],
+    ability: { kind: "spell", spell_id: "quicksand" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

@@ -142,4 +142,21 @@ export const WIND_SPELLS = {
       effects: [{ effect_id: "bound", duration_seconds: 1 }],
     },
   },
+  storm_step: {
+    spell_id: "storm_step",
+    display_name: "Storm Step",
+    description:
+      "You become the wind for an instant and streak up to eight blocks along your aim, cutting through everything you pass — stopped short by any wall in the way.",
+    icon_path: "/spells/storm_step.png",
+    governing_stat: "wind_magic",
+    skill_tree_id: "wind_magic",
+    mana_cost: 32,
+    cooldown_seconds: 1.0,
+    recast_seconds: 7,
+    effect: {
+      kind: "blink",
+      distance: 8,
+      strike: { radius: 1.6, damage: 24 },
+    },
+  },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

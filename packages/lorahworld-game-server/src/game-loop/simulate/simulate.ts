@@ -92,8 +92,8 @@ function simulateWithCombatLog(
    * Combat: let worn-off status effects lapse (and burns bite), regenerate
    * mana (quicker under clarity), pay out the health regeneration of eaten food,
    * run mob AI (wander/chase/attack), fly projectiles into whatever they
-   * hit, cull mobs that have been far from every player for a while, top
-   * up the mob population (despawning first, so a freed slot can be
+   * hit, pulse the lingering spell zones, cull mobs that have been far
+   * from every player for a while, top up the mob population (despawning first, so a freed slot can be
    * refilled near whoever is actually playing), and man the structures
    * (goblin camps, wizard totems) players are approaching. Players killed
    * here are seen as dead by the next tick's spawn scheduling, reusing the
@@ -110,6 +110,7 @@ function simulateWithCombatLog(
   });
   measurePerfSpan("sim.mobs", () => newState.updateMobs());
   measurePerfSpan("sim.projectiles", () => newState.updateProjectiles());
+  measurePerfSpan("sim.spellZones", () => newState.updateSpellZones());
   measurePerfSpan("sim.despawnMobs", () => newState.maybeDespawnDistantMobs());
   measurePerfSpan("sim.spawnMobs", () => newState.maybeSpawnMobs());
   measurePerfSpan("sim.garrisons", () => newState.maybeSpawnStructureGarrisons());

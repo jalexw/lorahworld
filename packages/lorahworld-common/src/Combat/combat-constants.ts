@@ -120,6 +120,13 @@ export const MOB_WANDER_CHANGE_MIN_SECONDS = 2 as const satisfies number;
 export const MOB_WANDER_CHANGE_MAX_SECONDS = 5 as const satisfies number;
 
 /**
+ * How far off straight down a barrage called from the sky (Starfall,
+ * Hailstorm) slants as it falls (radians) — every drop of one shower along
+ * the same heading, as rain driven by the wind.
+ */
+export const SKY_BARRAGE_SLANT = 0.3 as const satisfies number;
+
+/**
  * Convert a duration in seconds to a whole number of server ticks (at least
  * one, so cooldowns can never round down to "free").
  */

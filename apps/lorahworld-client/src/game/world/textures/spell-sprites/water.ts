@@ -97,9 +97,30 @@ const DEEP: SpritePalette = {
   d: [10, 40, 110, 255],
 };
 
+/** Tidal Wave: a tall wave curling over, foam riding its lip. */
+const TIDAL_WAVE: readonly string[] = [
+  "................",
+  ".......ooooo....",
+  ".....oollcccoo..",
+  "....olmmmllccco.",
+  "...olmmoooolllco",
+  "..olmmo....omlco",
+  "..olmo.......oco",
+  ".olmo.....c...o.",
+  ".olmo...........",
+  "olmmo...........",
+  "olmmo........c..",
+  "ommmmo..........",
+  "ommmmmoo....c...",
+  "ommmmmmmoooo....",
+  "mmllmmmmmmmmmooo",
+  "oooooooooooooooo",
+];
+
 export const WATER_SPELL_ICONS: SpellIconSprites = {
   water_jet: () => rasterizeSprite(WATER_JET, WATER),
   bubble_barrage: () => rasterizeSprite(BUBBLE_BARRAGE, WATER),
   water_walking: () => rasterizeSprite(WATER_WALKING, WALKED_WATER),
   maelstrom: () => rasterizeSprite(MAELSTROM, DEEP),
+  tidal_wave: () => rasterizeSprite(TIDAL_WAVE, WATER),
 };

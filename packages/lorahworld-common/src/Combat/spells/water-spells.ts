@@ -104,4 +104,24 @@ export const WATER_SPELLS = {
       effects: [{ effect_id: "chilled", duration_seconds: 4, magnitude: 0.5 }],
     },
   },
+  tidal_wave: {
+    spell_id: "tidal_wave",
+    display_name: "Tidal Wave",
+    description:
+      "A wall of water surges out in front of you, eight blocks out and wide: it bowls over everything in its way, throwing it four blocks back, sodden and slow.",
+    icon_path: "/spells/tidal_wave.png",
+    governing_stat: "water_magic",
+    skill_tree_id: "water_magic",
+    mana_cost: 42,
+    cooldown_seconds: 1.6,
+    recast_seconds: 8,
+    effect: {
+      kind: "cone_strike",
+      range: 8,
+      half_angle_radians: 0.7,
+      damage: 20,
+      knockback: 4,
+      effects: [{ effect_id: "chilled", duration_seconds: 3, magnitude: 0.4 }],
+    },
+  },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

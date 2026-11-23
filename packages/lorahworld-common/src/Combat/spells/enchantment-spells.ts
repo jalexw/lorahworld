@@ -116,4 +116,24 @@ export const ENCHANTMENT_SPELLS = {
       ],
     },
   },
+  battle_hymn: {
+    spell_id: "battle_hymn",
+    display_name: "Battle Hymn",
+    description:
+      "A rousing hymn rings out: for fifteen seconds you and everyone within seven blocks strike a quarter harder and move a little quicker.",
+    icon_path: "/spells/battle_hymn.png",
+    governing_stat: "enchantment",
+    skill_tree_id: "enchantment",
+    mana_cost: 50,
+    cooldown_seconds: 1.0,
+    recast_seconds: 35,
+    effect: {
+      kind: "aura_buff",
+      radius: 7,
+      effects: [
+        { effect_id: "empowered", duration_seconds: 15, magnitude: 0.25 },
+        { effect_id: "haste", duration_seconds: 15, magnitude: 0.15 },
+      ],
+    },
+  },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

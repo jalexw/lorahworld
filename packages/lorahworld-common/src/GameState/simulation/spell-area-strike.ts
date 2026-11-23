@@ -7,7 +7,8 @@
 // spell's range; aimed at the open sky, it lands on the floor beneath the
 // end of its range. Mobs only — a strike never wounds a player. A strike
 // with a knockback throws every mob it leaves standing back from the point
-// (a gust from the caster's feet).
+// (a gust from the caster's feet); one with a pull drags them in towards it
+// (a gravity well).
 
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import type { SpellAreaStrikeConfig, SpellDefinition } from "@/Combat/Spell";
@@ -16,11 +17,8 @@ import { aimDirection, distancePointToSegment } from "@/Combat/combat-math";
 import type { IWorldCollision } from "@/physics/collision/WorldCollision";
 import { floorHeightBelow, segmentSolidEntry } from "@/physics/collision/point-queries";
 import { scaleSpellDamage } from "@/PlayerStats/stat-modifiers";
-import { getMobHitExperience } from "@/SkillTrees/skill-experience";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import { worldCollisionForGameState } from "../ground-sampler";
-import { damageMob } from "./apply-damage";
-import { grantSkillExperience } from "./apply-skill-actions";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import {
   clampAimPitch,
@@ -28,8 +26,8 @@ import {
   sanitizeAimYaw,
 } from "./player-projectile-origin";
 import type { ISpellCaster } from "./spell-effects";
-import { grantMobStatusEffects } from "./status-effects";
-import { knockMobBack } from "./mob-knockback";
+import { knockMobBack, pullMobTowards } from "./mob-knockback";
+import { strikeMobWithSpell } from "./spell-mob-hit";
 
 type TVector3 = [number, number, number];
 
@@ -94,9 +92,38 @@ export function listMobsInStrike(
 }
 
 /**
+ * Where a spell aimed by `caster_uid` lands within `range`: cast out from
+ * their chest along the aim, or — for one at the caster, or a caster with
+ * no aim origin — at their feet. Null for a caster with no position.
+ */
+export function findSpellTargetPoint(
+  opts: ICombatSimulationOpts,
+  caster_uid: string,
+  aim: { yaw: number; pitch: number },
+  target: "aim" | "caster",
+  range: number,
+): TVector3 | null {
+  const { state, config } = opts;
+  const feet = state.player_positions[caster_uid]?.position;
+  if (!feet) {
+    return null;
+  }
+  if (target === "aim") {
+    const direction = aimDirection(sanitizeAimYaw(aim.yaw), clampAimPitch(aim.pitch));
+    const origin = getPlayerProjectileOrigin(state, caster_uid, direction);
+    if (origin) {
+      const world = worldCollisionForGameState(state, config.chunk_size);
+      return findAimedStrikePoint(state, world, origin, direction, range);
+    }
+  }
+  return [feet[0], feet[1], feet[2]];
+}
+
+/**
  * Strike every mob round the spell's point: its damage (scaled by the
  * caster's stat and skills) and its debuffs on whatever survives, each hit
- * training the school. Logs a `spellEffect` at the point.
+ * training the school, then throw the survivors back or drag them in.
+ * Logs a `spellEffect` at the point.
  */
 export function resolveAreaStrike(
   opts: ICombatSimulationOpts,
@@ -106,18 +133,9 @@ export function resolveAreaStrike(
   strike: SpellAreaStrikeConfig,
 ): void {
   const { state, config } = opts;
-  const feet = state.player_positions[caster.uid]?.position;
-  if (!feet) {
+  const point = findSpellTargetPoint(opts, caster.uid, aim, strike.target, strike.range);
+  if (!point) {
     return;
-  }
-  let point: TVector3 = [feet[0], feet[1], feet[2]];
-  if (strike.target === "aim") {
-    const direction = aimDirection(sanitizeAimYaw(aim.yaw), clampAimPitch(aim.pitch));
-    const origin = getPlayerProjectileOrigin(state, caster.uid, direction);
-    if (origin) {
-      const world = worldCollisionForGameState(state, config.chunk_size);
-      point = findAimedStrikePoint(state, world, origin, direction, strike.range);
-    }
   }
   const damage: number =
     scaleSpellDamage(strike.damage, caster.stats, spell.governing_stat) *
@@ -125,30 +143,21 @@ export function resolveAreaStrike(
   const source: TCombatEntityRef = { kind: "player", uid: caster.uid };
   const struck: string[] = listMobsInStrike(state, point, strike.radius);
   for (const mob_id of struck) {
-    const result = damageMob(opts, mob_id, damage, source);
-    if (!result) {
+    const hit = strikeMobWithSpell(opts, mob_id, {
+      caster_uid: caster.uid,
+      skill_tree_id: spell.skill_tree_id,
+      damage,
+      ...(strike.effects ? { effects: strike.effects } : {}),
+      duration_multiplier: caster.modifiers.duration_multiplier,
+    });
+    const survivor = hit?.survived ? state.mobs[mob_id] : undefined;
+    if (!survivor) {
       continue;
     }
-    grantSkillExperience(
-      opts,
-      caster.uid,
-      spell.skill_tree_id,
-      getMobHitExperience({
-        damage_dealt: result.dealt,
-        killed: result.killed,
-        mob_max_health: result.max_health,
-      }),
-    );
-    if (!result.killed && strike.effects) {
-      grantMobStatusEffects(opts, mob_id, strike.effects, {
-        source,
-        duration_multiplier: caster.modifiers.duration_multiplier,
-        skill_tree_id: spell.skill_tree_id,
-      });
-    }
-    const survivor = state.mobs[mob_id];
-    if (survivor && strike.knockback) {
+    if (strike.knockback) {
       knockMobBack(worldCollisionForGameState(state, config.chunk_size), survivor, point, strike.knockback);
+    } else if (strike.pull) {
+      pullMobTowards(worldCollisionForGameState(state, config.chunk_size), survivor, point, strike.pull);
     }
   }
   opts.log({

@@ -31,22 +31,22 @@ describe("the ability weapon kit", () => {
   });
 
   test("binds each staff's school spells, the grimoire spell among them", () => {
-    expect(getMasteredItemAbilities("fire_staff")).toEqual(["meteor", "hellfire"]);
+    expect(getMasteredItemAbilities("fire_staff")).toEqual(["wildfire", "hellfire"]);
     expect(getMasteredItemAbilities("healing_staff")).toEqual([
-      "healing_wave",
+      "sacred_grove",
       "sanctuary",
     ]);
   });
 
   test("fills a new school's wand with its three deepest spells", () => {
     expect(getMasteredItemAbilities("mage_wand")).toEqual([
-      "sorganeil",
       "catastravia",
+      "starfall",
       "judradjim",
     ]);
     expect(getMasteredItemAbilities("enchanter_wand")).toEqual([
-      "clarity",
       "aegis",
+      "battle_hymn",
       "wayfarers_blessing",
     ]);
   });

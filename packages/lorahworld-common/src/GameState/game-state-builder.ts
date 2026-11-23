@@ -124,6 +124,7 @@ import {
   simulateMobs,
   despawnDistantMobs,
   simulateProjectiles,
+  advanceSpellZones,
   spawnMobsIfDue,
   spawnStructureGarrisonsIfDue,
   applyMobSpawningSetting,
@@ -1417,6 +1418,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public updateProjectiles(): void {
     simulateProjectiles(this.combatSimulationOpts());
+  }
+
+  /**
+   * Pulse the lingering spell zones that are due (wildfire, quicksand, a
+   * sacred grove) and drop the ones whose time is up (see
+   * `simulation/spell-zones.ts`).
+   */
+  public updateSpellZones(): void {
+    advanceSpellZones(this.combatSimulationOpts());
   }
 
   public updateMobs(): void {

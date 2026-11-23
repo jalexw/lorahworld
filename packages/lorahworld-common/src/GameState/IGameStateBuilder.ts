@@ -152,6 +152,8 @@ export interface IGameStateBuilder {
   updateBreath(): void;
   updateMobs(): void;
   updateProjectiles(): void;
+  /** Pulse the lingering spell zones that are due and drop the spent ones. */
+  updateSpellZones(): void;
   maybeSpawnMobs(): void;
   /** One tick of weather: roll the current spell forward on the atmosphere's schedule. */
   advanceWeather(): void;

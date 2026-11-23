@@ -111,4 +111,17 @@ export const WATER_MAGIC_SKILLS = {
     ability: { kind: "spell", spell_id: "maelstrom" },
     grimoire: "grimoire_maelstrom",
   },
+  tidal_wave: {
+    skill_id: "tidal_wave",
+    tree_id: "water_magic",
+    kind: "ability",
+    display_name: "Tidal Wave",
+    description:
+      "A spell for your water focus: a wave that surges out in front of you, bowling everything in its way back.",
+    max_rank: 1,
+    tier: 3,
+    column: 0,
+    requires: [{ skill_id: "water_jet", rank: 1 }],
+    ability: { kind: "spell", spell_id: "tidal_wave" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

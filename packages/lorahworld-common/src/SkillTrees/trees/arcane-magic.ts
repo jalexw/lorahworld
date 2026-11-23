@@ -130,4 +130,30 @@ export const ARCANE_MAGIC_SKILLS = {
     requires: [],
     ability: { kind: "spell", spell_id: "blink" },
   },
+  gravity_well: {
+    skill_id: "gravity_well",
+    tree_id: "arcane_magic",
+    kind: "ability",
+    display_name: "Gravity Well",
+    description:
+      "A spell for your mage's wand: a point of crushing weight where you aim that drags everything round it in and holds it.",
+    max_rank: 1,
+    tier: 3,
+    column: 0,
+    requires: [{ skill_id: "rapid_incantation", rank: 1 }],
+    ability: { kind: "spell", spell_id: "gravity_well" },
+  },
+  starfall: {
+    skill_id: "starfall",
+    tree_id: "arcane_magic",
+    kind: "ability",
+    display_name: "Starfall",
+    description:
+      "A spell for your mage's wand: call a shower of falling stars down where you aim.",
+    max_rank: 1,
+    tier: 4,
+    column: 1,
+    requires: [{ skill_id: "sorganeil", rank: 1 }],
+    ability: { kind: "spell", spell_id: "starfall" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

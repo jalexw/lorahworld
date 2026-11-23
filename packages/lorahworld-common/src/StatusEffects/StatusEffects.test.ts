@@ -23,6 +23,7 @@ import {
   type StatusEffectInstance,
 } from "./index";
 import { listSpellDefinitions } from "@/Combat/Spell";
+import { listSpellStatusGrants } from "@/Combat/spell-status-grants";
 import { listPotionDefinitions } from "@/Potions/potion-registry";
 
 describe("the status effect registry", () => {
@@ -44,20 +45,11 @@ describe("the status effect registry", () => {
 
   test("buffs are for players, debuffs for mobs, and every effect is laid by some spell or potion", () => {
     expect(listStatusEffectsFor("mob").map((effect) => effect.effect_id).sort()).toEqual(
-      ["bound", "burning", "chilled"],
+      ["bound", "burning", "chilled", "mired"],
     );
     const laid = new Set<string>();
     for (const spell of listSpellDefinitions()) {
-      const { effect } = spell;
-      const grants =
-        effect.kind === "self_buff" || effect.kind === "aura_buff"
-          ? effect.effects
-          : effect.kind === "area_strike"
-            ? (effect.effects ?? [])
-            : effect.kind === "projectile" && effect.impact.kind !== "heal"
-              ? (effect.impact.effects ?? [])
-              : [];
-      for (const grant of grants) {
+      for (const grant of listSpellStatusGrants(spell)) {
         laid.add(grant.effect_id);
       }
     }
@@ -74,6 +66,7 @@ describe("the status effect registry", () => {
     expect(formatStatusEffectMagnitude("chilled", 0.45)).toBe("-45%");
     expect(formatStatusEffectMagnitude("barrier", 40)).toBe("40");
     expect(formatStatusEffectMagnitude("burning", 6)).toBe("6/s");
+    expect(formatStatusEffectMagnitude("mired", 0.5)).toBe("-50%");
   });
 });
 

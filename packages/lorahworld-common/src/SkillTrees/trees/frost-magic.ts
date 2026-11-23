@@ -112,4 +112,17 @@ export const FROST_MAGIC_SKILLS = {
     ability: { kind: "spell", spell_id: "blizzard" },
     grimoire: "grimoire_blizzard",
   },
+  hailstorm: {
+    skill_id: "hailstorm",
+    tree_id: "frost_magic",
+    kind: "ability",
+    display_name: "Hailstorm",
+    description:
+      "A spell for your frost wand: hail hammering down where you aim, numbing everything it strikes.",
+    max_rank: 1,
+    tier: 3,
+    column: 2,
+    requires: [{ skill_id: "winters_patience", rank: 1 }],
+    ability: { kind: "spell", spell_id: "hailstorm" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

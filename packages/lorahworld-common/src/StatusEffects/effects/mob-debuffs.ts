@@ -1,5 +1,6 @@
 // The status effects spells lay on mobs, read by the mob simulation
-// (`combat-effects.ts`): held fast, slowed by cold, or set alight.
+// (`combat-effects.ts`): held fast, slowed by cold, set alight, or bogged
+// down in mud and sand.
 
 import type { StatusEffectDefinition } from "../StatusEffectDefinition";
 import type { StatusEffectId } from "../StatusEffectId";
@@ -30,5 +31,14 @@ export const MOB_DEBUFF_STATUS_EFFECTS = {
     icon_path: "/effects/burning.png",
     target: "mob",
     magnitude: { format: "points_per_second", label: "Damage", default: 6 },
+  },
+  mired: {
+    effect_id: "mired",
+    display_name: "Mired",
+    description:
+      "Sunk to the knees in mud or sucking sand: it drags itself along until it pulls free. Slows on top of a chill.",
+    icon_path: "/effects/mired.png",
+    target: "mob",
+    magnitude: { format: "percent_reduction", label: "Movement speed", default: 0.5 },
   },
 } as const satisfies Partial<Record<StatusEffectId, StatusEffectDefinition>>;

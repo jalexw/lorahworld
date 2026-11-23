@@ -7,10 +7,15 @@
 // gentle slope down is followed, and over a drop they are left in the air
 // to fall. Their velocity is cleared; the client's prediction is corrected
 // by the next movement broadcast (a jump this long snaps rather than
-// glides — see `physics/PredictionSmoothing.ts`).
+// glides — see `physics/PredictionSmoothing.ts`). A blink with a strike
+// (Storm Step) wounds every mob along the line the caster streaked.
 
 import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
-import type { SpellBlinkConfig, SpellDefinition } from "@/Combat/Spell";
+import { getMobTypeDefinition } from "@/Combat/MobType";
+import type { SpellBlinkConfig, SpellDefinition, SpellPathStrike } from "@/Combat/Spell";
+import { distancePointToSegment } from "@/Combat/combat-math";
+import { scaleSpellDamage } from "@/PlayerStats/stat-modifiers";
+import type { ILorahworldServerGameState } from "../game-state-schema";
 import { getSpellCastHeight } from "@/Combat/character-metrics";
 import { getPlayerCollisionBody } from "@/player/character-metrics";
 import type { IWorldCollision } from "@/physics/collision/WorldCollision";
@@ -23,6 +28,7 @@ import { worldCollisionForGameState } from "../ground-sampler";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { sanitizeAimYaw } from "./player-projectile-origin";
 import type { ISpellCaster } from "./spell-effects";
+import { strikeMobWithSpell } from "./spell-mob-hit";
 
 type TVector3 = [number, number, number];
 
@@ -70,7 +76,58 @@ export function traceBlink(
   return { position, travelled };
 }
 
-/** Carry the caster along their aim, and show it as a path from where they stood. */
+/** The mobs whose hitbox comes within `radius` of the segment `from` → `to`, nearest the start first. */
+export function listMobsAlongPath(
+  state: ILorahworldServerGameState,
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  radius: number,
+): string[] {
+  const along: { mob_id: string; t: number }[] = [];
+  for (const mob of Object.values(state.mobs)) {
+    const definition = getMobTypeDefinition(mob.mob_type_id);
+    const centre: TVector3 = [
+      mob.position[0],
+      mob.position[1] + definition.hitbox_center_height,
+      mob.position[2],
+    ];
+    const { distance, t } = distancePointToSegment(centre, from, to);
+    if (distance <= radius + definition.hit_radius) {
+      along.push({ mob_id: mob.mob_id, t });
+    }
+  }
+  return along.sort((a, b) => a.t - b.t).map(({ mob_id }) => mob_id);
+}
+
+/** Strike every mob along the streak; returns those struck. */
+function strikeAlongPath(
+  opts: ICombatSimulationOpts,
+  caster: ISpellCaster,
+  spell: SpellDefinition,
+  strike: SpellPathStrike,
+  from: TVector3,
+  to: TVector3,
+): string[] {
+  const damage: number =
+    scaleSpellDamage(strike.damage, caster.stats, spell.governing_stat) *
+    caster.modifiers.damage_multiplier;
+  const struck: string[] = listMobsAlongPath(opts.state, from, to, strike.radius);
+  for (const mob_id of struck) {
+    strikeMobWithSpell(opts, mob_id, {
+      caster_uid: caster.uid,
+      skill_tree_id: spell.skill_tree_id,
+      damage,
+      ...(strike.effects ? { effects: strike.effects } : {}),
+      duration_multiplier: caster.modifiers.duration_multiplier,
+    });
+  }
+  return struck;
+}
+
+/**
+ * Carry the caster along their aim — striking what they pass, for a blink
+ * with a strike — and show it as a path from where they stood.
+ */
 export function resolveBlink(
   opts: ICombatSimulationOpts,
   caster: ISpellCaster,
@@ -101,16 +158,20 @@ export function resolveBlink(
   movement.velocity = [0, 0, 0];
   const chest: number = getSpellCastHeight(state.player_appearances[caster.uid]);
   const source: TCombatEntityRef = { kind: "player", uid: caster.uid };
+  const path: [TVector3, TVector3] = [
+    [from[0], from[1] + chest, from[2]],
+    [position[0], position[1] + chest, position[2]],
+  ];
+  const struck: string[] = blink.strike
+    ? strikeAlongPath(opts, caster, spell, blink.strike, path[0], path[1])
+    : [];
   opts.log({
     kind: "spellEffect",
     spell_id: spell.spell_id,
     caster: source,
     position: [position[0], position[1], position[2]],
-    radius: 0,
-    targets: [source],
-    path: [
-      [from[0], from[1] + chest, from[2]],
-      [position[0], position[1] + chest, position[2]],
-    ],
+    radius: blink.strike?.radius ?? 0,
+    targets: [source, ...struck.map((mob_id): TCombatEntityRef => ({ kind: "mob", mob_id }))],
+    path,
   });
 }

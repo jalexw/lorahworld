@@ -17,6 +17,7 @@ export const projectileTypeIds = [
   "sorganeil",
   "light_arrow",
   "life_drain",
+  "falling_star",
 ] as const satisfies readonly string[];
 
 export type ProjectileTypeId = (typeof projectileTypeIds)[number];

@@ -29,6 +29,9 @@ import { resolveAreaStrike } from "./spell-area-strike";
 import { resolveChainStrike } from "./spell-chain-strike";
 import { resolveBlink } from "./spell-blink";
 import { growCropsAround } from "./spell-grow-crops";
+import { resolveConeStrike } from "./spell-cone-strike";
+import { laySpellZone } from "./spell-zones";
+import { resolveSkyBarrage } from "./spell-sky-barrage";
 import { isSpellCastPointless } from "./spell-cast-gates";
 
 /**
@@ -41,7 +44,10 @@ import { isSpellCastPointless } from "./spell-cast-gates";
  * party, mend the party over time (spell-buff-effects.ts), strike every
  * mob round the point they aim at (spell-area-strike.ts), chain a bolt
  * from mob to mob (spell-chain-strike.ts), blink them along their aim
- * (spell-blink.ts) or ripen the crops round them (spell-grow-crops.ts).
+ * (spell-blink.ts), ripen the crops round them (spell-grow-crops.ts),
+ * breathe a cone in front of them (spell-cone-strike.ts), lay a lingering
+ * zone (spell-zones.ts) or call projectiles down from the sky
+ * (spell-sky-barrage.ts).
  *
  * The focus in the named inventory slot must be able to cast the spell for
  * this caster: its own spell (left or right click), or a spell of its
@@ -186,6 +192,15 @@ export function resolveSpellCast(
       return;
     case "grow_crops":
       growCropsAround(opts, uid, spell, spell.effect);
+      return;
+    case "cone_strike":
+      resolveConeStrike(opts, caster, cast, spell, spell.effect);
+      return;
+    case "zone":
+      laySpellZone(opts, caster, cast, spell, spell.effect);
+      return;
+    case "sky_barrage":
+      resolveSkyBarrage(opts, caster, cast, spell, spell.effect);
       return;
     default: {
       const _exhaustive: never = spell.effect;

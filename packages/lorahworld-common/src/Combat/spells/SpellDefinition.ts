@@ -15,6 +15,10 @@ export type {
   SpellChainStrikeConfig,
   SpellBlinkConfig,
   SpellGrowCropsConfig,
+  SpellPathStrike,
+  SpellConeStrikeConfig,
+  SpellZoneConfig,
+  SpellSkyBarrageConfig,
   SpellEffect,
   SpellEffectKind,
 } from "./SpellEffect";
@@ -62,7 +66,8 @@ export interface SpellDefinition {
   /**
    * What the cast does: launch projectiles, heal the caster (at once or
    * over time), grow flowers, lay buffs on the caster or a party, mend a
-   * party, or strike every mob round a point.
+   * party, strike every mob round a point or in a cone, lay a lingering
+   * zone, or call projectiles down from the sky.
    */
   readonly effect: SpellEffect;
 }

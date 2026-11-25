@@ -127,6 +127,12 @@ export class DungeonController implements IDungeonController {
   }
 
   private dropDungeonWorld(world_id: WorldId, why: string): void {
+    // Every world stopping for the server going down closes its rifts; the
+    // dungeons they led to go at the next boot (rifts do not outlive a
+    // restart), not now, while the storage is about to close
+    if (this.opts.worlds.isShuttingDown) {
+      return;
+    }
     this.deleteDungeonWorld(world_id, why).catch((e: unknown): void => {
       const message: string = e instanceof Error ? e.message : String(e);
       this.opts.logger.error(`Failed to delete dungeon world '${world_id}': ${message}`);

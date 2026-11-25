@@ -47,7 +47,7 @@ function dungeonRecord(cleared: boolean = false): WorldDungeon {
   };
 }
 
-function setup(opts: { loaded?: string[]; stored?: Record<string, WorldDefinition>; dungeons?: Record<string, WorldDungeon> } = {}) {
+function setup(opts: { loaded?: string[]; stored?: Record<string, WorldDefinition>; dungeons?: Record<string, WorldDungeon>; shuttingDown?: boolean } = {}) {
   const stored: Record<string, WorldDefinition> = { lorahworld: overworld(), ...opts.stored };
   const dungeons: Record<string, WorldDungeon> = { ...opts.dungeons };
   const loaded = new Set(opts.loaded ?? []);
@@ -56,6 +56,7 @@ function setup(opts: { loaded?: string[]; stored?: Record<string, WorldDefinitio
   const closing: string[] = [];
   const riftsClosed: [string, string][] = [];
   const worlds = {
+    isShuttingDown: opts.shuttingDown ?? false,
     getWorld: (id: string) => (loaded.has(id) ? { isActive: true } : undefined),
     isClosingWorld: (id: string) => closing.includes(id),
     closeWorld: (id: string) => {
@@ -168,6 +169,18 @@ describe("DungeonController", () => {
     await flush();
     expect(deleted).toEqual([DUNGEON_ID]);
     expect(riftsClosed).toEqual([["lorahworld", DUNGEON_ID]]);
+  });
+
+  test("leaves dungeons be while the server shuts down: the next boot drops them", async () => {
+    const { controller, deleted } = setup({
+      stored: { [DUNGEON_ID]: overworld({ id: DUNGEON_ID }), "dungeon-b": overworld({ id: "dungeon-b" }) },
+      dungeons: { [DUNGEON_ID]: dungeonRecord(), "dungeon-b": dungeonRecord(true) },
+      shuttingDown: true,
+    });
+    controller.onDungeonPortalsClosed([DUNGEON_ID]);
+    controller.onWorldClosed({ worldId: "dungeon-b", dungeon: dungeonRecord(true), dungeonCleared: true });
+    await flush();
+    expect(deleted).toEqual([]);
   });
 
   test("keeps an uncleared dungeon whose rift is still open, and ignores ordinary worlds", async () => {

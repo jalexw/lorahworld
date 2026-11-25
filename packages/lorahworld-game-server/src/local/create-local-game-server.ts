@@ -64,6 +64,9 @@ export async function createLocalGameServer(
     tutorial: opts.tutorial,
     adminUids: opts.adminUids,
     perf: parsePerfReportingConfig({}),
+    // Nothing outlives the page, so there is nothing for a crash to lose:
+    // players' state is still saved as they leave a world, for their next join
+    autosaveIntervalMs: 0,
   });
   return {
     sockets,
@@ -71,12 +74,7 @@ export async function createLocalGameServer(
     instance,
     config,
     close: async (): Promise<void> => {
-      await Promise.all(
-        instance.worlds.activeWorldIds.map((world_id: string) =>
-          instance.worlds.closeWorld(world_id),
-        ),
-      );
-      instance.perf.stop();
+      await instance.shutdown({ announcement: null });
     },
   };
 }

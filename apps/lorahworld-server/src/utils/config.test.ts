@@ -443,6 +443,8 @@ describe("toPublicServerConfig", () => {
     resource_url: "https://game.example.com",
     socket_ping_timeout_ms: 20_000,
     tutorial_world: "enabled",
+    autosave_interval_ms: 60_000,
+    shutdown_timeout_ms: 20_000,
     tickrate: 40,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug: false,
@@ -476,6 +478,8 @@ describe("toPublicServerConfig", () => {
     expect("resource_url" in publicConfig).toBe(false);
     expect("socket_ping_timeout_ms" in publicConfig).toBe(false);
     expect("tutorial_world" in publicConfig).toBe(false);
+    expect("autosave_interval_ms" in publicConfig).toBe(false);
+    expect("shutdown_timeout_ms" in publicConfig).toBe(false);
     const {
       dangerously_allow_insecure_uid_auth: _flag,
       game_server_password: _password,
@@ -484,6 +488,8 @@ describe("toPublicServerConfig", () => {
       resource_url: _resource_url,
       socket_ping_timeout_ms: _ping_timeout,
       tutorial_world: _tutorial,
+      autosave_interval_ms: _autosave,
+      shutdown_timeout_ms: _shutdown_timeout,
       ...expected
     } = runtimeConfig;
     expect(publicConfig).toEqual(expected);

@@ -96,6 +96,18 @@ export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
  */
 export const PENDING_WORLD_SWAP_TTL_MS = 60_000 as const satisfies number;
 
+/** What a join is told while the server shuts down. */
+export const SERVER_SHUTTING_DOWN_JOIN_REJECTION =
+  "The server is shutting down. Try again once it is back." as const satisfies string;
+
+/** What {@link WorldManager.shutdown} stopped. */
+export interface IWorldManagerShutdownSummary {
+  /** Worlds that were running (or spawning) and are now closed. */
+  worlds: number;
+  /** Players who were in a world, and whose state was saved as it stopped. */
+  players: number;
+}
+
 /** A player's next join goes here instead of the default world. */
 interface IPendingWorldSwap {
   world_id: string;
@@ -240,6 +252,8 @@ export class WorldManager {
   // never loads the row from before the save.
   private readonly pendingPlayerStateSaves: Map<string, Promise<void>> =
     new Map();
+  // Set by shutdown(): no world spawns and nobody joins from then on.
+  private shuttingDown: boolean = false;
 
   public constructor(opts: IWorldManagerOpts) {
     this.opts = opts;
@@ -334,6 +348,9 @@ export class WorldManager {
    * the tutorial world (see tutorial-join-route.ts).
    */
   public async join(socket: IGameServerSocket, req: JoinGameRequest): Promise<void> {
+    if (this.refuseJoinWhileShuttingDown(socket, req.uid)) {
+      return;
+    }
     let character: Character | null;
     try {
       character = await this.opts.characters.get(req.character_id);
@@ -427,6 +444,11 @@ export class WorldManager {
       });
       return;
     }
+    // Checked again: the server may have begun shutting down while the
+    // character loaded, and a world spawned now would never be stopped
+    if (this.refuseJoinWhileShuttingDown(socket, req.uid)) {
+      return;
+    }
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
     this.sockets.associate(socket.id, {
@@ -472,6 +494,16 @@ export class WorldManager {
     this.opts.logger.log(
       `Player '${req.uid}' joined world '${worldId}' as character '${character.name}' (socket '${socket.id}').`,
     );
+  }
+
+  /** Refuse a join (telling the socket) when the server is shutting down. */
+  private refuseJoinWhileShuttingDown(socket: IGameServerSocket, uid: string): boolean {
+    if (!this.shuttingDown) {
+      return false;
+    }
+    this.opts.logger.log(`Rejecting join from player '${uid}': the server is shutting down.`);
+    socket.emit("joinRejected", { reason: SERVER_SHUTTING_DOWN_JOIN_REJECTION });
+    return true;
   }
 
   /**
@@ -1219,6 +1251,55 @@ export class WorldManager {
     for (const socketId of socketIds) {
       this.opts.server.of("/").sockets.get(socketId)?.emit("worldDeleted", event);
     }
+  }
+
+  /**
+   * Ask every running world to save the players whose state changed since
+   * it last saved them (the periodic autosave, see player-autosave-timer.ts).
+   * Returns how many worlds were asked.
+   */
+  public autosaveNow(): number {
+    if (this.shuttingDown) {
+      return 0;
+    }
+    let asked: number = 0;
+    for (const handle of this.worlds.values()) {
+      if (handle.requestAutosave()) {
+        asked++;
+      }
+    }
+    return asked;
+  }
+
+  /** Whether {@link shutdown} has begun. */
+  public get isShuttingDown(): boolean {
+    return this.shuttingDown;
+  }
+
+  /**
+   * Stop every world for the server going down: joins are refused from now
+   * on, and each world is closed like a deletion would — its loop stops,
+   * everyone still in it has their state saved, and its queued writes are
+   * flushed. Resolves once all of that has settled (each world's worker gets
+   * the handle's usual grace to acknowledge before it is terminated).
+   * The players' sockets are left connected: the host disconnects them once
+   * this resolves.
+   */
+  public async shutdown(): Promise<IWorldManagerShutdownSummary> {
+    this.shuttingDown = true;
+    const handles: WorldHandle[] = [...this.worlds.values()];
+    let players: number = 0;
+    for (const [socketId, association] of this.sockets.entries()) {
+      this.sockets.remove(socketId);
+      players++;
+      const socket = this.opts.server.of("/").sockets.get(socketId);
+      void socket?.leave(this.roomName(association.world_id));
+      void socket?.leave(playerRoomName(association.world_id, association.uid));
+    }
+    await Promise.all(handles.map((handle: WorldHandle) => handle.close()));
+    // Every save a rejoin could have waited on has settled with its world
+    this.pendingPlayerStateSaves.clear();
+    return { worlds: handles.length, players };
   }
 
   /** Ids of worlds with a live (spawning or running) worker. */

@@ -324,6 +324,20 @@ export class WorldHandle {
     this.sendInput({ type: "setDungeonPortals", dungeon_portals });
   }
 
+  /**
+   * Ask the running world to save every player whose state changed since it
+   * last saved them (see player-state-autosave.ts). Returns false when there
+   * is no running world to ask: one still spawning has nobody in it yet,
+   * and one going away saves everyone as it stops.
+   */
+  public requestAutosave(): boolean {
+    if (this.state !== "ready" || !this.worker) {
+      return false;
+    }
+    this.worker.postMessage({ type: "autosave" });
+    return true;
+  }
+
   /** Close the rift in this world leading to a dungeon that is gone, if any. */
   public closeDungeonPortal(dungeon_world_id: WorldId): void {
     this.sendInput({ type: "closeDungeonPortal", dungeon_world_id });
@@ -544,6 +558,14 @@ export class WorldHandle {
             snapshot.uid,
             this.persistence.enqueuePlayerState(snapshot),
           );
+        }
+        return;
+      case "autosavePlayerStates":
+        // Queued like a departure's save, in game-loop order — but nobody's
+        // rejoin waits on it: a departed player's own report (and write)
+        // comes after it, and that is the one their next join must see
+        for (const snapshot of message.snapshots) {
+          void this.persistence.enqueuePlayerState(snapshot);
         }
         return;
       case "portalContacts":

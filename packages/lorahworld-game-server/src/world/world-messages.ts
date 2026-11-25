@@ -270,6 +270,16 @@ export interface IWorldCloseDungeonPortalMessage {
   dungeon_world_id: WorldId;
 }
 
+/**
+ * Asks the worker to save every player whose state changed since its last
+ * autosave: at the end of its next tick it answers with an
+ * "autosavePlayerStates" (see player-state-autosave.ts), so a crash loses
+ * at most one autosave interval of what players carry.
+ */
+export interface IWorldAutosaveMessage {
+  type: "autosave";
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -285,6 +295,7 @@ export type TMainToWorkerMessage =
   | IWorldSetBuildingMessage
   | IWorldSetDungeonPortalsMessage
   | IWorldCloseDungeonPortalMessage
+  | IWorldAutosaveMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------
@@ -377,6 +388,18 @@ export interface IWorldPersistPlayerStatesMessage {
 }
 
 /**
+ * The answer to an "autosave": what the players still in the world carry,
+ * for those whose state changed since the world last saved them. Persisted
+ * like a departure's snapshot, but nobody's next join waits on it — a
+ * player's leave is always reported (and queued) after any autosave taken
+ * while they were in, so the leave's write is the one a rejoin loads.
+ */
+export interface IWorldAutosavePlayerStatesMessage {
+  type: "autosavePlayerStates";
+  snapshots: readonly IPlayerStateSnapshot[];
+}
+
+/**
  * Players standing inside a portal block, reported so the main thread can
  * move them to the portal's destination world (the swap needs the database
  * and Socket.IO, which the worker never touches). Contacts are intent, not
@@ -436,6 +459,7 @@ export type TWorkerToMainMessage =
   | IWorldPersistChunkMessage
   | IWorldPersistBlockEditsMessage
   | IWorldPersistPlayerStatesMessage
+  | IWorldAutosavePlayerStatesMessage
   | IWorldPortalContactsMessage
   | IWorldAdminPlayerCommandResultsMessage
   | IWorldPersistDungeonProgressMessage

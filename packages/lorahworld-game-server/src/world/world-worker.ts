@@ -25,6 +25,7 @@ import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServer
 import LOGGER from "@/utils/logger";
 import debugLogGameState from "@/utils/debug-log-game-state";
 import PostMessageGameTickStateBroadcaster from "./PostMessageGameTickStateBroadcaster";
+import PlayerStateAutosave from "./player-state-autosave";
 import type {
   IWorldInitMessage,
   IWorldSetTimeEpochMessage,
@@ -111,6 +112,9 @@ export function startWorldWorker(
   // Times the loop's ticks; installed as this thread's perf sink so the shared
   // simulation and terrain code reports its spans into it too.
   let profiler: WorldLoopProfiler | null = null;
+  // The host's periodic autosave: asked for by an "autosave" message, taken
+  // at the end of the next tick (see player-state-autosave.ts).
+  const autosave: PlayerStateAutosave = new PlayerStateAutosave();
 
   /**
    * How often a player still standing inside the same portal is re-reported to
@@ -152,6 +156,17 @@ export function startWorldWorker(
         if (debug && state.server_tick % 250 === 0) {
           debugLogGameState(state, "tick_end");
         }
+        // Taken after the tick's departures were reported, so a player who
+        // left this tick is not in it and every leave's write queues last
+        const autosaved = autosave.takeDue(state);
+        if (autosaved && autosaved.length > 0) {
+          if (debug) {
+            LOGGER.verbose(
+              `[${world_id}] Autosaving the state of ${autosaved.length} player(s)...`,
+            );
+          }
+          scope.postMessage({ type: "autosavePlayerStates", snapshots: autosaved });
+        }
       },
       onChunkTerrainGenerated: !persistWorldEdits ? undefined : (chunk, terrains, blocks): void => {
         if (debug) {
@@ -184,6 +199,8 @@ export function startWorldWorker(
         });
       },
       onPlayerStateSnapshots: (snapshots): void => {
+        // Saved on their way out: a return starts their autosaves afresh
+        autosave.forget(snapshots.map((snapshot) => snapshot.uid));
         if (debug) {
           LOGGER.verbose(
             `[${world_id}] ${snapshots.length} player(s) left; requesting persistence of their state...`,
@@ -562,6 +579,14 @@ export function startWorldWorker(
     gameLoop.closeDungeonPortal(msg.dungeon_world_id);
   }
 
+  function handleAutosave(): void {
+    if (!gameLoop) {
+      // Nobody can be in a world that has not started
+      return;
+    }
+    autosave.request();
+  }
+
   function handleShutdown(): void {
     if (gameLoop) {
       // The loop bails before its next tick and fires onStopped(), which posts
@@ -601,6 +626,9 @@ export function startWorldWorker(
         return;
       case "closeDungeonPortal":
         handleCloseDungeonPortal(msg);
+        return;
+      case "autosave":
+        handleAutosave();
         return;
       case "shutdown":
         handleShutdown();

@@ -41,8 +41,10 @@ export interface IPlayerStateSnapshot {
  * Snapshot a joined player's persistable state: their inventory, stats,
  * worn gear and skill progress always, their place in the tutorial while
  * they are in it, the dungeons they have cleared, their vitals and where they stand only while alive (a
- * dead or respawning player comes back as a fresh spawn). Null for a uid
- * that is not in the game.
+ * dead or respawning player comes back as a fresh spawn). A player who has
+ * joined but not spawned yet keeps the vitals and spot their first spawn
+ * is to resume from (an autosave or a quick leave in that moment must not
+ * wipe them). Null for a uid that is not in the game.
  */
 export function snapshotPlayerState(
   state: ILorahworldServerGameState,
@@ -64,6 +66,10 @@ export function snapshotPlayerState(
   const movement = state.player_positions[uid];
   const tutorial: TutorialProgress | null = tutorialProgressOf(state, uid);
   const dungeons_cleared: DungeonTypeId[] = [...(state.player_dungeons_cleared?.[uid] ?? [])];
+  // Only there between a join and its first spawn
+  const resume: PlayerResumeState | undefined = alive
+    ? undefined
+    : state.player_resume_states[uid];
   return {
     uid,
     character_id,
@@ -75,11 +81,15 @@ export function snapshotPlayerState(
       vitals:
         alive && playerState
           ? { health: playerState.health, mana: playerState.mana }
-          : null,
+          : resume?.health !== undefined
+            ? { health: resume.health, mana: resume.mana ?? 0 }
+            : null,
       location:
         alive && movement
           ? { world_id: state.world, position: [...movement.position] }
-          : null,
+          : resume?.position
+            ? { world_id: state.world, position: [...resume.position] }
+            : null,
       ...(tutorial ? { tutorial } : {}),
       ...(dungeons_cleared.length > 0 ? { dungeons_cleared } : {}),
     },

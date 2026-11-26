@@ -33,7 +33,14 @@ import type { IGameServerStorage } from "@/storage/IGameServerStorage";
 import type { IGameServer } from "@/transport/GameServerTransport";
 import tutorialWorldRowOpts from "@/tutorial/tutorial-world-row";
 import type { IPerfReportingConfig } from "@/utils/perf-config";
-import WorldManager, { DEFAULT_WORLD_IDLE_SHUTDOWN_MS } from "@/world/WorldManager";
+import WorldManager, {
+  DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
+  type IWorldManagerShutdownSummary,
+} from "@/world/WorldManager";
+import {
+  DEFAULT_PLAYER_AUTOSAVE_INTERVAL_MS,
+  startPlayerAutosaveTimer,
+} from "@/world/player-autosave-timer";
 import WorldSwapController from "@/world/WorldSwapController";
 import type { IWorldRuntime } from "@/world/world-runtime";
 
@@ -56,8 +63,28 @@ export interface ICreateGameServerOpts {
   adminUids?: readonly string[];
   /** Grace period after a world's last player leaves before it is torn down. */
   idleShutdownMs?: number;
+  /**
+   * How often every running world saves its players' state (only those
+   * whose state changed), so a crash loses at most this much; 0 turns the
+   * autosave off. Unset: {@link DEFAULT_PLAYER_AUTOSAVE_INTERVAL_MS}.
+   */
+  autosaveIntervalMs?: number;
   /** How the server reports on its own performance. */
   perf: IPerfReportingConfig;
+}
+
+/** What players are told as the server shuts down, unless the host says otherwise. */
+export const DEFAULT_SHUTDOWN_ANNOUNCEMENT =
+  "The server is shutting down. Your progress is being saved." as const satisfies string;
+
+export interface IGameServerShutdownOpts {
+  /**
+   * What every connected player is told first: the `serverShuttingDown`
+   * notice (clients show their server shutdown screen), and this as a
+   * `serverMessage` in the chat, for clients from before that screen.
+   * Unset: {@link DEFAULT_SHUTDOWN_ANNOUNCEMENT}; null: nothing at all.
+   */
+  announcement?: string | null;
 }
 
 export interface IGameServerInstance {
@@ -65,6 +92,16 @@ export interface IGameServerInstance {
   /** The default world as it is stored (a stored world keeps its own settings). */
   defaultWorld: WorldDefinition;
   perf: ServerPerfMonitor;
+  /**
+   * Shut the game down gracefully: tell everyone connected (the
+   * `serverShuttingDown` notice and a chat line), stop the
+   * autosave and the perf windows, refuse new joins, and stop every world —
+   * saving each player still in one and flushing its queued writes.
+   * Resolves once all of it has settled; the host then disconnects the
+   * sockets and closes its storage. Calling it again answers the first
+   * call's promise.
+   */
+  shutdown(opts?: IGameServerShutdownOpts): Promise<IWorldManagerShutdownSummary>;
 }
 
 /** The storage's world a new server ensures exists, from the config's defaults. */
@@ -267,6 +304,53 @@ export async function createGameServer(
     logger,
   });
 
+  // The periodic autosave (see world/player-autosave-timer.ts): players'
+  // state is saved as they leave and as the server stops, and every
+  // interval in between so a crash cannot take more than that.
+  const autosaveIntervalMs: number =
+    opts.autosaveIntervalMs ?? DEFAULT_PLAYER_AUTOSAVE_INTERVAL_MS;
+  const autosaveTimer = startPlayerAutosaveTimer({
+    intervalMs: autosaveIntervalMs,
+    autosave: (): number => worldManager.autosaveNow(),
+  });
+  logger.log(
+    autosaveTimer.enabled
+      ? `Autosaving players' state every ${Math.round(autosaveIntervalMs / 1000)}s.`
+      : "Autosave disabled: players' state is saved as they leave and as the server stops.",
+  );
+
+  let shuttingDown: Promise<IWorldManagerShutdownSummary> | null = null;
+  const shutdown = (
+    shutdownOpts: IGameServerShutdownOpts = {},
+  ): Promise<IWorldManagerShutdownSummary> => {
+    if (shuttingDown) {
+      return shuttingDown;
+    }
+    const announcement: string | null =
+      shutdownOpts.announcement === undefined
+        ? DEFAULT_SHUTDOWN_ANNOUNCEMENT
+        : shutdownOpts.announcement;
+    shuttingDown = (async (): Promise<IWorldManagerShutdownSummary> => {
+      if (announcement) {
+        const server_timestamp: number = Date.now();
+        server.emit("serverMessage", {
+          type: "serverMessage",
+          server_timestamp,
+          message: announcement,
+        });
+        server.emit("serverShuttingDown", { type: "serverShuttingDown", server_timestamp });
+      }
+      autosaveTimer.stop();
+      perfMonitor.stop();
+      const summary: IWorldManagerShutdownSummary = await worldManager.shutdown();
+      logger.log(
+        `Game server stopped: closed ${summary.worlds} world(s), saving ${summary.players} player(s) still in them.`,
+      );
+      return summary;
+    })();
+    return shuttingDown;
+  };
+
   setupConnectionHandlers({
     server,
     worlds: worldManager,
@@ -288,7 +372,7 @@ export async function createGameServer(
     config: opts.publicConfig ?? config,
   });
 
-  return { worlds: worldManager, defaultWorld, perf: perfMonitor };
+  return { worlds: worldManager, defaultWorld, perf: perfMonitor, shutdown };
 }
 
 export default createGameServer;

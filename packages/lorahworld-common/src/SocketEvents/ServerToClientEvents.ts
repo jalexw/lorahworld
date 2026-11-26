@@ -22,6 +22,7 @@ import type { AnnounceCharacterDeletedEvent } from "./AnnounceCharacterDeletedEv
 import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
 import type { AnnounceChatMessageEvent } from "./AnnounceChatMessageEvent";
 import type { AnnounceServerMessageEvent } from "./AnnounceServerMessageEvent";
+import type { AnnounceServerShuttingDownEvent } from "./AnnounceServerShuttingDownEvent";
 import type { AnnounceMobStateEvent } from "./AnnounceMobStateEvent";
 import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
 import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawnedEvent";
@@ -130,6 +131,12 @@ export interface ServerToClientEvents {
    * Clients show it in the chat prefixed with "[SERVER]".
    */
   serverMessage: (event: AnnounceServerMessageEvent) => void;
+  /**
+   * The server is shutting down: sent to every connected socket before its
+   * worlds stop and save their players, after which the server disconnects
+   * them ("io server disconnect"). Clients show the server shutdown screen.
+   */
+  serverShuttingDown: (event: AnnounceServerShuttingDownEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;
   /**
    * In a dungeon world only: how far it has been cleared (monsters slain of

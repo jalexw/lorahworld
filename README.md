@@ -365,7 +365,7 @@ which layer is down (paths are defined in
 
 | Route | Answered by | Meaning when it responds `{"status":"ok"}` |
 | --- | --- | --- |
-| `/lorahworld.healthz` | game server app | Server finished booting and is accepting connections |
+| `/lorahworld.healthz` | game server app | Server finished booting and is accepting connections (a `503 {"status":"shutting_down"}` once a graceful shutdown has begun) |
 | `/lorahworld.updater-healthz` | deploy webhook sidecar (via nginx) | Sidecar up; body includes `deploy.state` (`"running"` = update in progress) |
 | `/lorahworld.nginx-healthz` | nginx itself, no upstream | VM + nginx up, even while the apps are down |
 
@@ -488,6 +488,18 @@ exit
   report window (`PERF_REPORT_INTERVAL_SECONDS`, default 10) as well. To
   reproduce a walk through a large world offline:
   `cd packages/lorahworld-game-server && bun run perf:walk -- --explored=30`.
+- **Restarts save everyone.** On SIGTERM (`systemctl stop|restart`, every
+  deploy's `docker compose down`) or SIGINT the server shuts down gracefully:
+  the healthcheck turns `503` and new sockets are refused, every connected
+  player is told in chat that the server is shutting down, each running
+  world stops and saves the players still in it, and the database writes are
+  flushed before the process exits. `SHUTDOWN_TIMEOUT_SECONDS` (default 20)
+  caps how long that may take — the compose service's `stop_grace_period`
+  (30 s) must stay above it, or Docker kills the server mid-save; a second
+  signal exits at once. Between restarts every world also **autosaves** the
+  players whose state changed every `AUTOSAVE_INTERVAL_SECONDS` (default
+  60; `0` turns it off), so a crash or an OOM kill loses at most that much.
+  The log shows `Shutdown complete.` after a clean stop.
 - **Database data** persists on the host in
   `/home/lorahworld/lorahworld/docker/postgres/data` (bind mount) — include
   it in VM backups. The app role/database are only

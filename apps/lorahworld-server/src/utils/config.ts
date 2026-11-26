@@ -60,6 +60,7 @@ import { getSchemaVaultsResourceUrl } from "@schemavaults/auth-server-sdk/oauth-
 import { z } from "zod";
 import { parsePerfReportingConfig, type IPerfReportingConfig } from "@lorahworld/game-server/utils/perf-config";
 import { parseSocketPingTimeoutMs } from "./socket-heartbeat-config";
+import { parseAutosaveIntervalMs, parseShutdownTimeoutMs } from "./shutdown-config";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;
 
@@ -123,6 +124,18 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * Server-only: where a join lands is the server's business.
    */
   tutorial_world: TutorialSetting;
+  /**
+   * Milliseconds between autosaves of the players' state in every running
+   * world (`AUTOSAVE_INTERVAL_SECONDS`, default 60 s; 0 = off — see
+   * ./shutdown-config.ts). Server-only.
+   */
+  autosave_interval_ms: number;
+  /**
+   * How long a graceful shutdown may take before the process exits anyway
+   * (`SHUTDOWN_TIMEOUT_SECONDS`, default 20 s; see ./shutdown-config.ts).
+   * Server-only.
+   */
+  shutdown_timeout_ms: number;
 };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
@@ -647,6 +660,8 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
       raw_value: process.env.TUTORIAL_WORLD,
       default_world_id,
     }),
+    autosave_interval_ms: parseAutosaveIntervalMs(process.env.AUTOSAVE_INTERVAL_SECONDS),
+    shutdown_timeout_ms: parseShutdownTimeoutMs(process.env.SHUTDOWN_TIMEOUT_SECONDS),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -690,6 +705,8 @@ export function toPublicServerConfig(
     resource_url: _resource_url,
     socket_ping_timeout_ms: _ping_timeout,
     tutorial_world: _tutorial,
+    autosave_interval_ms: _autosave,
+    shutdown_timeout_ms: _shutdown_timeout,
     ...publicConfig
   } = config;
   return serverConfigSchema.parse(

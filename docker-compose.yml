@@ -62,6 +62,12 @@ services:
     container_name: lorahworld-server-production
     profiles: ["production"]
     restart: unless-stopped
+    # On SIGTERM (`docker compose down`, so every deploy) the server shuts
+    # down gracefully: it tells the players, stops every world saving the
+    # players in it, and flushes its writes before exiting, giving up after
+    # SHUTDOWN_TIMEOUT_SECONDS (20 s). Docker kills it after this grace
+    # period, so keep it above that timeout.
+    stop_grace_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
@@ -83,6 +89,14 @@ services:
       TUTORIAL_WORLD: ${TUTORIAL_WORLD:-enabled}
       TICKRATE: ${TICKRATE:-40}
       DEBUG: ${DEBUG:-false}
+
+      # Seconds between autosaves of the players' state in every running
+      # world (players are also saved as they leave a world and as the
+      # server shuts down); bounds what a crash can lose. 0 turns it off.
+      AUTOSAVE_INTERVAL_SECONDS: ${AUTOSAVE_INTERVAL_SECONDS:-60}
+      # How long a graceful shutdown may take before the server exits
+      # anyway; keep it under stop_grace_period above.
+      SHUTDOWN_TIMEOUT_SECONDS: ${SHUTDOWN_TIMEOUT_SECONDS:-20}
 
       # Performance reporting: report window length, and whether every
       # window's summary is logged (slow ticks always warn; admins read the
@@ -131,6 +145,8 @@ services:
     container_name: lorahworld-server-development
     profiles: ["development"]
     restart: unless-stopped
+    # Room for the graceful shutdown (see the production service)
+    stop_grace_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
@@ -154,6 +170,9 @@ services:
       DEBUG: "true"
       # Log every performance window's summary (see the server-performance skill).
       PERF_LOG_REPORTS: ${PERF_LOG_REPORTS:-true}
+      # Autosave and graceful shutdown timing (see the production service)
+      AUTOSAVE_INTERVAL_SECONDS: ${AUTOSAVE_INTERVAL_SECONDS:-60}
+      SHUTDOWN_TIMEOUT_SECONDS: ${SHUTDOWN_TIMEOUT_SECONDS:-20}
 
       # Same optional shared password gate as the production service, so the
       # feature can be exercised locally: set GAME_SERVER_PASSWORD in .env and

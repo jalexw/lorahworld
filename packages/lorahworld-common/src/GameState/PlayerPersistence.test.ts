@@ -150,10 +150,28 @@ describe("player persistence", () => {
     expect(state.player_inventories[uid]).toBeUndefined();
   });
 
-  test("leaving before the first spawn snapshots no vitals or location", () => {
+  test("leaving before the first spawn keeps the vitals and spot it was to resume", () => {
+    // Otherwise a quick join and leave (or an autosave in that moment)
+    // would send the character back to the spawn at full health
     const uid = crypto.randomUUID();
     const builder = builderFor();
     builder.joinGame(joinRequest(uid, persistedState()));
+    expect(snapshotAllPlayerStates(builder.exportState())[0]?.state.vitals).toEqual({
+      health: 3,
+      mana: 4,
+    });
+    builder.leaveGame(uid);
+    const [snapshot] = builder.drainPlayerStateSnapshots();
+    expect(snapshot?.state.vitals).toEqual({ health: 3, mana: 4 });
+    expect(snapshot?.state.location).toEqual({ world_id: WORLD, position: [12, 0, -5] });
+    expect(snapshot?.state.inventory.slots[3]?.quantity).toBe(7);
+  });
+
+  test("leaving before the first spawn with nothing to resume snapshots no vitals or location", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderFor();
+    // Left dead last time: they come back as a fresh spawn
+    builder.joinGame(joinRequest(uid, persistedState({ vitals: null, location: null })));
     builder.leaveGame(uid);
     const [snapshot] = builder.drainPlayerStateSnapshots();
     expect(snapshot?.state.vitals).toBeNull();

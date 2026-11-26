@@ -11,6 +11,12 @@ export interface GameServerStatusIndicatorProps {
   game_server_url: string;
 }
 
+export interface GameServerStatusReadoutProps {
+  status: GameServerStatusIndicatorState;
+  /** Re-check at once. */
+  refresh: () => void;
+}
+
 interface StatusPresentation {
   label: string;
   description: string;
@@ -60,6 +66,17 @@ export default function GameServerStatusIndicator({
   game_server_url,
 }: GameServerStatusIndicatorProps): ReactElement {
   const { status, refresh } = useGameServerStatus(game_server_url);
+  return <GameServerStatusReadout status={status} refresh={refresh} />;
+}
+
+/**
+ * The readout itself, for a page that polls the status on its own (the
+ * server shutdown screen, which acts on it too).
+ */
+export function GameServerStatusReadout({
+  status,
+  refresh,
+}: GameServerStatusReadoutProps): ReactElement {
   const presentation: StatusPresentation = STATUS_PRESENTATION[status];
 
   return (

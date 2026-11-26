@@ -23,10 +23,13 @@ export interface UseGameServerStatusResult {
 /**
  * Continuously classify the health of the game server at `game_server_url`
  * by probing its healthcheck endpoints (see lib/GameServerStatus.ts):
- * debounced on URL changes, then re-polled every {@link POLL_INTERVAL_MS}.
+ * debounced on URL changes, then re-polled every `pollIntervalMs`
+ * ({@link POLL_INTERVAL_MS} unless a page waiting on the server asks for
+ * a quicker cadence).
  */
 export default function useGameServerStatus(
   game_server_url: string,
+  pollIntervalMs: number = POLL_INTERVAL_MS,
 ): UseGameServerStatusResult {
   const [status, setStatus] =
     useState<GameServerStatusIndicatorState>("checking");
@@ -53,7 +56,7 @@ export default function useGameServerStatus(
     const debounce_ms = is_manual_refresh ? 0 : URL_CHANGE_DEBOUNCE_MS;
     const debounce = setTimeout((): void => {
       void runCheck();
-      poll = setInterval((): void => void runCheck(), POLL_INTERVAL_MS);
+      poll = setInterval((): void => void runCheck(), pollIntervalMs);
     }, debounce_ms);
 
     return (): void => {
@@ -63,7 +66,7 @@ export default function useGameServerStatus(
         clearInterval(poll);
       }
     };
-  }, [game_server_url, refresh_nonce]);
+  }, [game_server_url, refresh_nonce, pollIntervalMs]);
 
   const refresh = useCallback((): void => {
     setRefreshNonce((nonce) => nonce + 1);

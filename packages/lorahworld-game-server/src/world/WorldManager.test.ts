@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import WorldManager, { type IPortalWorldSwapRequest } from "./WorldManager";
+import WorldManager, {
+  SERVER_SHUTTING_DOWN_JOIN_REJECTION,
+  type IPortalWorldSwapRequest,
+} from "./WorldManager";
 import WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
 import ServerConfigLoader from "@/tests/test-config";
 import type {
@@ -1419,5 +1422,153 @@ describe("WorldManager and the tutorial", () => {
     }
     expect(manager.getSocketWorldId("s1")).toBeNull();
     expect(socket.emitted.some((e) => e.event === "joinRejected")).toBe(true);
+  });
+});
+
+describe("WorldManager autosave", () => {
+  test("asks every running world to autosave, and writes what it reports", async () => {
+    const { manager, workers, savedPlayerStates } = setup();
+    const join = joinReq("dora");
+    await manager.join(fakeSocket("s1"), join);
+    await flush();
+    const worker = workers[0]!;
+
+    expect(manager.autosaveNow()).toBe(1);
+    expect(worker.posted.filter((m) => m.type === "autosave")).toHaveLength(1);
+
+    const carried: PersistedCharacterState = freshPersistedState();
+    carried.inventory.slots[0] = createInventoryItem("berries", 1, 5);
+    worker.emit({
+      type: "autosavePlayerStates",
+      snapshots: [{ uid: join.uid, character_id: join.character_id, state: carried }],
+    });
+    await flush();
+    expect(savedPlayerStates.map((s) => s.character_id)).toEqual([join.character_id]);
+    expect(PERSISTED_CHARACTER_STATES.get(join.character_id)).toEqual(carried);
+  });
+
+  test("a world still spawning is not asked", async () => {
+    const { manager, workers } = setup();
+    // The join is not awaited: the world is still loading its terrain
+    void manager.join(fakeSocket("s1"), joinReq("eve"));
+    expect(manager.autosaveNow()).toBe(0);
+    await flush();
+    expect(manager.autosaveNow()).toBe(1);
+    expect(workers[0]!.posted.filter((m) => m.type === "autosave")).toHaveLength(1);
+  });
+
+  test("an autosave never stands in for a departure's save: the rejoin waits for the leave's write", async () => {
+    const { manager, workers, releasePlayerStateSaves } = setup({
+      holdPlayerStateSaves: true,
+    });
+    const join = joinReq("frank");
+    const socket = fakeSocket("s1");
+    await manager.join(socket, join);
+    await flush();
+    const worker = workers[0]!;
+    worker.reportLeaves = false;
+
+    manager.leave(socket);
+    // An autosave the world took before it handled the leave...
+    const autosaved: PersistedCharacterState = freshPersistedState();
+    autosaved.inventory.slots[0] = createInventoryItem("dirt_block", 1, 1);
+    worker.emit({
+      type: "autosavePlayerStates",
+      snapshots: [{ uid: join.uid, character_id: join.character_id, state: autosaved }],
+    });
+    // ...then the leave itself
+    const carried: PersistedCharacterState = freshPersistedState();
+    carried.inventory.slots[0] = createInventoryItem("dirt_block", 1, 9);
+    worker.emit({
+      type: "persistPlayerStates",
+      snapshots: [{ uid: join.uid, character_id: join.character_id, state: carried }],
+    });
+
+    let rejoined = false;
+    const rejoin = manager
+      .join(fakeSocket("s2"), { type: "join", uid: join.uid, character_id: join.character_id })
+      .then((): void => {
+        rejoined = true;
+      });
+    await flush();
+    // The autosave's write lands first; the rejoin still waits for the leave's
+    releasePlayerStateSaves();
+    await flush();
+    await flush();
+    expect(rejoined).toBeFalse();
+
+    releasePlayerStateSaves();
+    await rejoin;
+    await flush();
+    const joins = worker.posted.filter(
+      (m): m is Extract<TMainToWorkerMessage, { type: "input"; kind: "join" }> =>
+        m.type === "input" && m.kind === "join",
+    );
+    expect(joins).toHaveLength(2);
+    expect(joins[1]?.req.persisted_state).toEqual(carried);
+  });
+});
+
+describe("WorldManager shutdown", () => {
+  test("stops every world and saves the players still in them", async () => {
+    const { manager, workers, savedPlayerStates, connectSocket } = setup();
+    const alice = joinReq("alice");
+    const bob = joinReq("bob");
+    const s1 = connectSocket(fakeSocket("s1"));
+    const s2 = connectSocket(fakeSocket("s2"));
+    await manager.join(s1, alice);
+    await manager.join(s2, bob);
+    await flush();
+    const worker = workers[0]!;
+
+    const stopping = manager.shutdown();
+    expect(manager.isShuttingDown).toBe(true);
+    expect(worker.posted.some((m) => m.type === "shutdown")).toBe(true);
+    // The world saves everyone still in it as it stops, then acknowledges
+    worker.emit({
+      type: "persistPlayerStates",
+      snapshots: [alice, bob].map((join) => ({
+        uid: join.uid,
+        character_id: join.character_id,
+        state: freshPersistedState(),
+      })),
+    });
+    worker.emit({ type: "stopped" });
+    const summary = await stopping;
+
+    expect(summary).toEqual({ worlds: 1, players: 2 });
+    expect(worker.terminated).toBe(true);
+    expect(savedPlayerStates.map((s) => s.character_id).sort()).toEqual(
+      [alice.character_id, bob.character_id].sort(),
+    );
+    expect(manager.activeWorldIds).toEqual([]);
+    expect(s1.leftRooms).toContain("world:lorahworld");
+    // Their sockets are dropped from the world: nothing more reaches it
+    manager.move("s1", moveInput("alice"));
+    expect(worker.inputKinds()).not.toContain("move");
+    // ...and nothing autosaves any more
+    expect(manager.autosaveNow()).toBe(0);
+  });
+
+  test("refuses joins from then on, without spawning a world", async () => {
+    const { manager, workers } = setup();
+    await manager.shutdown();
+    const socket = fakeSocket("s1");
+    await manager.join(socket, joinReq("late"));
+    expect(socket.emitted).toEqual([
+      { event: "joinRejected", payload: { reason: SERVER_SHUTTING_DOWN_JOIN_REJECTION } },
+    ]);
+    expect(workers).toHaveLength(0);
+  });
+
+  test("a join that was loading its character when the shutdown began is refused too", async () => {
+    const { manager, workers } = setup();
+    const socket = fakeSocket("s1");
+    const joining = manager.join(socket, joinReq("midway"));
+    const stopping = manager.shutdown();
+    await joining;
+    await stopping;
+    expect(socket.emitted.map((e) => e.event)).toEqual(["joinRejected"]);
+    expect(workers).toHaveLength(0);
   });
 });

@@ -10,6 +10,7 @@ import GameServerCharactersWatcher from "./GameServerCharactersWatcher";
 import GameServerChatWatcher from "./GameServerChatWatcher";
 import GameServerAdminStatusWatcher from "./GameServerAdminStatusWatcher";
 import GameCodePrefetcher from "./GameCodePrefetcher";
+import ServerShutdownGate from "./ServerShutdownGate";
 
 export default function GameServerConnectionProviders(
   { children }: PropsWithChildren
@@ -22,7 +23,9 @@ export default function GameServerConnectionProviders(
         <ActiveUserUidProvider>
           <GameServerApiServerIdProvider>
             <GameServerConnectionManager>
-              {children}
+              {/* The server shutting down under the player swaps whatever
+                  page they are on for the shutdown screen. */}
+              <ServerShutdownGate>{children}</ServerShutdownGate>
               <GameServerCharactersWatcher />
               {/* Chat is subscribed for the whole connection, not just in-game,
                   so the lobby pages see it too. */}

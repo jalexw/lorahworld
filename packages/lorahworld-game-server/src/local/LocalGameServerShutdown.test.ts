@@ -121,6 +121,13 @@ describe("autosave and graceful shutdown on the local game server", () => {
         .filter((e) => e.event === "serverMessage")
         .map((e) => (e.payload as { message: string }).message),
     ).toEqual([DEFAULT_SHUTDOWN_ANNOUNCEMENT]);
+    // The notice the client's shutdown screen follows, right after the chat line
+    const notices = client.received.filter((e) => e.event === "serverShuttingDown");
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.payload).toEqual({
+      type: "serverShuttingDown",
+      server_timestamp: expect.any(Number),
+    });
     expect(server.instance.worlds.activeWorldIds).toEqual([]);
 
     // A second call answers with the first one's result

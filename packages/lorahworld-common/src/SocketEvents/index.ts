@@ -62,6 +62,9 @@ export { createAnnounceChatMessageEventSchema } from './AnnounceChatMessageEvent
 export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';
 export { createAnnounceServerMessageEventSchema } from './AnnounceServerMessageEvent';
 export type { AnnounceServerMessageEvent } from './AnnounceServerMessageEvent';
+
+export { createAnnounceServerShuttingDownEventSchema } from './AnnounceServerShuttingDownEvent';
+export type { AnnounceServerShuttingDownEvent } from './AnnounceServerShuttingDownEvent';
 export { createAnnounceDungeonStatusEventSchema } from './AnnounceDungeonStatusEvent';
 export type { AnnounceDungeonStatusEvent } from './AnnounceDungeonStatusEvent';
 export { createAnnounceTutorialStatusEventSchema } from './AnnounceTutorialStatusEvent';

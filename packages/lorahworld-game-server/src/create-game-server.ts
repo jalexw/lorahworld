@@ -79,8 +79,10 @@ export const DEFAULT_SHUTDOWN_ANNOUNCEMENT =
 
 export interface IGameServerShutdownOpts {
   /**
-   * The `serverMessage` every connected player is sent first; unset:
-   * {@link DEFAULT_SHUTDOWN_ANNOUNCEMENT}, null: none.
+   * What every connected player is told first: the `serverShuttingDown`
+   * notice (clients show their server shutdown screen), and this as a
+   * `serverMessage` in the chat, for clients from before that screen.
+   * Unset: {@link DEFAULT_SHUTDOWN_ANNOUNCEMENT}; null: nothing at all.
    */
   announcement?: string | null;
 }
@@ -91,7 +93,8 @@ export interface IGameServerInstance {
   defaultWorld: WorldDefinition;
   perf: ServerPerfMonitor;
   /**
-   * Shut the game down gracefully: tell everyone connected, stop the
+   * Shut the game down gracefully: tell everyone connected (the
+   * `serverShuttingDown` notice and a chat line), stop the
    * autosave and the perf windows, refuse new joins, and stop every world —
    * saving each player still in one and flushing its queued writes.
    * Resolves once all of it has settled; the host then disconnects the
@@ -329,11 +332,13 @@ export async function createGameServer(
         : shutdownOpts.announcement;
     shuttingDown = (async (): Promise<IWorldManagerShutdownSummary> => {
       if (announcement) {
+        const server_timestamp: number = Date.now();
         server.emit("serverMessage", {
           type: "serverMessage",
-          server_timestamp: Date.now(),
+          server_timestamp,
           message: announcement,
         });
+        server.emit("serverShuttingDown", { type: "serverShuttingDown", server_timestamp });
       }
       autosaveTimer.stop();
       perfMonitor.stop();

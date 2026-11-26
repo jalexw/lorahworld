@@ -4,6 +4,7 @@ import type {
   SetDungeonPortalsResponse,
   SetInventoryOnDeathResponse,
   SetBuildingResponse,
+  SetPvpResponse,
 } from "@lorahworld/common/SocketEvents";
 import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
@@ -164,6 +165,7 @@ describe("/help", () => {
       "perf",
       "ping",
       "portal",
+      "pvp",
       "rift",
       "suicide",
       "time",
@@ -195,6 +197,7 @@ describe("/help", () => {
       "mobs",
       "ondeath",
       "perf",
+      "pvp",
       "rift",
       "time",
       "weather",
@@ -1139,6 +1142,72 @@ describe("/building", () => {
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("Usage: /building");
     expect(context.systemMessages[1]).toContain("creative");
+  });
+});
+
+describe("/pvp", () => {
+  /** Capture what the command asks the connection to set. */
+  function setPvpContext(
+    response: SetPvpResponse,
+  ): ReturnType<typeof fakeContext> & {
+    calls: { pvp: string; world: string | undefined }[];
+  } {
+    const calls: { pvp: string; world: string | undefined }[] = [];
+    const context = fakeContext({
+      setPvp: (pvp: string, world: string | undefined): Promise<SetPvpResponse> => {
+        calls.push({ pvp, world });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("switches PvP in every world when none is named", async () => {
+    const context = setPvpContext({
+      ok: true,
+      pvp: "disabled",
+      worlds: ["lorahworld", "dungeon-abc"],
+      live_worlds: ["lorahworld", "dungeon-abc"],
+    });
+    runChatCommand("/pvp disabled", context);
+    await flush();
+    expect(context.calls).toEqual([{ pvp: "disabled", world: undefined }]);
+    expect(context.systemMessages).toEqual(["PvP disabled in lorahworld, dungeon-abc."]);
+  });
+
+  test("passes a named world through and lowercases the setting", async () => {
+    const context = setPvpContext({
+      ok: true,
+      pvp: "enabled",
+      worlds: ["other_world"],
+      live_worlds: [],
+    });
+    runChatCommand("/pvp Enabled other_world", context);
+    await flush();
+    expect(context.calls).toEqual([{ pvp: "enabled", world: "other_world" }]);
+    expect(context.systemMessages).toEqual([
+      "PvP enabled in other_world. other_world is not loaded and will start that way.",
+    ]);
+  });
+
+  test("prints the server's refusal, and explains a missing or unknown setting itself", async () => {
+    const refused = setPvpContext({
+      ok: false,
+      reason: "Only admins can set whether players may hurt each other.",
+    });
+    runChatCommand("/pvp disabled", refused);
+    await flush();
+    expect(refused.systemMessages).toEqual([
+      "Could not switch PvP: Only admins can set whether players may hurt each other.",
+    ]);
+
+    const context = setPvpContext({ ok: false, reason: "unused" });
+    runChatCommand("/pvp", context);
+    runChatCommand("/pvp on", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /pvp");
+    expect(context.systemMessages[1]).toContain("'on' is not a PvP setting");
   });
 });
 

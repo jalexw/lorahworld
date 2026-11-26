@@ -9,6 +9,7 @@ import {
   createInventoryOnDeathSettingSchema,
   createDungeonPortalsSettingSchema,
   createBuildingSettingSchema,
+  createPvpSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -113,6 +114,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_building: createBuildingSettingSchema(z).describe(
         "Building setting used for the default world and new worlds without one specified: 'enabled' lets players place and break blocks, till and sow; 'disabled' lets nobody. Dungeon worlds are always created disabled.",
       ),
+      default_pvp: createPvpSettingSchema(z).describe(
+        "PvP setting used for the default world and new worlds without one specified (dungeon worlds included): 'enabled' lets players hurt each other, 'disabled' does not.",
+      ),
 
     })
     .required({
@@ -140,6 +144,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_atmosphere: true,
       default_dungeon_portals: true,
       default_building: true,
+      default_pvp: true,
     })
     .strict();
 }

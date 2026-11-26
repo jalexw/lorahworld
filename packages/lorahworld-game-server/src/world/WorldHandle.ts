@@ -24,6 +24,7 @@ import type {
   InventoryOnDeathSetting,
   BuildingSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
 import type { DungeonTypeId, WorldDungeon } from "@lorahworld/common/Dungeons";
@@ -244,6 +245,7 @@ export class WorldHandle {
       inventory_on_death: loaded.inventory_on_death,
       dungeon_portals: loaded.dungeon_portals,
       building: loaded.building,
+      pvp: loaded.pvp,
       dungeon: loaded.dungeon,
       perf: this.opts.perf,
       persist_world_edits: this.opts.runtime.persistsWorldEdits,
@@ -313,6 +315,15 @@ export class WorldHandle {
    */
   public setBuilding(building: BuildingSetting): void {
     this.sendInput({ type: "setBuilding", building });
+  }
+
+  /**
+   * Switch whether players may hurt each other in this world (an admin's
+   * `setPvp`; the row has already been written). Buffered like any other
+   * message while the worker is still spawning.
+   */
+  public setPvp(pvp: PvpSetting): void {
+    this.sendInput({ type: "setPvp", pvp });
   }
 
   /**

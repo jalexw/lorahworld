@@ -15,6 +15,7 @@ import { stepProjectileFlight } from "@/Combat/projectile-flight";
 import { worldCollisionForGameState } from "../ground-sampler";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { applyProjectileImpact, leaveProjectileDrop } from "./projectile-impact";
+import { isPvpEnabled } from "./apply-set-pvp";
 
 function pointAlongSegment(
   from: readonly [number, number, number],
@@ -42,7 +43,9 @@ function pointAlongSegment(
  * spawned), so this is identical for every projectile: a healing orb
  * bursts on the first entity it touches exactly like a fireball or an
  * arrow, it just mends instead of wounding. An arrow that misses is left
- * lying where it landed (`drop_item_type_id`).
+ * lying where it landed (`drop_item_type_id`). Where the world's PvP is
+ * disabled, a damaging projectile a player launched flies straight through
+ * the other players, as a buffing one flies through mobs.
  */
 export function simulateProjectiles(opts: ICombatSimulationOpts): void {
   const { state, config, livingPlayers } = opts;
@@ -53,6 +56,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
   const world: IWorldCollision = worldCollisionForGameState(state, config.chunk_size);
   const dt: number = 1 / config.tickrate;
   const server_tick: number = state.server_tick;
+  const pvp: boolean = isPvpEnabled(state);
 
   for (const projectile_id of projectileIds) {
     const projectile = state.projectiles[projectile_id];
@@ -110,7 +114,13 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       }
     }
 
-    for (const otherUid of livingPlayers) {
+    // With PvP disabled, a player's damaging projectile flies through
+    // the other players
+    const players: readonly string[] =
+      !pvp && projectile.impact.kind === "damage" && projectile.owner.kind === "player"
+        ? []
+        : livingPlayers;
+    for (const otherUid of players) {
       // Casters are immune to their own projectiles
       if (isSameCombatEntity(projectile.owner, { kind: "player", uid: otherUid })) {
         continue;

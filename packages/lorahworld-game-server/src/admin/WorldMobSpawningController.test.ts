@@ -33,6 +33,7 @@ function worldWith(id: string, mob_spawning: MobSpawningSetting): WorldDefinitio
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
     inventory_on_death: "keep_all",
   };
 }

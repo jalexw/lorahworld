@@ -54,6 +54,7 @@ export type {
   ISetMobSpawningCommand,
   ISetInventoryOnDeathCommand,
   ISetBuildingCommand,
+  ISetPvpCommand,
   ISetDungeonPortalsCommand,
   ICloseDungeonPortalCommand,
   TAdminWorldCommand,
@@ -124,6 +125,12 @@ export {
   isBuildingEnabled,
   type IApplyBuildingSettingResult,
 } from "./simulation/apply-set-building";
+export {
+  applyPvpSetting,
+  canSourceHarmPlayer,
+  isPvpEnabled,
+  type IApplyPvpSettingResult,
+} from "./simulation/apply-set-pvp";
 export {
   dropInventoryOnDeath,
   type IDeathDrops,

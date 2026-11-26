@@ -24,6 +24,7 @@ const REQUEST: CreateWorldRequest = {
   atmosphere: "overworld",
   dungeon_portals: "enabled",
   building: "enabled",
+  pvp: "enabled",
   mob_spawning: "peaceful",
   mob_despawning: "distant",
   inventory_on_death: "drop_all",

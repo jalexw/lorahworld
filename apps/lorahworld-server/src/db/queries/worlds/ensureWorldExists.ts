@@ -40,6 +40,7 @@ export default async function ensureWorldExists(
     inventory_on_death: opts.inventory_on_death,
     dungeon_portals: opts.dungeon_portals,
     building: opts.building,
+    pvp: opts.pvp,
   };
   await db
     .insertInto("worlds")

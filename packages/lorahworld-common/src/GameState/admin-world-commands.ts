@@ -4,7 +4,8 @@
 // rather than one player in it — switching the world's weather (the chat's
 // `/weather`), its mob spawning setting (`/mobs`), its inventory-on-death
 // rule (`/ondeath`), whether rifts to dungeons open in it
-// (`/dungeonportals`) or whether players may build in it (`/building`) —
+// (`/dungeonportals`), whether players may build in it (`/building`) or
+// whether they may hurt each other in it (`/pvp`) —
 // and the one the server itself sends a world: close
 // the rift to a dungeon that is gone. They ride the game
 // loop's discrete action queue like
@@ -20,6 +21,7 @@ import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldId,
 } from "@/WorldDefinition";
 
@@ -71,6 +73,16 @@ export interface ISetBuildingCommand {
 }
 
 /**
+ * Switch whether players may hurt each other in the world (see
+ * simulation/apply-set-pvp.ts); decides the next blow, touches nothing
+ * already dealt.
+ */
+export interface ISetPvpCommand {
+  type: "setPvp";
+  pvp: PvpSetting;
+}
+
+/**
  * Close the rift leading to a dungeon world, if one stands open in this
  * world: the server sends it once that dungeon is gone (cleared and left,
  * so deleted), so nobody steps into a dungeon that no longer exists.
@@ -86,6 +98,7 @@ export type TAdminWorldCommand =
   | ISetInventoryOnDeathCommand
   | ISetDungeonPortalsCommand
   | ISetBuildingCommand
+  | ISetPvpCommand
   | ICloseDungeonPortalCommand;
 
 export function isAdminWorldCommand(
@@ -100,6 +113,7 @@ export function isAdminWorldCommand(
     input.type === "setInventoryOnDeath" ||
     input.type === "setDungeonPortals" ||
     input.type === "setBuilding" ||
+    input.type === "setPvp" ||
     input.type === "closeDungeonPortal"
   );
 }

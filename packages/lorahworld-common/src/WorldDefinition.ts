@@ -187,6 +187,34 @@ export function createBuildingSettingSchema(z: typeof zod) {
 }
 
 /**
+ * Per-world PvP setting — whether players may hurt each other:
+ * - "enabled": a player's melee strikes and damaging projectiles (arrows,
+ *   fireballs, …) wound the other players they hit, as they wound mobs.
+ * - "disabled": players never hurt each other — a strike passes over
+ *   them and a damaging projectile flies straight through them. Monsters
+ *   still hurt players, and healing and buffing projectiles still land on
+ *   them.
+ */
+export const PVP_SETTINGS = [
+  "enabled",
+  "disabled",
+] as const satisfies readonly string[];
+
+export type PvpSetting = (typeof PVP_SETTINGS)[number];
+
+export const DEFAULT_PVP_SETTING = "enabled" as const satisfies PvpSetting;
+
+export function isValidPvpSetting(val: string): val is PvpSetting {
+  return (
+    PVP_SETTINGS satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createPvpSettingSchema(z: typeof zod) {
+  return z.enum(PVP_SETTINGS);
+}
+
+/**
  * Per-world movement friction, per second (see `physics/MovementFriction.ts`):
  * how quickly a player's horizontal velocity bleeds away while they stand on
  * the ground and while they are airborne. Lower is slipperier; 0 is
@@ -302,6 +330,9 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       building: createBuildingSettingSchema(z).describe(
         "Whether players may change this world's blocks: 'enabled' lets them place and break blocks, till and sow; 'disabled' (a dungeon world's) lets nobody.",
       ),
+      pvp: createPvpSettingSchema(z).describe(
+        "Whether players may hurt each other in this world: 'enabled' lets their strikes and damaging projectiles wound other players; 'disabled' lets them pass through.",
+      ),
     })
     .required({
       type: true,
@@ -318,6 +349,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       atmosphere: true,
       dungeon_portals: true,
       building: true,
+      pvp: true,
     })
     .strict();
 }

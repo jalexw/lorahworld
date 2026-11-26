@@ -13,6 +13,7 @@ import type {
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldDefinition,
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
@@ -35,6 +36,8 @@ export interface IEnsureWorldExistsOpts {
   dungeon_portals: DungeonPortalsSetting;
   /** Only applied when the world is created; an existing world keeps its own. */
   building: BuildingSetting;
+  /** Only applied when the world is created; an existing world keeps its own. */
+  pvp: PvpSetting;
 }
 
 /**
@@ -75,6 +78,13 @@ export interface ISetWorldBuildingOpts {
   world_id?: string | null;
   /** The setting to store. */
   building: BuildingSetting;
+}
+
+export interface ISetWorldPvpOpts {
+  /** World to set; omit (or null) to set every world's. */
+  world_id?: string | null;
+  /** The setting to store. */
+  pvp: PvpSetting;
 }
 
 export interface ISetWorldDungeonPortalsOpts {

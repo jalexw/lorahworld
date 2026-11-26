@@ -17,6 +17,10 @@ import {
   BUILDING_SETTINGS,
   isValidBuildingSetting,
   type BuildingSetting,
+  DEFAULT_PVP_SETTING,
+  PVP_SETTINGS,
+  isValidPvpSetting,
+  type PvpSetting,
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
@@ -366,6 +370,41 @@ function parseBuilding(default_world_id: string): BuildingSetting {
 }
 
 /**
+ * Resolve the default PvP setting from the environment. Pure so it can be
+ * unit tested.
+ *
+ * Mirrors {@link resolveDefaultBuilding}: when DEFAULT_PVP is unset and the
+ * default world id names one of the hardcoded test worlds, the test world's
+ * own setting wins — otherwise worlds default to 'enabled'.
+ */
+export function resolveDefaultPvp(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): PvpSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.pvp;
+    }
+    return DEFAULT_PVP_SETTING;
+  }
+  if (!isValidPvpSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_PVP' must be one of: ${PVP_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parsePvp(default_world_id: string): PvpSetting {
+  return resolveDefaultPvp({
+    raw_value: process.env.DEFAULT_PVP,
+    default_world_id,
+  });
+}
+
+/**
  * Resolve the default mob despawning setting from the environment. Pure so
  * it can be unit tested.
  *
@@ -684,6 +723,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_inventory_on_death: parseInventoryOnDeath(default_world_id),
     default_dungeon_portals: parseDungeonPortals(default_world_id),
     default_building: parseBuilding(default_world_id),
+    default_pvp: parsePvp(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

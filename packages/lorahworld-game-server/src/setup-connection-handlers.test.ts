@@ -9,6 +9,11 @@ import type {
   ISetWorldBuildingResult,
 } from "@/admin/WorldBuildingController";
 import type {
+  IWorldPvpController,
+  ISetWorldPvpCommandOpts,
+  ISetWorldPvpResult,
+} from "@/admin/WorldPvpController";
+import type {
   IWorldDungeonPortalsController,
   ISetWorldDungeonPortalsCommandOpts,
   ISetWorldDungeonPortalsResult,
@@ -17,6 +22,7 @@ import type {
   SetDungeonPortalsResponse,
   SetInventoryOnDeathResponse,
   SetBuildingResponse,
+  SetPvpResponse,
 } from "@lorahworld/common/SocketEvents";
 import { describe, expect, test } from "bun:test";
 import setupConnectionHandlers from "./setup-connection-handlers";
@@ -148,6 +154,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_atmosphere: "overworld",
   default_dungeon_portals: "enabled",
   default_building: "enabled",
+  default_pvp: "enabled",
   default_inventory_on_death: "keep_all",
 };
 
@@ -172,6 +179,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -300,6 +308,8 @@ function setup(
   setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[];
   /** setBuilding commands that made it past the admin check. */
   setBuildingCalls: ISetWorldBuildingCommandOpts[];
+  /** setPvp commands that made it past the admin check. */
+  setPvpCalls: ISetWorldPvpCommandOpts[];
   setDungeonPortalsCalls: ISetWorldDungeonPortalsCommandOpts[];
   /** createWorld commands that made it past the admin check. */
   createWorldCalls: ICreateWorldOpts[];
@@ -441,6 +451,7 @@ function setup(
           atmosphere: "overworld",
           dungeon_portals: "enabled",
           building: "enabled",
+          pvp: "enabled",
           inventory_on_death: "keep_all",
         })),
       );
@@ -475,6 +486,7 @@ function setup(
           atmosphere: "overworld",
           dungeon_portals: opts.dungeon_portals,
           building: "enabled",
+          pvp: "enabled",
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -509,6 +521,7 @@ function setup(
           atmosphere: "overworld",
           dungeon_portals: "enabled",
           building: "enabled",
+          pvp: "enabled",
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -540,6 +553,39 @@ function setup(
           atmosphere: "overworld",
           dungeon_portals: "enabled",
           building: opts.building,
+          pvp: "enabled",
+        })),
+        live: targets.filter((id: string): boolean => id === "lorahworld"),
+      });
+    },
+  };
+  // Fake PvP controller: like the inventory-on-death one above.
+  const setPvpCalls: ISetWorldPvpCommandOpts[] = [];
+  const worldPvp: IWorldPvpController = {
+    setWorldPvp: (opts: ISetWorldPvpCommandOpts): Promise<ISetWorldPvpResult> => {
+      setPvpCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      return Promise.resolve({
+        updated: targets.map((id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: null,
+          mob_spawning: "standard",
+          mob_despawning: "distant",
+          inventory_on_death: "keep_all",
+          ground_friction: 6,
+          air_friction: 1.2,
+          atmosphere: "overworld",
+          dungeon_portals: "enabled",
+          building: "enabled",
+          pvp: opts.pvp,
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -573,6 +619,7 @@ function setup(
           atmosphere: "overworld",
           dungeon_portals: "enabled",
           building: "enabled",
+          pvp: "enabled",
           inventory_on_death: "keep_all",
         }),
       );
@@ -848,6 +895,7 @@ function setup(
     worldMobSpawning,
     worldInventoryOnDeath,
     worldBuilding,
+    worldPvp,
     worldDungeonPortals,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
@@ -881,6 +929,7 @@ function setup(
     setMobSpawningCalls,
     setInventoryOnDeathCalls,
     setBuildingCalls,
+    setPvpCalls,
     setDungeonPortalsCalls,
     createWorldCalls,
     worldCreation,
@@ -1408,6 +1457,7 @@ describe("setupConnectionHandlers createWorld", () => {
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
     mob_spawning: "no-mobs",
     mob_despawning: "never",
     inventory_on_death: "keep_all",
@@ -2698,6 +2748,79 @@ describe("setupConnectionHandlers setBuilding", () => {
 
     expect(setBuildingCalls).toHaveLength(0);
     expect(responses).toEqual([{ ok: false, reason: "Only admins can switch building." }]);
+  });
+});
+
+describe("setupConnectionHandlers setPvp", () => {
+  function ackCollector(): {
+    ack: (response: SetPvpResponse) => void;
+    responses: SetPvpResponse[];
+  } {
+    const responses: SetPvpResponse[] = [];
+    return {
+      ack: (response: SetPvpResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("switches PvP in every world when none is named, reporting which were live", async () => {
+    const { trigger, setPvpCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setPvp", "disabled", undefined, ack);
+    await flush();
+
+    expect(setPvpCalls).toEqual([{ pvp: "disabled", world: null, admin_uid: AUTHED_UID }]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        pvp: "disabled",
+        worlds: ["lorahworld", "other_world"],
+        live_worlds: ["lorahworld"],
+      },
+    ]);
+  });
+
+  test("switches it in a single named world", async () => {
+    const { trigger, setPvpCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setPvp", "enabled", "other_world", ack);
+    await flush();
+
+    expect(setPvpCalls).toEqual([{ pvp: "enabled", world: "other_world", admin_uid: AUTHED_UID }]);
+    expect(responses).toEqual([
+      { ok: true, pvp: "enabled", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
+  test("refuses an unknown world and an unknown setting", async () => {
+    const { trigger, setPvpCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setPvp", "disabled", "nowhere", ack);
+    trigger("setPvp", "on", undefined, ack);
+    await flush();
+
+    // The bad setting never reaches the controller
+    expect(setPvpCalls).toHaveLength(1);
+    expect(responses).toHaveLength(2);
+    expect(responses).toContainEqual({ ok: false, reason: "Unknown world 'nowhere'." });
+    expect(responses).toContainEqual({
+      ok: false,
+      reason: "Unknown PvP setting 'on': expected one of enabled, disabled.",
+    });
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setPvpCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setPvp", "disabled", undefined, ack);
+    await flush();
+
+    expect(setPvpCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can set whether players may hurt each other." },
+    ]);
   });
 });
 

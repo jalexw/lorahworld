@@ -26,6 +26,7 @@ import setWorldBuilding from "@/db/queries/worlds/setWorldBuilding";
 import setWorldDungeonPortals from "@/db/queries/worlds/setWorldDungeonPortals";
 import setWorldInventoryOnDeath from "@/db/queries/worlds/setWorldInventoryOnDeath";
 import setWorldMobSpawning from "@/db/queries/worlds/setWorldMobSpawning";
+import setWorldPvp from "@/db/queries/worlds/setWorldPvp";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 
 export function createDbGameServerStorage(
@@ -43,6 +44,7 @@ export function createDbGameServerStorage(
       setMobSpawning: (opts) => setWorldMobSpawning(db, opts),
       setInventoryOnDeath: (opts) => setWorldInventoryOnDeath(db, opts),
       setBuilding: (opts) => setWorldBuilding(db, opts),
+      setPvp: (opts) => setWorldPvp(db, opts),
       setDungeonPortals: (opts) => setWorldDungeonPortals(db, opts),
     },
     dungeons: {

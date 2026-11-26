@@ -195,6 +195,12 @@ export {
   type IApplyBuildingSettingResult,
 } from "./apply-set-building";
 export {
+  applyPvpSetting,
+  canSourceHarmPlayer,
+  isPvpEnabled,
+  type IApplyPvpSettingResult,
+} from "./apply-set-pvp";
+export {
   dropInventoryOnDeath,
   type IApplyDeathDropsOpts,
   type IDeathDrops,

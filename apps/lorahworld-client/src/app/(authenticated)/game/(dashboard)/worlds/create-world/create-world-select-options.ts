@@ -12,11 +12,13 @@ import {
   INVENTORY_ON_DEATH_SETTINGS,
   MOB_DESPAWNING_SETTINGS,
   MOB_SPAWNING_SETTINGS,
+  PVP_SETTINGS,
   type DungeonPortalsSetting,
   type BuildingSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
+  type PvpSetting,
 } from "@lorahworld/common/WorldDefinition";
 import {
   listAtmosphereTypeDefinitions,
@@ -27,6 +29,7 @@ import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
 import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
 import { getDungeonPortalsLabel } from "@/lib/dungeon-portals-labels";
 import { getBuildingLabel } from "@/lib/building-labels";
+import { getPvpLabel } from "@/lib/pvp-labels";
 import type { ICreateWorldGeneratorOption } from "./create-world-options";
 import {
   STANDARD_WORLD_TEMPLATE_ID,
@@ -85,6 +88,15 @@ export const BUILDING_OPTIONS: IWorldSettingOptionGroup<BuildingSetting>[] = [
     options: BUILDING_SETTINGS.map((value) => ({
       value,
       ...getBuildingLabel(value),
+    })),
+  },
+];
+
+export const PVP_OPTIONS: IWorldSettingOptionGroup<PvpSetting>[] = [
+  {
+    options: PVP_SETTINGS.map((value) => ({
+      value,
+      ...getPvpLabel(value),
     })),
   },
 ];

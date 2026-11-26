@@ -11,6 +11,7 @@ import {
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_PVP_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
   type WorldDefinition,
   type WorldTimeOverride,
@@ -36,6 +37,7 @@ export const WORLD_ROW_COLUMNS = [
   "inventory_on_death",
   "dungeon_portals",
   "building",
+  "pvp",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -71,6 +73,9 @@ export interface ISelectedWorldRow {
   // NOT NULL DEFAULT 'enabled' since migration 00023; null tolerated for
   // rows read before the migration has been applied
   building: string | null;
+  // NOT NULL DEFAULT 'enabled' since migration 00028; null tolerated for
+  // rows read before the migration has been applied
+  pvp: string | null;
 }
 
 /**
@@ -128,6 +133,7 @@ export function parseWorldRow(
       row.inventory_on_death ?? DEFAULT_INVENTORY_ON_DEATH_SETTING,
     dungeon_portals: row.dungeon_portals ?? "disabled",
     building: row.building ?? DEFAULT_BUILDING_SETTING,
+    pvp: row.pvp ?? DEFAULT_PVP_SETTING,
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

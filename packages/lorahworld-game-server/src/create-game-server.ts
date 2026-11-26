@@ -19,6 +19,7 @@ import { TUTORIAL_WORLD_ID } from "@lorahworld/common/Tutorial";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldBuildingController from "@/admin/WorldBuildingController";
+import WorldPvpController from "@/admin/WorldPvpController";
 import WorldCreationController from "@/admin/WorldCreationController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldDungeonPortalsController from "@/admin/WorldDungeonPortalsController";
@@ -120,6 +121,7 @@ function defaultWorldOpts(config: LorahworldServerConfig, name: string) {
     inventory_on_death: config.default_inventory_on_death,
     dungeon_portals: config.default_dungeon_portals,
     building: config.default_building,
+    pvp: config.default_pvp,
   };
 }
 
@@ -268,6 +270,11 @@ export async function createGameServer(
     worlds: worldManager,
     logger,
   });
+  const worldPvpController = new WorldPvpController({
+    persist: (pvpOpts) => storage.worlds.setPvp(pvpOpts),
+    worlds: worldManager,
+    logger,
+  });
   const worldDungeonPortalsController = new WorldDungeonPortalsController({
     persist: (dungeonPortalsOpts) => storage.worlds.setDungeonPortals(dungeonPortalsOpts),
     worlds: worldManager,
@@ -361,6 +368,7 @@ export async function createGameServer(
     worldMobSpawning: worldMobSpawningController,
     worldInventoryOnDeath: worldInventoryOnDeathController,
     worldBuilding: worldBuildingController,
+    worldPvp: worldPvpController,
     worldDungeonPortals: worldDungeonPortalsController,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,

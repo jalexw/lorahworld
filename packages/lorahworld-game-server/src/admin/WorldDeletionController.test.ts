@@ -39,6 +39,7 @@ function storedWorld(
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -118,6 +119,7 @@ function setup(opts: ISetupOpts = {}) {
       default_atmosphere: "overworld",
       default_dungeon_portals: "enabled",
       default_building: "enabled",
+      default_pvp: "enabled",
       default_inventory_on_death: "keep_all",
     },
     ...(opts.tutorialWorld ? { tutorial_world: opts.tutorialWorld } : {}),
@@ -204,6 +206,7 @@ describe("WorldDeletionController", () => {
         atmosphere: "overworld",
         dungeon_portals: "enabled",
         building: "enabled",
+        pvp: "enabled",
         inventory_on_death: "keep_all",
       },
     ]);

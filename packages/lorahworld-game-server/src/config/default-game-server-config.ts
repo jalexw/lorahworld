@@ -19,6 +19,7 @@ import {
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_PVP_SETTING,
   DEFAULT_WORLD_ID,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
 } from "@lorahworld/common/WorldDefinition";
@@ -58,6 +59,7 @@ export function createDefaultGameServerConfig(
     default_inventory_on_death: DEFAULT_INVENTORY_ON_DEATH_SETTING,
     default_dungeon_portals: DEFAULT_DUNGEON_PORTALS_SETTING,
     default_building: DEFAULT_BUILDING_SETTING,
+    default_pvp: DEFAULT_PVP_SETTING,
     ...overrides,
     tickrate,
   };

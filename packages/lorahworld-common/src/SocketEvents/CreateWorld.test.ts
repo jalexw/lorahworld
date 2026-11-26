@@ -21,6 +21,7 @@ const REQUEST: CreateWorldRequest = {
   inventory_on_death: "keep_all",
   dungeon_portals: "enabled",
   building: "enabled",
+  pvp: "enabled",
   ground_friction: 11,
   air_friction: 1.9,
 };

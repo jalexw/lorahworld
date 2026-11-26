@@ -114,6 +114,14 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
           : "Nobody places or breaks blocks, tills or sows",
     },
     {
+      label: "PvP",
+      value: world.pvp === "enabled" ? "On" : "Off",
+      hint:
+        world.pvp === "enabled"
+          ? "Players' strikes, arrows and spells wound each other"
+          : "Players never hurt each other; monsters still do",
+    },
+    {
       label: "Movement friction",
       value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
       hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",

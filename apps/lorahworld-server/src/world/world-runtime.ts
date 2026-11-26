@@ -129,6 +129,7 @@ export function createWorldRuntime({
         inventory_on_death: config.default_inventory_on_death,
         dungeon_portals: config.default_dungeon_portals,
         building: config.default_building,
+        pvp: config.default_pvp,
       });
       const dungeon: WorldDungeon | null = await getWorldDungeon(db, worldId);
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
@@ -159,6 +160,7 @@ export function createWorldRuntime({
         inventory_on_death: world.inventory_on_death,
         dungeon_portals: world.dungeon_portals,
         building: world.building,
+        pvp: world.pvp,
         dungeon,
       };
     },

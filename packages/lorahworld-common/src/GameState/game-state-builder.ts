@@ -76,6 +76,7 @@ import type {
   ISetInventoryOnDeathCommand,
   ISetBuildingCommand,
   ISetMobSpawningCommand,
+  ISetPvpCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
 import { worldCollisionForGameState } from "./ground-sampler";
@@ -133,6 +134,8 @@ import {
   type IApplyInventoryOnDeathSettingResult,
   applyBuildingSetting,
   type IApplyBuildingSettingResult,
+  applyPvpSetting,
+  type IApplyPvpSettingResult,
   dropInventoryOnDeath,
   advanceDungeon,
   spawnDungeonPortalsIfDue,
@@ -1233,6 +1236,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const result = applyBuildingSetting(this._state, command.building);
     this.logger.log(
       `Building in world '${this.world_id}' set to ${result.building} by an admin (was ${result.previous}).`,
+    );
+    return result;
+  }
+
+  /** Admin `/pvp`: switch whether players may hurt each other. */
+  public applySetPvp(command: ISetPvpCommand): IApplyPvpSettingResult {
+    const result = applyPvpSetting(this._state, command.pvp);
+    this.logger.log(
+      `PvP in world '${this.world_id}' set to ${result.pvp} by an admin (was ${result.previous}).`,
     );
     return result;
   }

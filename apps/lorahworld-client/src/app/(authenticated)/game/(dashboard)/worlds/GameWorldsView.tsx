@@ -54,6 +54,7 @@ import type {
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
+  PvpSetting,
 } from "@lorahworld/common/WorldDefinition";
 import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import {
@@ -65,6 +66,7 @@ import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
 import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
 import { getDungeonPortalsLabel } from "@/lib/dungeon-portals-labels";
 import { getBuildingLabel } from "@/lib/building-labels";
+import { getPvpLabel } from "@/lib/pvp-labels";
 import { describeWorldDungeon } from "@/lib/world-dungeon-label";
 import type { ICreateWorldOptions } from "./create-world/create-world-options";
 import type { ICreateWorldExistingWorlds } from "./create-world/create-world-form";
@@ -107,6 +109,8 @@ interface IWorldTableRow {
   dungeon_portals: DungeonPortalsSetting;
   /** Whether players may change the world's blocks. */
   building: BuildingSetting;
+  /** Whether players may hurt each other in the world. */
+  pvp: PvpSetting;
   /** For a dungeon world: which dungeon, and how far it is cleared. */
   dungeon: WorldDungeon | null;
   /** Per-second friction on players' horizontal velocity on the ground. */
@@ -238,6 +242,19 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
     },
   },
   {
+    accessorKey: "pvp",
+    header: "PvP",
+    cell: ({ row }): ReactElement => {
+      const setting: PvpSetting = row.original.pvp;
+      const { label, description } = getPvpLabel(setting);
+      return (
+        <Badge variant={setting === "enabled" ? "outline" : "secondary"} title={description}>
+          {label}
+        </Badge>
+      );
+    },
+  },
+  {
     id: "dungeon",
     header: "Dungeon",
     cell: ({ row }): ReactElement => {
@@ -312,6 +329,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   inventory_on_death: true,
   dungeon_portals: true,
   building: true,
+  pvp: true,
   dungeon: true,
   ground_friction: true,
   atmosphere: true,
@@ -549,6 +567,7 @@ export default function GameWorldsView({
         inventory_on_death: overview.world.inventory_on_death,
         dungeon_portals: overview.world.dungeon_portals,
         building: overview.world.building,
+        pvp: overview.world.pvp,
         dungeon: overview.dungeon,
         ground_friction: overview.world.ground_friction,
         air_friction: overview.world.air_friction,

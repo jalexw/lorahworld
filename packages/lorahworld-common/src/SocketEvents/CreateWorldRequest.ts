@@ -23,6 +23,7 @@
 import {
   createDungeonPortalsSettingSchema,
   createBuildingSettingSchema,
+  createPvpSettingSchema,
   createInventoryOnDeathSettingSchema,
   createMobDespawningSettingSchema,
   createMobSpawningSettingSchema,
@@ -72,6 +73,9 @@ export function createCreateWorldRequestSchema(z: typeof zod) {
       ),
       building: createBuildingSettingSchema(z).describe(
         "Whether players may change the world's blocks — place, break, till, sow ('enabled' or 'disabled').",
+      ),
+      pvp: createPvpSettingSchema(z).describe(
+        "Whether players may hurt each other in the world ('enabled' or 'disabled').",
       ),
       ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second friction on players' horizontal velocity on the ground (0 = frictionless).",

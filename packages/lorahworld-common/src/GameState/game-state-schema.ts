@@ -9,6 +9,7 @@ import {
   createInventoryOnDeathSettingSchema,
   createDungeonPortalsSettingSchema,
   createBuildingSettingSchema,
+  createPvpSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -115,6 +116,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // sow ('disabled' in a dungeon world, so its walls stand); announced
       // on every timeSync so the client never tries
       building: createBuildingSettingSchema(z),
+      // whether players may hurt each other — 'disabled' lets a player's
+      // strikes and damaging projectiles pass through the other players
+      pvp: createPvpSettingSchema(z),
       // dungeon world id => a rift standing open in this world, leading there
       // (in memory only, like the rift's blocks: a restart closes them all)
       dungeon_portal_sites: z.record(createWorldIdSchema(z), createDungeonPortalSiteSchema(z)),
@@ -213,6 +217,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       inventory_on_death: true,
       dungeon_portals: true,
       building: true,
+      pvp: true,
       dungeon_portal_sites: true,
       ground_friction: true,
       air_friction: true,

@@ -42,6 +42,7 @@ import type {
   InventoryOnDeathSetting,
   BuildingSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
 import type { TAdminPlayerCommand, TAdminWorldCommand } from "@lorahworld/common/GameState";
@@ -375,6 +376,15 @@ export class GameLoop implements IGameLoop {
    */
   public setBuilding(building: BuildingSetting): void {
     this.actionInputQueue.push({ type: "setBuilding", building });
+  }
+
+  /**
+   * Switch whether players may hurt each other in the world (an admin's
+   * `setPvp`): queued as a discrete action so it applies in game-loop order
+   * on the next tick and decides the next blow.
+   */
+  public setPvp(pvp: PvpSetting): void {
+    this.actionInputQueue.push({ type: "setPvp", pvp });
   }
 
   /**

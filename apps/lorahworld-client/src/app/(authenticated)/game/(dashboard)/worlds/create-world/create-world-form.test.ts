@@ -31,6 +31,7 @@ const DEFAULTS: TCreateWorldDefaults = {
   default_inventory_on_death: "keep_all",
   default_dungeon_portals: "enabled",
   default_building: "enabled",
+  default_pvp: "enabled",
   default_ground_friction: 11,
   default_air_friction: 1.9,
 };
@@ -85,6 +86,7 @@ describe("create world templates", () => {
       inventory_on_death: "keep_all",
       dungeon_portals: "enabled",
       building: "enabled",
+      pvp: "enabled",
       ground_friction: 11,
       air_friction: 1.9,
     });
@@ -165,6 +167,7 @@ describe("validateCreateWorldForm", () => {
         inventory_on_death: "keep_all",
         dungeon_portals: "enabled",
         building: "enabled",
+        pvp: "enabled",
         ground_friction: 4.5,
         air_friction: 1.9,
       },

@@ -12,13 +12,15 @@
 //   `standard` mob spawning, so its roster is posted (a dungeon spawns
 //   nothing else — the ambient spawner leaves dungeons alone).
 // - No rifts of its own.
-// - The overworld's inventory-on-death rule and movement friction, so
-//   stepping through a rift does not change the rules a player plays by.
+// - The overworld's inventory-on-death rule, PvP setting and movement
+//   friction, so stepping through a rift does not change the rules a player
+//   plays by.
 // - A dungeon record: its type, the way back (to the overworld, in front of
 //   the rift) and no progress yet.
 
 import {
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
+  DEFAULT_PVP_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
   MAX_WORLD_NAME_LENGTH,
   type WorldDefinition,
@@ -78,6 +80,7 @@ export function describeDungeonWorld(
     dungeon_portals: "disabled",
     // Nobody builds in a dungeon: that is what keeps its walls standing
     building: "disabled",
+    pvp: opts.origin?.pvp ?? DEFAULT_PVP_SETTING,
   };
   const dungeon: WorldDungeon = {
     dungeon_type_id: definition.dungeon_type_id,

@@ -25,6 +25,7 @@ export function tutorialWorldRowOpts(): IEnsureWorldExistsOpts {
     inventory_on_death: settings.inventory_on_death,
     dungeon_portals: settings.dungeon_portals,
     building: settings.building,
+    pvp: settings.pvp,
   };
 }
 

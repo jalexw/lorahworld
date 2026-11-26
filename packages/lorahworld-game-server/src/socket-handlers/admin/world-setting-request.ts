@@ -1,6 +1,7 @@
 /**
  * Read the `(value, world?)` arguments shared by the per-world setting
- * commands (setTime, setWeather, setMobSpawning, setInventoryOnDeath) into
+ * commands (setTime, setWeather, setMobSpawning, setInventoryOnDeath,
+ * setBuilding, setPvp, setDungeonPortals) into
  * the request object their schemas check. A missing world means "every
  * world": JSON turns an explicitly passed undefined into null, and the
  * schemas' `strict()` refuses an explicit undefined key, so both are left

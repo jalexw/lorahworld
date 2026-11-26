@@ -21,7 +21,7 @@ animals by day (see `combat-and-mobs`). A state with no phase counts as
 night. `WorldDefinition.ts` is the world row shape (id, name,
 terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
 `mob_despawning`, `inventory_on_death`, `ground_friction`, `air_friction`,
-`atmosphere`, `dungeon_portals`, `building`).
+`atmosphere`, `dungeon_portals`, `building`, `pvp`).
 `mob_spawning` (`standard` | `peaceful` | `no-mobs`: every mob, only the
 passive animals, or none at all — `MOB_SPAWNING_TEMPERAMENTS` in
 `Combat/mob-spawn-pool.ts` maps each to the temperaments it lets in),
@@ -31,17 +31,22 @@ passive animals, or none at all — `MOB_SPAWNING_TEMPERAMENTS` in
 near the players — see `dungeons`), `building` (`enabled` | `disabled`:
 whether players may place and break blocks, till and sow — dungeon worlds
 are created disabled, which is what keeps their walls standing; see
-`voxel-blocks`) and
+`voxel-blocks`), `pvp` (`enabled` | `disabled`: whether players may hurt
+each other — with it disabled a player's melee strike passes over the
+other players and their damaging projectiles fly straight through them,
+while monsters still bite and heals and buffs still land; a dungeon world
+takes the setting of the world its rift opened in, the tutorial world is
+created disabled) and
 `inventory_on_death` (`keep_all` | `drop_all` | `keep_equipment`: what a
 killed player's pockets do — see the `inventory-and-items` skill, "Death")
 are per-world settings: the row is seeded from `DEFAULT_MOB_SPAWNING` /
 `DEFAULT_MOB_DESPAWNING` / `DEFAULT_DUNGEON_PORTALS` /
-`DEFAULT_INVENTORY_ON_DEATH` / `DEFAULT_BUILDING` (or the test world's own
+`DEFAULT_INVENTORY_ON_DEATH` / `DEFAULT_BUILDING` / `DEFAULT_PVP` (or the test world's own
 values; test worlds keep rifts off) when the world is first created, the stored row wins
 afterwards, and all of them ride into the world worker's game state through
-the `init` message. `mob_spawning`, `inventory_on_death`, `dungeon_portals`
-and `building` can be switched later by an admin (`/mobs`, `/ondeath`,
-`/dungeonportals` and `/building`, below); `mob_despawning` has no
+the `init` message. `mob_spawning`, `inventory_on_death`, `dungeon_portals`,
+`building` and `pvp` can be switched later by an admin (`/mobs`, `/ondeath`,
+`/dungeonportals`, `/building` and `/pvp`, below); `mob_despawning` has no
 command yet. Adding such a setting
 touches `WorldDefinition.ts`, the game state schema and
 `createDefaultGameState`, `LorahworldServerConfig` + the server app's
@@ -55,8 +60,8 @@ touches `WorldDefinition.ts`, the game state schema and
 stats. (`atmosphere`, migration 00013, followed exactly this path;
 `inventory_on_death`, migration 00015, followed it with an admin command
 on top — copy that pair of changes for the next switchable setting;
-`dungeon_portals`, migration 00020, and `building`, migration 00023, are
-the latest to have done so.)
+`dungeon_portals`, migration 00020, `building`, migration 00023, and
+`pvp`, migration 00028, are the latest to have done so.)
 
 ## Atmosphere & weather
 
@@ -437,6 +442,27 @@ ones with it off. Tests: common `GameState/BuildingSetting.test.ts`, server
 the `setBuilding` block of `setup-connection-handlers.test.ts`, client
 `chat-commands.test.ts`.
 
+**Admin `/pvp <enabled|disabled> [world]`** → `setPvp` (ack) →
+`admin/WorldPvpController.ts`, the `/ondeath` shape exactly (no world named
+writes every world, dungeons and the tutorial included):
+`db/queries/worlds/setWorldPvp.ts` (or the in-memory store's `setPvp`)
+writes `worlds.pvp`, then `WorldManager.setWorldPvp` → `setPvp` worker
+message → `GameLoop.setPvp` → `TAdminWorldCommand` → `applySetPvp` →
+`GameState/simulation/apply-set-pvp.ts`. The setting is read where a blow
+lands — `isPvpEnabled` in `apply-melee-attack.ts` (the strike skips the
+other players) and `simulate-projectiles.ts` (a player's damaging
+projectile flies through them), and `canSourceHarmPlayer` in
+`damagePlayer` as the backstop for any other player-dealt wound — so the
+switch decides the next blow. It does not ride `timeSync`: the client
+predicts no damage. Migration 00028 added the column (`enabled`) and
+turned it off in the tutorial world's row; `describeDungeonWorld` copies
+the origin world's. The worlds page, the create-world dialog and the
+wiki's test world stats name it through `lib/pvp-labels.ts`. Tests: common
+`GameState/PvpSetting.test.ts`, server `game-loop/GameTickPvp.test.ts`,
+`admin/WorldPvpController.test.ts`, `dungeons/DungeonController.test.ts`,
+the `setPvp` block of `setup-connection-handlers.test.ts`, client
+`chat-commands.test.ts`.
+
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override
 (`time_override_phase` / `_at_ms` / `_by_uid`) and `resolveWorldTimeEpochMs`
@@ -508,6 +534,7 @@ the chat prints the server's real outcome, including refusals:
 | `/mobs <standard\|peaceful\|no-mobs> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears the monsters, no-mobs every mob) |
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/building <enabled\|disabled> [world]` | `setBuilding` | `admin/WorldBuildingController.ts` (persisted for every world but dungeons unless one is named + live; decides the next block edit) |
+| `/pvp <enabled\|disabled> [world]` | `setPvp` | `admin/WorldPvpController.ts` (persisted for every world unless one is named + live; decides the next blow one player strikes another) |
 | `/dungeonportals <enabled\|disabled> [world]` | `setDungeonPortals` | `admin/WorldDungeonPortalsController.ts` (persisted for every world but dungeons + live; disabling closes the open rifts — see `dungeons`) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
@@ -687,7 +714,7 @@ attributed to a character, i.e. from a socket that has joined a world.
 (`app/(authenticated)/game/(dashboard)/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
 Datatable: id, name, generator, creation time = `time_epoch_ms`, current
 in-game clock via the shared `getWorldDaylightCyclePhase` /
-`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, dungeon rifts, building, status, and for a dungeon world its dungeon and progress — `lib/world-dungeon-label.ts`). The dashboard sidebar's
+`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, dungeon rifts, building, PvP, status, and for a dungeon world its dungeon and progress — `lib/world-dungeon-label.ts`). The dashboard sidebar's
 admin-only "Admin" group links it ("Worlds"); everyone else never sees the
 link, and the page itself renders the server's refusal.
 
@@ -697,7 +724,7 @@ The worlds page's **Create world** button opens a dialog
 (`worlds/create-world/`) that sends the admin `createWorld` command
 (`SocketEvents/CreateWorldRequest.ts`: id, name, terrain generator,
 atmosphere, `mob_spawning`, `mob_despawning`, `inventory_on_death`,
-`dungeon_portals`, `building`, ground and air friction — a world definition minus what the server owns). The
+`dungeon_portals`, `building`, `pvp`, ground and air friction — a world definition minus what the server owns). The
 dialog starts from a **template**: "Standard world" (the server's
 `default_*` settings for new worlds) or a copy of one of the hardcoded test
 worlds (the fixture's generator and settings, its id suggested — suffixed

@@ -91,6 +91,7 @@ import type {
   BuildingSetting,
   MobDespawningSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldId,
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
@@ -145,6 +146,9 @@ export interface IWorldInitMessage {
   // Whether players may change the world's blocks (worlds row); defaults to
   // 'enabled' when unset ('disabled' in a dungeon world).
   building?: BuildingSetting;
+  // Whether players may hurt each other in the world (worlds row); defaults
+  // to 'enabled' when unset.
+  pvp?: PvpSetting;
   // What makes the world a dungeon (its world_dungeons row): which dungeon,
   // its way out and its saved progress. Unset for every ordinary world.
   dungeon?: WorldDungeon | null;
@@ -251,6 +255,16 @@ export interface IWorldSetBuildingMessage {
 }
 
 /**
+ * Switches whether players may hurt each other in the world (an admin's
+ * `setPvp` command). The main thread has already written it to the world's
+ * row; the loop applies it in game-loop order, so it decides the next blow.
+ */
+export interface IWorldSetPvpMessage {
+  type: "setPvp";
+  pvp: PvpSetting;
+}
+
+/**
  * Switches whether rifts to dungeons open in the world (an admin's
  * `setDungeonPortals`; the row has already been written). Disabling closes
  * every rift standing open, in game-loop order.
@@ -293,6 +307,7 @@ export type TMainToWorkerMessage =
   | IWorldSetMobSpawningMessage
   | IWorldSetInventoryOnDeathMessage
   | IWorldSetBuildingMessage
+  | IWorldSetPvpMessage
   | IWorldSetDungeonPortalsMessage
   | IWorldCloseDungeonPortalMessage
   | IWorldAutosaveMessage

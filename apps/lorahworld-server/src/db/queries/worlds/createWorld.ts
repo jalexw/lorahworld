@@ -43,6 +43,7 @@ export default async function createWorld(
     inventory_on_death: newWorld.inventory_on_death,
     dungeon_portals: newWorld.dungeon_portals,
     building: newWorld.building,
+    pvp: newWorld.pvp,
   };
 
   // No conflict target: skip the insert whichever unique column clashed.

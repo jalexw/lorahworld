@@ -39,6 +39,7 @@ export function tutorialBuilder(opts: ITutorialBuilderOpts = {}): LorahworldServ
     inventory_on_death: settings.inventory_on_death,
     dungeon_portals: settings.dungeon_portals,
     building: settings.building,
+    pvp: settings.pvp,
     atmosphere: settings.atmosphere,
     tutorial: { exit_world_id: TUTORIAL_TEST_EXIT_WORLD },
   });

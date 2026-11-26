@@ -25,6 +25,7 @@ import type {
   ISetWorldDungeonPortalsOpts,
   ISetWorldInventoryOnDeathOpts,
   ISetWorldMobSpawningOpts,
+  ISetWorldPvpOpts,
   ISetWorldTimeOverrideOpts,
   TCreateWorldResult,
 } from "./world-storage-types";
@@ -51,6 +52,7 @@ export interface IWorldStore {
   setInventoryOnDeath(opts: ISetWorldInventoryOnDeathOpts): Promise<readonly WorldDefinition[]>;
   /** With no world named: every world's but the dungeons'. */
   setBuilding(opts: ISetWorldBuildingOpts): Promise<readonly WorldDefinition[]>;
+  setPvp(opts: ISetWorldPvpOpts): Promise<readonly WorldDefinition[]>;
   /** With no world named: every world's but the dungeons'. */
   setDungeonPortals(opts: ISetWorldDungeonPortalsOpts): Promise<readonly WorldDefinition[]>;
 }

@@ -292,6 +292,12 @@ export default function processInputs({
         state.applySetBuilding(input);
         continue;
 
+      // Admin whole-world command: switch whether players may hurt each
+      // other (the row is already written); decides the next blow
+      case "setPvp":
+        state.applySetPvp(input);
+        continue;
+
       // Admin whole-world command: switch whether rifts to dungeons open
       // (the row is already written); disabling closes the open ones
       case "setDungeonPortals":

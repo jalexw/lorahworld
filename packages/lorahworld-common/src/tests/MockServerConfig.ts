@@ -34,6 +34,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   default_atmosphere: DEFAULT_ATMOSPHERE_TYPE_ID,
   default_dungeon_portals: "enabled",
   default_building: "enabled",
+  default_pvp: "enabled",
 };
 
 export default MockServerConfig;

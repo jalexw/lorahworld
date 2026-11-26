@@ -90,6 +90,12 @@ export interface LorahworldWorldsTable {
    * in the database, so inserts may omit it.
    */
   building: ColumnType<string, string | undefined, string>;
+  /**
+   * Per-world PvP setting: 'enabled' (players' strikes and damaging
+   * projectiles wound each other) or 'disabled' (the tutorial world's).
+   * Defaults to 'enabled' in the database, so inserts may omit it.
+   */
+  pvp: ColumnType<string, string | undefined, string>;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

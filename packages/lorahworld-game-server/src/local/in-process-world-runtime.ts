@@ -64,6 +64,7 @@ export function createInProcessWorldRuntime({
         inventory_on_death: config.default_inventory_on_death,
         dungeon_portals: config.default_dungeon_portals,
         building: config.default_building,
+        pvp: config.default_pvp,
       });
       const dungeon: WorldDungeon | null = await storage.dungeons.get(worldId);
       return {
@@ -86,6 +87,7 @@ export function createInProcessWorldRuntime({
         inventory_on_death: world.inventory_on_death,
         dungeon_portals: world.dungeon_portals,
         building: world.building,
+        pvp: world.pvp,
         dungeon,
       };
     },

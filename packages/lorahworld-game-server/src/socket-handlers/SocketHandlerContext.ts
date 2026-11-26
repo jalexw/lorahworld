@@ -16,6 +16,7 @@ import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
 import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
 import type { IWorldInventoryOnDeathController } from "@/admin/WorldInventoryOnDeathController";
 import type { IWorldBuildingController } from "@/admin/WorldBuildingController";
+import type { IWorldPvpController } from "@/admin/WorldPvpController";
 import type { IWorldDungeonPortalsController } from "@/admin/WorldDungeonPortalsController";
 import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import type { IWorldCreationController } from "@/admin/WorldCreationController";
@@ -43,6 +44,8 @@ export interface ISocketHandlerDependencies {
   worldInventoryOnDeath: IWorldInventoryOnDeathController;
   /** Applies the admin setBuilding command (persistence + live worlds). */
   worldBuilding: IWorldBuildingController;
+  /** Applies the admin setPvp command (persistence + live worlds). */
+  worldPvp: IWorldPvpController;
   /** Applies the admin setDungeonPortals command (persistence + live worlds). */
   worldDungeonPortals: IWorldDungeonPortalsController;
   /** Applies the admin createWorld command (stores a new world row). */

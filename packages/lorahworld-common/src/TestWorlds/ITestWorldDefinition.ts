@@ -16,6 +16,7 @@ import type {
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldId,
   WorldMovementFriction,
 } from "@/WorldDefinition";
@@ -57,6 +58,11 @@ export interface ITestWorldDefinition {
    * like are much of what they exercise.
    */
   building: BuildingSetting;
+  /**
+   * Whether players may hurt each other in the world. Fixtures should be
+   * "enabled", like a new world, unless they test the opposite.
+   */
+  pvp: PvpSetting;
   /**
    * The world's ground / air movement friction (per second). Fixtures that
    * walk players across exact coordinates should keep the defaults so a

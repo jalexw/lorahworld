@@ -182,6 +182,7 @@ function setup(opts?: {
         atmosphere: "overworld",
         dungeon_portals: "enabled",
         building: "enabled",
+        pvp: "enabled",
         dungeon: null,
         inventory_on_death: "keep_all",
       };

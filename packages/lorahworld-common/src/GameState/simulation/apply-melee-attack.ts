@@ -19,11 +19,12 @@ import {
   type ICombatSimulationOpts,
 } from "./combat-simulation-opts";
 import { resolveMeleeAttackStrike } from "./melee-strike-source";
+import { isPvpEnabled } from "./apply-set-pvp";
 
 /**
  * Resolve one melee swing: everything inside the strike's arc in front of
- * the attacker takes damage — mobs and other players alike — and the
- * attacker's swing cooldown starts.
+ * the attacker takes damage — mobs and, where the world's PvP is enabled,
+ * other players alike — and the attacker's swing cooldown starts.
  *
  * The strike is the weapon's own (a sword's slash, a stick's plain swing)
  * or a technique bound to it (see melee-strike-source.ts); its damage,
@@ -117,7 +118,9 @@ export function resolveMeleeAttack(
     }
   }
 
-  for (const otherUid of opts.livingPlayers) {
+  // With PvP disabled the strike passes over the other players
+  const playerTargets: readonly string[] = isPvpEnabled(state) ? opts.livingPlayers : [];
+  for (const otherUid of playerTargets) {
     if (otherUid === uid) {
       continue;
     }

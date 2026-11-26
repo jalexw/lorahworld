@@ -42,6 +42,7 @@ function storedWorld(id: string): WorldDefinition {
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
     inventory_on_death: "keep_all",
   };
 }

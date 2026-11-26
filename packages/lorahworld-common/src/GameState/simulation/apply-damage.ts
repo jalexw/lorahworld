@@ -13,6 +13,7 @@ import {
 } from "./combat-simulation-opts";
 import { startMobFleeing } from "./mob-fleeing";
 import { isPlayerInvulnerable } from "./apply-admin-set-game-mode";
+import { canSourceHarmPlayer } from "./apply-set-pvp";
 import {
   absorbWithBarrier,
   getOutgoingDamageMultiplier,
@@ -49,8 +50,9 @@ function strikeFromPlayer(
 }
 
 /**
- * Deal damage to a player. Already-dead (or unspawned) players, and players
- * in god mode (the admin `/god`), are ignored, and a killing blow records
+ * Deal damage to a player. Already-dead (or unspawned) players, players
+ * in god mode (the admin `/god`) and — where the world's PvP is disabled —
+ * blows from another player are ignored, and a killing blow records
  * the death tick, which is what the respawn scheduling in the next tick
  * keys off.
  *
@@ -70,7 +72,13 @@ export function damagePlayer(
   const { state, log } = opts;
   const playerState = state.player_states[uid];
   const movementData = state.player_positions[uid];
-  if (!playerState || !movementData || playerState.health <= 0 || isPlayerInvulnerable(state, uid)) {
+  if (
+    !playerState ||
+    !movementData ||
+    playerState.health <= 0 ||
+    isPlayerInvulnerable(state, uid) ||
+    !canSourceHarmPlayer(state, source, uid)
+  ) {
     return;
   }
   const struck: number = strikeFromPlayer(state, source, { kind: "player", uid }, amount);

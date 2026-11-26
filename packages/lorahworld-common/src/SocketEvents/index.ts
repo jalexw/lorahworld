@@ -95,6 +95,8 @@ export { createSetInventoryOnDeathRequestSchema, createSetInventoryOnDeathRespon
 export type { SetInventoryOnDeathRequest, SetInventoryOnDeathResponse } from './SetInventoryOnDeathRequest';
 export { createSetBuildingRequestSchema, createSetBuildingResponseSchema } from './SetBuildingRequest';
 export type { SetBuildingRequest, SetBuildingResponse } from './SetBuildingRequest';
+export { createSetPvpRequestSchema, createSetPvpResponseSchema } from './SetPvpRequest';
+export type { SetPvpRequest, SetPvpResponse } from './SetPvpRequest';
 export { createSetDungeonPortalsRequestSchema, createSetDungeonPortalsResponseSchema } from './SetDungeonPortalsRequest';
 export type { SetDungeonPortalsRequest, SetDungeonPortalsResponse } from './SetDungeonPortalsRequest';
 

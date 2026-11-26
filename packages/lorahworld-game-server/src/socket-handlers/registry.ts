@@ -52,6 +52,7 @@ import setWeather from "./admin/setWeather";
 import setMobSpawning from "./admin/setMobSpawning";
 import setInventoryOnDeath from "./admin/setInventoryOnDeath";
 import setBuilding from "./admin/setBuilding";
+import setPvp from "./admin/setPvp";
 import setDungeonPortals from "./admin/setDungeonPortals";
 import openDungeonPortal from "./admin/openDungeonPortal";
 import placePrefab from "./admin/placePrefab";
@@ -111,6 +112,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   setMobSpawning,
   setInventoryOnDeath,
   setBuilding,
+  setPvp,
   setDungeonPortals,
   openDungeonPortal,
   placePrefab,

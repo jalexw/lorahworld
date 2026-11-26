@@ -20,6 +20,7 @@ import type {
   BuildingSetting,
   MobDespawningSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
 import type { AtmosphereTypeId } from "@lorahworld/common/Atmosphere";
@@ -64,6 +65,8 @@ export interface ILoadedWorldTerrain {
   dungeon_portals: DungeonPortalsSetting;
   // Whether players may change the world's blocks (DB row is authoritative).
   building: BuildingSetting;
+  // Whether players may hurt each other in the world (DB row is authoritative).
+  pvp: PvpSetting;
   // What makes the world a dungeon (its world_dungeons row), or null.
   dungeon: WorldDungeon | null;
 }

@@ -40,6 +40,7 @@ import type {
   SetMobSpawningResponse,
   SetInventoryOnDeathResponse,
   SetBuildingResponse,
+  SetPvpResponse,
   SetDungeonPortalsResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
@@ -72,6 +73,7 @@ import type {
   BuildingSetting,
   DungeonPortalsSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
@@ -584,6 +586,38 @@ class GameServerConnection {
           building,
           world,
           (err: Error | null, response: SetBuildingResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Run the admin `setPvp` command: switch whether players may hurt each
+   * other in the named world (or every world when `world` is undefined).
+   * Resolves with the server's acknowledgement — including a refusal when
+   * the player is not an admin or the world is unknown — or rejects if the
+   * server never answers.
+   */
+  public setPvp(
+    pvp: PvpSetting,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetPvpResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setPvp",
+          pvp,
+          world,
+          (err: Error | null, response: SetPvpResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

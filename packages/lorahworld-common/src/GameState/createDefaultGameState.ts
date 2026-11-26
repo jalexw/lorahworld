@@ -3,12 +3,14 @@ import {
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_PVP_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
   type BuildingSetting,
   type DungeonPortalsSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
+  type PvpSetting,
   type WorldId,
 } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "./game-state-schema";
@@ -46,6 +48,8 @@ export interface IDefaultGameStateWorldSettings {
    * way), so its walls stand.
    */
   building?: BuildingSetting;
+  /** Whether players may hurt each other; defaults to enabled. */
+  pvp?: PvpSetting;
   /**
    * What makes the world a dungeon (its `world_dungeons` row on the
    * server): which dungeon, its way out and its saved progress. Unset for
@@ -122,6 +126,7 @@ export function createDefaultGameState(
     building:
       settings.building ??
       (settings.dungeon ? "disabled" : DEFAULT_BUILDING_SETTING),
+    pvp: settings.pvp ?? DEFAULT_PVP_SETTING,
     dungeon_portal_sites: {},
     ...(settings.dungeon
       ? {

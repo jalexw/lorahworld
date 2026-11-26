@@ -25,6 +25,7 @@ import {
   INVENTORY_ON_DEATH_OPTIONS,
   DUNGEON_PORTALS_OPTIONS,
   BUILDING_OPTIONS,
+  PVP_OPTIONS,
   MOB_DESPAWNING_OPTIONS,
   MOB_SPAWNING_OPTIONS,
   templateGroups,
@@ -179,6 +180,14 @@ export default function CreateWorldFormFields({
           value={form.building}
           groups={BUILDING_OPTIONS}
           onChange={(building) => onChange({ building })}
+          disabled={disabled}
+        />
+        <WorldSettingSelect
+          id="create-world-pvp"
+          label="PvP"
+          value={form.pvp}
+          groups={PVP_OPTIONS}
+          onChange={(pvp) => onChange({ pvp })}
           disabled={disabled}
         />
         <FormTextField

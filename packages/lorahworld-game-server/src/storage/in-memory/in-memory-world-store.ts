@@ -73,6 +73,7 @@ export function createInMemoryWorldStore(memory: IInMemoryStorageState): IWorldS
         atmosphere: opts.atmosphere,
         dungeon_portals: opts.dungeon_portals,
         building: opts.building,
+        pvp: opts.pvp,
       };
       memory.worldsById.set(world.id, world);
       return structuredClone(world);
@@ -124,6 +125,11 @@ export function createInMemoryWorldStore(memory: IInMemoryStorageState): IWorldS
         (world) => ({ ...world, building: opts.building }),
         isNotDungeon,
       ),
+    setPvp: async (opts) =>
+      updateWorlds(memory, opts.world_id, (world) => ({
+        ...world,
+        pvp: opts.pvp,
+      })),
     setDungeonPortals: async (opts) =>
       updateWorlds(memory, 
         opts.world_id,

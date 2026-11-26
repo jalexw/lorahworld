@@ -34,6 +34,7 @@ function overview(
       atmosphere: "overworld",
       dungeon_portals: "enabled",
       building: "enabled",
+      pvp: "enabled",
       ...overrides,
     },
     dungeon: null,

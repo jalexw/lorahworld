@@ -33,6 +33,7 @@ function overworld(overrides: Partial<WorldDefinition> = {}): WorldDefinition {
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
     ...overrides,
   };
 }
@@ -118,8 +119,23 @@ describe("describeDungeonWorld", () => {
       atmosphere: "cavern",
       dungeon_portals: "disabled",
       building: "disabled",
+      pvp: "enabled",
     });
     expect(dungeon).toEqual(dungeonRecord());
+  });
+
+  test("PvP follows the world the rift opened in, and defaults on without one", () => {
+    const dungeonPvp = (origin: WorldDefinition | null) =>
+      describeDungeonWorld({
+        dungeon_world_id: DUNGEON_ID,
+        origin,
+        from_world_id: "lorahworld",
+        entrance: ENTRANCE,
+        now: 5_000,
+      }).world.pvp;
+    expect(dungeonPvp(overworld({ pvp: "disabled" }))).toBe("disabled");
+    expect(dungeonPvp(overworld({ pvp: "enabled" }))).toBe("enabled");
+    expect(dungeonPvp(null)).toBe("enabled");
   });
 
   test("names stay within a world name", () => {

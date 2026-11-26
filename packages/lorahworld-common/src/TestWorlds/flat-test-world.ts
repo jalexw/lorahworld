@@ -53,6 +53,7 @@ export const FlatTestWorld: ITestWorldDefinition = {
   inventory_on_death: "keep_all",
   dungeon_portals: "disabled",
   building: "enabled",
+  pvp: "enabled",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   atmosphere: "overworld",
   terrain_generator: FlatTestWorldTerrainGenerator,

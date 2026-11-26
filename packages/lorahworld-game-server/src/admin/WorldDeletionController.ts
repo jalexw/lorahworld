@@ -31,6 +31,7 @@ import type {
   BuildingSetting,
   MobDespawningSetting,
   MobSpawningSetting,
+  PvpSetting,
   WorldDefinition,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -98,6 +99,7 @@ export interface IWorldDeletionControllerConfig {
   default_atmosphere: AtmosphereTypeId;
   default_dungeon_portals: DungeonPortalsSetting;
   default_building: BuildingSetting;
+  default_pvp: PvpSetting;
 }
 
 export interface IWorldDeletionControllerOpts {
@@ -153,6 +155,7 @@ export class WorldDeletionController implements IWorldDeletionController {
             inventory_on_death: config.default_inventory_on_death,
             dungeon_portals: config.default_dungeon_portals,
             building: config.default_building,
+            pvp: config.default_pvp,
           });
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,

@@ -25,6 +25,7 @@ export type TCreateWorldDefaults = Pick<
   | "default_inventory_on_death"
   | "default_dungeon_portals"
   | "default_building"
+  | "default_pvp"
   | "default_ground_friction"
   | "default_air_friction"
 >;
@@ -63,6 +64,7 @@ export function listCreateWorldTemplates(
         inventory_on_death: defaults.default_inventory_on_death,
         dungeon_portals: defaults.default_dungeon_portals,
         building: defaults.default_building,
+        pvp: defaults.default_pvp,
         ground_friction: defaults.default_ground_friction,
         air_friction: defaults.default_air_friction,
       },

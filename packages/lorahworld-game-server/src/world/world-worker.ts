@@ -33,6 +33,7 @@ import type {
   IWorldSetMobSpawningMessage,
   IWorldSetInventoryOnDeathMessage,
   IWorldSetBuildingMessage,
+  IWorldSetPvpMessage,
   IWorldSetDungeonPortalsMessage,
   IWorldCloseDungeonPortalMessage,
   TMainToWorkerMessage,
@@ -394,6 +395,7 @@ export function startWorldWorker(
           inventory_on_death: msg.inventory_on_death,
           dungeon_portals: msg.dungeon_portals,
           ...(msg.building ? { building: msg.building } : {}),
+          ...(msg.pvp ? { pvp: msg.pvp } : {}),
           ...(msg.dungeon ? { dungeon: msg.dungeon } : {}),
           // The tutorial vale runs its course (steps, dummies, the rift out
           // to the default world) wherever it is the world's terrain
@@ -559,6 +561,14 @@ export function startWorldWorker(
     gameLoop.setBuilding(msg.building);
   }
 
+  function handleSetPvp(msg: IWorldSetPvpMessage): void {
+    if (!gameLoop) {
+      LOGGER.warn("World worker received a setPvp before init; dropping it.");
+      return;
+    }
+    gameLoop.setPvp(msg.pvp);
+  }
+
   function handleSetDungeonPortals(msg: IWorldSetDungeonPortalsMessage): void {
     if (!gameLoop) {
       LOGGER.warn(
@@ -620,6 +630,9 @@ export function startWorldWorker(
         return;
       case "setBuilding":
         handleSetBuilding(msg);
+        return;
+      case "setPvp":
+        handleSetPvp(msg);
         return;
       case "setDungeonPortals":
         handleSetDungeonPortals(msg);

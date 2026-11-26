@@ -37,6 +37,7 @@ function worldWith(
     atmosphere: "overworld",
     dungeon_portals: "enabled",
     building: "enabled",
+    pvp: "enabled",
   };
 }
 

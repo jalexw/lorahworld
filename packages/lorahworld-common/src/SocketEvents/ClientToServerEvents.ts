@@ -37,11 +37,13 @@ import type { SetMobSpawningResponse } from "./SetMobSpawningRequest";
 import type { SetInventoryOnDeathResponse } from "./SetInventoryOnDeathRequest";
 import type { SetDungeonPortalsResponse } from "./SetDungeonPortalsRequest";
 import type { SetBuildingResponse } from "./SetBuildingRequest";
+import type { SetPvpResponse } from "./SetPvpRequest";
 import type {
   BuildingSetting,
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
+  PvpSetting,
 } from "@/WorldDefinition";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { QueryServerPerformanceResponse } from "./QueryServerPerformanceRequest";
@@ -329,6 +331,20 @@ export interface ClientToServerEvents {
     building: BuildingSetting,
     world: WorldId | undefined,
     ack: (response: SetBuildingResponse) => void,
+  ) => void;
+  /**
+   * Admin command: switch whether players may hurt each other in the named
+   * world (or every world when `world` is undefined): 'enabled' or
+   * 'disabled' — a player's strikes and damaging projectiles pass through
+   * the other players. Persisted to the world's row and pushed into any
+   * running worker, where it decides the next blow. Answered through the
+   * acknowledgement — a refusal with a reason for players that are not
+   * listed in the server's admins table.
+   */
+  setPvp: (
+    pvp: PvpSetting,
+    world: WorldId | undefined,
+    ack: (response: SetPvpResponse) => void,
   ) => void;
   /**
    * Admin command: list every world stored on the server, with creation time

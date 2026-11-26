@@ -20,6 +20,7 @@ import perf from "./commands/perf";
 import ondeath from "./commands/ondeath";
 import dungeonportals from "./commands/dungeonportals";
 import building from "./commands/building";
+import pvp from "./commands/pvp";
 import rift from "./commands/rift";
 import ping from "./commands/ping";
 import portal from "./commands/portal";
@@ -45,6 +46,7 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   ondeath,
   dungeonportals,
   building,
+  pvp,
   rift,
   world,
   worlds,

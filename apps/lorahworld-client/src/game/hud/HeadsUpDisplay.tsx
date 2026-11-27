@@ -128,7 +128,7 @@ export function HeadsUpDisplay(): ReactElement {
 
   // A gamepad works the menus by focus (game/controls/gamepad/menu/): ring
   // the control it rests on
-  useGamepadFocusRing();
+  useGamepadFocusRing("game");
 
   // I opens the inventory menu, Q throws the held item on the ground
   useInventoryKeyBindings();

@@ -9,6 +9,7 @@ import {
   applyRadialDeadZone,
   gamepadLookDelta,
   gamepadMenuScroll,
+  gamepadPreviewSpin,
   gamepadWalkStick,
 } from "./gamepad-sticks";
 
@@ -81,5 +82,14 @@ describe("gamepadMenuScroll", () => {
     expect(gamepadMenuScroll({ x: 0, y: 0.1 }, 0.5)).toBe(0);
     expect(gamepadMenuScroll({ x: 1, y: 0 }, 0.5)).toBe(0);
     expect(gamepadMenuScroll({ x: 0, y: -1 }, 0)).toBe(0);
+  });
+});
+
+describe("gamepadPreviewSpin", () => {
+  test("pushed right turns the preview's front to the right; a resting or upright stick turns nothing", () => {
+    expect(gamepadPreviewSpin({ x: 1, y: 0 }, 0.5)).toBeGreaterThan(0);
+    expect(gamepadPreviewSpin({ x: -1, y: 0 }, 0.5)).toBeLessThan(0);
+    expect(gamepadPreviewSpin({ x: 0, y: 1 }, 0.5)).toBe(0);
+    expect(gamepadPreviewSpin({ x: 0.1, y: 0 }, 0.5)).toBe(0);
   });
 });

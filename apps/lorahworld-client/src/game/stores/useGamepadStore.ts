@@ -25,6 +25,14 @@ export interface IGamepadStore {
   movement: IGamepadMovementInput;
   /** The legend has been up long enough this visit. */
   legendSeen: boolean;
+  /**
+   * How many game canvases read the pad (the in-game poll,
+   * `useGamepadControls`): while one does, the pages' navigator
+   * (`page/usePageGamepadNavigation.ts`) leaves the pad alone.
+   */
+  gameClaims: number;
+  /** The game takes the pad; returns the release. */
+  claimForGame: () => () => void;
   setConnected: (family: GamepadFamily) => void;
   setActive: (active: boolean) => void;
   setMovement: (movement: IGamepadMovementInput) => void;
@@ -48,9 +56,10 @@ export function isSameGamepadMovement(a: IGamepadMovementInput, b: IGamepadMovem
 
 /**
  * What a gamepad holds and whether one is in use, written by the pad's
- * per-frame poll (`game/controls/gamepad/useGamepadControls.ts`) and read
- * by the game loop (through `movementIntentFromGamepad`), the aim gate and
- * the HUD — the way the touch controls' store is.
+ * per-frame poll — the game's (`game/controls/gamepad/useGamepadControls.ts`)
+ * in the game, the pages' navigator elsewhere — and read by the game loop
+ * (through `movementIntentFromGamepad`), the aim gate and the HUD, the way
+ * the touch controls' store is.
  */
 const useGamepadStore = create<IGamepadStore>((set) => ({
   connected: false,
@@ -58,6 +67,17 @@ const useGamepadStore = create<IGamepadStore>((set) => ({
   active: false,
   movement: IDLE_GAMEPAD_MOVEMENT_INPUT,
   legendSeen: false,
+  gameClaims: 0,
+  claimForGame: () => {
+    set((state) => ({ gameClaims: state.gameClaims + 1 }));
+    let released: boolean = false;
+    return (): void => {
+      if (!released) {
+        released = true;
+        set((state) => ({ gameClaims: Math.max(0, state.gameClaims - 1) }));
+      }
+    };
+  },
   setConnected: (family: GamepadFamily) =>
     set((state) => (state.connected && state.family === family ? state : { connected: true, family })),
   setActive: (active: boolean) => set((state) => (state.active === active ? state : { active })),

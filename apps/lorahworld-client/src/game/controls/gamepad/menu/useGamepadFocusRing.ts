@@ -1,24 +1,37 @@
 "use client";
 
 import { useEffect } from "react";
-import useGamepadStore from "@/stores/useGamepadStore";
+import useGamepadStore, { type IGamepadStore } from "@/stores/useGamepadStore";
 
 /** The attribute `app/gamepad-focus.css` draws the ring for. */
 export const GAMEPAD_FOCUS_ATTRIBUTE = "data-gamepad-focus" as const satisfies string;
 
-/** Whether `element` is a control in a menu: in a dialog or a select's open list. */
+/**
+ * Where the ring is drawn: in the game, only on a menu's controls (in a
+ * dialog or a select's open list — the world has no focus to show); on the
+ * pages outside it, on whatever has the focus.
+ */
+export type GamepadFocusRingScope = "game" | "page";
+
 function isInMenu(element: Element): boolean {
-  return element.closest('[role="dialog"], [role="listbox"]') !== null;
+  return element.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]') !== null;
+}
+
+/** Whether the pad that `scope` serves is the input in use. */
+function isRingShown(state: IGamepadStore, scope: GamepadFocusRingScope): boolean {
+  return state.active && (scope === "game" ? state.gameClaims > 0 : state.gameClaims === 0);
 }
 
 /**
- * While a gamepad plays, rings the control in focus in a menu — wherever
- * the focus came from: the pad's moves, the dialog focusing its first
- * control as it opens, a select handing it back — since a browser may not
- * show `:focus-visible` for focus a pad moved. The ring goes when the pad
- * hands over to the mouse. Mounted once, by the HUD.
+ * While a gamepad plays, rings the control in focus — wherever the focus
+ * came from: the pad's moves, a dialog focusing its first control as it
+ * opens, a select handing it back — since a browser may not show
+ * `:focus-visible` for focus a pad moved. The ring goes when the pad hands
+ * over to the mouse, or to the other side (the game has the pad while its
+ * canvas is up). Mounted by the HUD (`"game"`) and once for the pages
+ * (`"page"`, `GamepadPageNavigator`).
  */
-export default function useGamepadFocusRing(): void {
+export default function useGamepadFocusRing(scope: GamepadFocusRingScope = "game"): void {
   useEffect(() => {
     let ringed: Element | null = null;
 
@@ -33,11 +46,12 @@ export default function useGamepadFocusRing(): void {
 
     function update(): void {
       const active: Element | null = document.activeElement;
-      ring(
-        useGamepadStore.getState().active && active && active !== document.body && isInMenu(active)
-          ? active
-          : null,
-      );
+      const shown: boolean =
+        isRingShown(useGamepadStore.getState(), scope) &&
+        active !== null &&
+        active !== document.body &&
+        (scope === "page" || isInMenu(active));
+      ring(shown ? active : null);
     }
 
     // focusout fires before the next focusin: let the focus land first
@@ -48,7 +62,7 @@ export default function useGamepadFocusRing(): void {
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", onFocusOut);
     const unsubscribe = useGamepadStore.subscribe((state, previous): void => {
-      if (state.active !== previous.active) {
+      if (isRingShown(state, scope) !== isRingShown(previous, scope)) {
         update();
       }
     });
@@ -59,5 +73,5 @@ export default function useGamepadFocusRing(): void {
       unsubscribe();
       ring(null);
     };
-  }, []);
+  }, [scope]);
 }

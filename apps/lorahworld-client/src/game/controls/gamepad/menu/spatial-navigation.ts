@@ -79,22 +79,90 @@ export function spatialMoveCost(from: IRect, to: IRect, direction: MenuDirection
   return Math.max(0, edgeGap) + OFF_AXIS_WEIGHT * offAxis + CENTRE_WEIGHT * centreOffset;
 }
 
-/** The candidate a move from `from` lands on, or null with none lying that way. */
+/** Edges closer than this still count as clear of each other (borders, rounding). */
+const EDGE_TOLERANCE_PX = 4 as const satisfies number;
+
+/**
+ * Whether `to` lies wholly beyond `from`'s edge that way — below its
+ * bottom, past its right side — rather than beside it and a little off
+ * (a toolbar button a few pixels lower than a tab row is beside it).
+ */
+export function isWhollyBeyond(from: IRect, to: IRect, direction: MenuDirection): boolean {
+  switch (direction) {
+    case "down":
+      return to.top >= from.bottom - EDGE_TOLERANCE_PX;
+    case "up":
+      return to.bottom <= from.top + EDGE_TOLERANCE_PX;
+    case "right":
+      return to.left >= from.right - EDGE_TOLERANCE_PX;
+    case "left":
+      return to.right <= from.left + EDGE_TOLERANCE_PX;
+  }
+}
+
+/**
+ * How much worse the best control wholly beyond may be than the best one
+ * only partly that way before the partly one wins — pressing → on a wide
+ * button goes to the field beside its right end, not to the screen's
+ * far corner just because only that lies wholly past its edge.
+ */
+const BEYOND_PREFERENCE_RATIO = 3 as const satisfies number;
+
+/** A cost below this does not shrink the ratio's reach to nothing. */
+const BEYOND_PREFERENCE_FLOOR_PX = 24 as const satisfies number;
+
+interface IBestMove<T> {
+  item: T | null;
+  cost: number;
+}
+
+function bestMove<T>(
+  from: IRect,
+  candidates: ReadonlyArray<ISpatialCandidate<T>>,
+  direction: MenuDirection,
+): IBestMove<T> {
+  let best: IBestMove<T> = { item: null, cost: Number.POSITIVE_INFINITY };
+  for (const candidate of candidates) {
+    const cost: number | null = spatialMoveCost(from, candidate.rect, direction);
+    if (cost !== null && cost < best.cost) {
+      best = { item: candidate.item, cost };
+    }
+  }
+  return best;
+}
+
+/**
+ * The candidate a move from `from` lands on, or null with none lying that
+ * way. Those wholly beyond its edge go first (down a form, along a grid —
+ * a toolbar button a few pixels lower than a tab row is beside it, not
+ * below), unless the best of them is far worse than the best of those
+ * whose centre merely lies that way; with none wholly beyond (round
+ * layouts like the emote wheel's overlap) those are the choice.
+ */
 export function pickSpatialNeighbor<T>(
   from: IRect,
   candidates: ReadonlyArray<ISpatialCandidate<T>>,
   direction: MenuDirection,
 ): T | null {
-  let best: T | null = null;
-  let bestCost: number = Number.POSITIVE_INFINITY;
-  for (const candidate of candidates) {
-    const cost: number | null = spatialMoveCost(from, candidate.rect, direction);
-    if (cost !== null && cost < bestCost) {
-      best = candidate.item;
-      bestCost = cost;
-    }
+  const beyond: IBestMove<T> = bestMove(
+    from,
+    candidates.filter((candidate) => isWhollyBeyond(from, candidate.rect, direction)),
+    direction,
+  );
+  const partly: IBestMove<T> = bestMove(
+    from,
+    candidates.filter((candidate) => !isWhollyBeyond(from, candidate.rect, direction)),
+    direction,
+  );
+  if (beyond.item === null) {
+    return partly.item;
   }
-  return best;
+  if (partly.item === null) {
+    return beyond.item;
+  }
+  return beyond.cost <= BEYOND_PREFERENCE_RATIO * Math.max(partly.cost, BEYOND_PREFERENCE_FLOOR_PX)
+    ? beyond.item
+    : partly.item;
 }
 
 /** Rows closer than this read as one line. */

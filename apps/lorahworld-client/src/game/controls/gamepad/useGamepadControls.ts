@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import useGamepadStore from "@/stores/useGamepadStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
@@ -24,6 +24,7 @@ import {
 } from "./gamepad-step";
 import { runGamepadCommand } from "./gamepad-commands";
 import { gamepadGameActions } from "./gamepad-game-actions";
+import readGamepads from "./read-gamepads";
 import useGamepadPageListeners, { releaseGamepadHands } from "./useGamepadPageListeners";
 
 /** Seconds of play with a pad after which its legend goes away. */
@@ -35,18 +36,6 @@ export const GAMEPAD_LEGEND_SECONDS = 45 as const satisfies number;
  * turns at the full rate.
  */
 const MAX_LOOK_FRAME_SECONDS = 0.1 as const satisfies number;
-
-function readGamepads(): ReadonlyArray<Gamepad | null> {
-  if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") {
-    return [];
-  }
-  try {
-    return navigator.getGamepads();
-  } catch {
-    // A document the permissions policy denies the gamepads throws
-    return [];
-  }
-}
 
 function readGamepadContext(uid: string): IGamepadContext {
   return {
@@ -79,6 +68,9 @@ export function useGamepadControls(): void {
   const legendSecondsRef = useRef<number>(0);
 
   useGamepadPageListeners(canvas, { stateRef, padIndexRef, mouseTravelRef });
+
+  // The game has the pad while it is mounted: the pages' navigator steps aside
+  useEffect(() => useGamepadStore.getState().claimForGame(), []);
 
   useFrame((_state, deltaSeconds: number) => {
     const store = useGamepadStore.getState();

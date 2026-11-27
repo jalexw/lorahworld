@@ -54,6 +54,31 @@ describe("pickSpatialNeighbor", () => {
     expect(pickSpatialNeighbor(button, GRID, "up")).toBe("21");
   });
 
+  test("a control a little lower but beside goes after one wholly below", () => {
+    // A tab, a toolbar button 20px lower off to its left, and the panel's
+    // first control well below
+    const tab = box(868, 120, 78, 36);
+    const candidates = [
+      { item: "toolbar", rect: box(657, 141, 158, 36) },
+      { item: "panel", rect: box(860, 330, 400, 36) },
+    ];
+    expect(pickSpatialNeighbor(tab, candidates, "down")).toBe("panel");
+    // ...but with nothing wholly below, the beside one still counts
+    expect(pickSpatialNeighbor(tab, candidates.slice(0, 1), "down")).toBe("toolbar");
+  });
+
+  test("→ on a wide button goes to the control beside its end, not to a far corner wholly past it", () => {
+    // The connect page: a full-width "Advanced settings", the UID field
+    // and its Randomize button under it, the exit button fixed at the
+    // screen's top right
+    const advanced = box(418, 657, 444, 48);
+    const candidates = [
+      { item: "randomize", rect: box(714, 746, 132, 40) },
+      { item: "exit", rect: box(1224, 16, 40, 40) },
+    ];
+    expect(pickSpatialNeighbor(advanced, candidates, "right")).toBe("randomize");
+  });
+
   test("nothing lies the way of a control's own centre line", () => {
     expect(spatialMoveCost(box(0, 0), box(0, 0), "down")).toBeNull();
     expect(spatialMoveCost(box(0, 0), box(0, 100), "up")).toBeNull();

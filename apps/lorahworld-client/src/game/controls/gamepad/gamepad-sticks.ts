@@ -97,3 +97,22 @@ export function gamepadMenuScroll(stick: IJoystickVector, deltaSeconds: number):
   const curved: number = Math.pow(magnitude, GAMEPAD_LOOK_EXPONENT) / magnitude;
   return 0 - past.y * curved * GAMEPAD_MENU_SCROLL_PIXELS_PER_SECOND * deltaSeconds;
 }
+
+/** Radians per second the right stick, pushed fully to the side, turns a preview (the character editor's). */
+export const GAMEPAD_PREVIEW_SPIN_RADIANS_PER_SECOND = 2.6 as const satisfies number;
+
+/**
+ * How far the right stick turns a preview this frame, in radians about
+ * the up axis: pushed right, the side facing the viewer turns toward the
+ * right of the screen (a positive turn, as dragging it would), with the
+ * look's dead zone and curve, its sideways push only.
+ */
+export function gamepadPreviewSpin(stick: IJoystickVector, deltaSeconds: number): number {
+  const past: IJoystickVector | null = applyRadialDeadZone(stick, GAMEPAD_LOOK_DEAD_ZONE);
+  if (!past || !(deltaSeconds > 0) || past.x === 0) {
+    return 0;
+  }
+  const magnitude: number = Math.hypot(past.x, past.y);
+  const curved: number = Math.pow(magnitude, GAMEPAD_LOOK_EXPONENT) / magnitude;
+  return past.x * curved * GAMEPAD_PREVIEW_SPIN_RADIANS_PER_SECOND * deltaSeconds;
+}

@@ -1,6 +1,6 @@
 ---
 name: tutorial
-description: Lorahworld's tutorial world — the shared Tutorial Vale every character new to a game server starts in while the server's TUTORIAL_WORLD setting is enabled; its reserved world id and fixed row settings; characters' tutorial status (pending / completed / skipped, `characters.tutorial`) and the WorldManager's join routing; finishing it through the rift out to the default world (for good, with the character's state wiped for a fresh start) and every guard that keeps anyone from going back (admin swaps, portals, world creation, deletion regenerating it); the vale itself — a village in a deep valley on the smooth terrain (the valley's ground, road, pond and peaks, the village's prefabs — its fountain and market stalls, windmill, chapel, apiary, gazebo —, the lamp posts, the walled terrace and its steps, the training yard, the ring of crags on the rim that keeps everyone in) and its generator; the story it tells (the Demon King has woken; the new character walked out of a rift and is armed, trained and sent out to conquer him) and the vale's people who tell it (Wren, Elder Maren, Captain Brannoc, Ilsa the seer, Pip, Old Tobin — see `npcs-and-dialog`); the tutorial step registry (wake, elder, jump, arm, fight, seer, rift — talk / reach / defeat / rift goals, grants, completion lines, keyboard and touch wording, the retired `walk` step); the per-player progress in the game state and the persisted character state; the training yard's stationary training dummies and kill credit; the rift that only takes a player whose training is done; the `tutorialStatus` event; and the client's tutorial panel. Use when the user mentions the tutorial, the tutorial world or vale, onboarding new players or new characters, first-time players, TUTORIAL_WORLD, training dummies, the training yard, the armoury kit, tutorial steps or hints, skipping the tutorial, or a player's stats or inventory being reset on leaving it.
+description: Lorahworld's tutorial world — the shared Tutorial Vale every character new to a game server starts in while the server's TUTORIAL_WORLD setting is enabled; its reserved world id and fixed row settings; characters' tutorial status (pending / completed / skipped, `characters.tutorial`) and the WorldManager's join routing; finishing it through the rift out to the default world (for good, with the character's state wiped for a fresh start) and every guard that keeps anyone from going back (admin swaps, portals, world creation, deletion regenerating it); the vale itself — a village in a deep valley on the smooth terrain (the valley's ground, road, pond and peaks, the village's prefabs — its fountain and market stalls, windmill, chapel, apiary, gazebo —, the lamp posts, the walled terrace and its steps, the training yard, the ring of crags on the rim that keeps everyone in) and its generator; the story it tells (the Demon King has woken; the new character walked out of a rift and is armed, trained and sent out to conquer him) and the vale's people who tell it (Wren, Elder Maren, Captain Brannoc, Ilsa the seer, Pip, Old Tobin — see `npcs-and-dialog`); the tutorial step registry (wake, elder, jump, arm, fight, seer, rift — talk / reach / defeat / rift goals, grants, completion lines, keyboard, touch and gamepad wording, the retired `walk` step); the per-player progress in the game state and the persisted character state; the training yard's stationary training dummies and kill credit; the rift that only takes a player whose training is done; the `tutorialStatus` event; and the client's tutorial panel. Use when the user mentions the tutorial, the tutorial world or vale, onboarding new players or new characters, first-time players, TUTORIAL_WORLD, training dummies, the training yard, the armoury kit, tutorial steps or hints, skipping the tutorial, or a player's stats or inventory being reset on leaving it.
 ---
 
 # The tutorial world
@@ -184,7 +184,10 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
 
 A registry like every other: `TutorialStep.ts` (`tutorialStepIds`,
 `ITutorialStepDefinition`: `title`, `instructions` — each line worded for
-`keyboard` and `touch` —, `goal`, optional `grants` and
+`keyboard` and `touch`, and a line that names controls for a `gamepad` too,
+its buttons as `{token}`s (`TUTORIAL_GAMEPAD_TOKENS`: `{use}`, `{jump}`,
+`{hotbar}`…) that the client fills with the bound button's name on the
+player's pad (see `gamepad-controls`) —, `goal`, optional `grants` and
 `completion_message`), one file per step, `registry.ts` (`TUTORIAL_STEPS` in
 order, `getTutorialStepDefinition`, `tutorialStepIndex`,
 `nextTutorialStepId`). Goals: `talk` to an NPC (finished by a reply of
@@ -256,7 +259,8 @@ simulation. Client: `useHandleTutorialStatusEvent` →
 `stores/useTutorialStatusStore.ts` (cleared with the world-scoped stores, so
 the rift out takes the panel down) → `game/hud/tutorial/TutorialPanel.tsx`,
 top centre (below the touch menu row on touch screens), worded by the pure
-`tutorial-status.ts` (`describeTutorialStatus`). `GameModeBadge` sits lower
+`tutorial-status.ts` (`describeTutorialStatus` with a `TutorialWording`:
+keyboard, touch, or a gamepad's family while one is in use). `GameModeBadge` sits lower
 while it shows. The dummy's model is `game/world/mobs/TrainingDummyModel.tsx`;
 the wiki's mobs page files it under "Training".
 

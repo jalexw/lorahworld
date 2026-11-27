@@ -30,7 +30,8 @@ export interface IMenuDialogState {
 }
 
 interface IMenuDialogStore {
-  getState: () => IMenuDialogState;
+  /** `setOpen(false)` is how each closes on Escape (its dialog's `onOpenChange`). */
+  getState: () => IMenuDialogState & { setOpen: (open: boolean) => void };
 }
 
 export const MENU_DIALOG_STORES = {
@@ -54,6 +55,11 @@ const MENU_DIALOG_IDS = Object.keys(MENU_DIALOG_STORES) as MenuDialogId[];
 /** Whether any dialog but `except` is open. Pure. */
 export function anyMenuDialogOpen(states: MenuDialogStates, except?: MenuDialogId): boolean {
   return MENU_DIALOG_IDS.some((id) => id !== except && states[id].open);
+}
+
+/** The dialog open (the first, should two ever be), or null. Pure. */
+export function openMenuDialogIn(states: MenuDialogStates): MenuDialogId | null {
+  return MENU_DIALOG_IDS.find((id) => states[id].open) ?? null;
 }
 
 /** Whether any dialog opened or closed less than `window_ms` before `now`. Pure. */
@@ -88,4 +94,25 @@ export function isMenuDialogOpen(except?: MenuDialogId): boolean {
 /** Whether a menu dialog opened or closed within the last `window_ms`. */
 export function wasMenuDialogToggledRecently(window_ms: number, now: number = Date.now()): boolean {
   return anyMenuDialogToggledWithin(readMenuDialogStates(), window_ms, now);
+}
+
+/** The menu dialog open right now, or null. */
+export function readOpenMenuDialog(): MenuDialogId | null {
+  return openMenuDialogIn(readMenuDialogStates());
+}
+
+/**
+ * Close whatever menu dialog is open, the way Escape closes it — a
+ * gamepad's back button has no Escape to send. Whether one was.
+ */
+export function closeMenuDialogs(): boolean {
+  let closed: boolean = false;
+  for (const id of MENU_DIALOG_IDS) {
+    const store = MENU_DIALOG_STORES[id].getState();
+    if (store.open) {
+      store.setOpen(false);
+      closed = true;
+    }
+  }
+  return closed;
 }

@@ -8,11 +8,13 @@ import useMovementControls from "@/game/controls/useMovementControls";
 import {
   IDLE_MOVEMENT_INTENT,
   mergeMovementIntents,
+  movementIntentFromGamepad,
   movementIntentFromKeys,
   movementIntentFromTouch,
   type MovementIntent,
 } from "@/game/controls/movement-intent";
 import useTouchInputStore from "@/stores/useTouchInputStore";
+import useGamepadStore from "@/stores/useGamepadStore";
 import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useChatStore from "@/stores/useChatStore";
@@ -59,12 +61,15 @@ export function useGameLoop(): void {
       MAX_FRAME_DELTA_SECONDS,
     );
 
-    // Get current keyboard state, and what the touch controls hold (their
-    // stick steers over the keys when pushed; see movement-intent.ts)
+    // Get current keyboard state, and what the touch controls and a
+    // gamepad hold (a pushed stick steers over the keys; see
+    // movement-intent.ts — the pad was polled just before, at
+    // GAMEPAD_FRAME_PRIORITY)
     const keys: KeyboardState = getKeys();
     const intent: MovementIntent = mergeMovementIntents(
       movementIntentFromKeys(keys),
       movementIntentFromTouch(useTouchInputStore.getState()),
+      movementIntentFromGamepad(useGamepadStore.getState().movement),
     );
 
     const escape: boolean = isEscapeKeyPressed(keys);

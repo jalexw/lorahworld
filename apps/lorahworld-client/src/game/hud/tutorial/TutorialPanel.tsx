@@ -3,21 +3,27 @@
 import type { ReactNode } from "react";
 import useTutorialStatusStore from "@/stores/useTutorialStatusStore";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
-import { describeTutorialStatus } from "./tutorial-status";
+import useActiveGamepadFamily from "@/game/controls/gamepad/useActiveGamepadFamily";
+import { describeTutorialStatus, type TutorialWording } from "./tutorial-status";
 
 /**
  * Top-centre card while the player is in the tutorial: which step of how
- * many, its title and what to do — worded for the touch controls on a
- * touch screen — and, in the training yard, how many dummies they have
- * knocked down. Nothing outside the tutorial.
+ * many, its title and what to do — worded for a gamepad while one is in
+ * use, for the touch controls on a touch screen — and, in the training
+ * yard, how many dummies they have knocked down. Nothing outside the
+ * tutorial.
  */
 export function TutorialPanel(): ReactNode {
   const status = useTutorialStatusStore((state) => state.status);
   const touch: boolean = useTouchControlsStore((state) => state.enabled);
+  const gamepad = useActiveGamepadFamily();
   if (!status) {
     return null;
   }
-  const view = describeTutorialStatus(status, touch);
+  const wording: TutorialWording = gamepad
+    ? { kind: "gamepad", family: gamepad }
+    : { kind: touch ? "touch" : "keyboard" };
+  const view = describeTutorialStatus(status, wording);
   return (
     <div
       className={`absolute left-1/2 -translate-x-1/2 flex flex-col gap-1 rounded-md border border-primary/40 bg-black/65 px-3 py-2 text-white shadow-lg pointer-events-none select-none ${touch ? "top-14 w-72 max-w-[calc(100vw-10rem)]" : "top-3 w-96 max-w-[calc(100vw-2rem)]"}`}

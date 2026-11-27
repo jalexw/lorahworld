@@ -30,8 +30,9 @@ server and before hydration, so nothing touch-only renders in SSR).
 With a mouse, the game owns the aim while the pointer is locked (the first
 click on the canvas acquires it). With the touch controls on there is no
 lock to acquire, so `isAimEngaged()` / `useAimEngaged()` =
-`usePointerLockStore.locked || useTouchControlsStore.enabled` is the one
-gate: the crosshair (`hud/Crosshair.tsx`), the farm and chest hints, the
+`usePointerLockStore.locked || useTouchControlsStore.enabled ||
+useGamepadStore.active` (a gamepad in use — see `gamepad-controls`) is the
+one gate: the crosshair (`hud/Crosshair.tsx`), the farm and chest hints, the
 bow's charge ring, the block placement preview, the mining controller's and
 bow controller's "may keep going" checks, and the context-menu suppression
 all ask it. **Never add a new `locked`-only gate**: ask `isAimEngaged()`.
@@ -46,7 +47,7 @@ input:
 
 - `movementIntentFromKeys(keys)` — WASD / arrows, Space, Ctrl or C, Shift (the key map used to live inline in `useMovementControls`).
 - `movementIntentFromTouch({ stick, jump, crouch })` — a stick pushed past `JOYSTICK_DEAD_ZONE` is `forward: true` with a **`headingOffset`** (radians added to the camera yaw the input is relative to), so the character walks exactly where the thumb points instead of snapping to the eight key directions; at `JOYSTICK_SPRINT_THRESHOLD` (the rim) in the forward half it sprints; the jump button is held, the crouch button is a toggle.
-- `mergeMovementIntents(keyboard, touch)` — a pushed stick decides the direction (the two direction sets are never mixed); jump / crouch / sprint are held if either holds them.
+- `mergeMovementIntents(keyboard, touch, gamepad)` — the first stick pushed (the touch stick, then a gamepad's — `movementIntentFromGamepad`, see `gamepad-controls`) decides the direction (direction sets are never mixed); jump / crouch / sprint are held if any source holds them.
 
 `handleMovement` sends `cameraYaw = yaw + headingOffset`. That is the only
 thing the server sees of the stick: `movementWishDirection` rotates the
@@ -94,7 +95,7 @@ canvas's `touch-action: none` while on.
 | `VirtualJoystick.tsx` | Bottom-left (`JOYSTICK_RADIUS_PX` 56, a 160px hit area): captures its pointer, moves the knob on the DOM (no re-render per move), writes `useTouchInputStore.setStick`, lights the ring at the sprint rim (`data-sprinting`). |
 | `TouchActionButton.tsx` | A round thumb button: presses on `pointerdown` (hold actions need the press at once), releases on up / cancel / lost capture, one finger per button so two can be held, `preventDefault` so no compatibility mouse events follow. |
 | `TouchActionCluster.tsx` | Bottom-right 2×2: Crouch (toggle, `sm`), Use (`md`), Jump (held, `md`), Attack (held, `lg`, under the resting thumb). |
-| `TouchMenuBar.tsx` | Top-right row: Chat (T), Inventory (I), Skills (K), Crafting (B), Map (M), Emotes (G), Players (the Tab list, here a dialog with a Whisper button per player — see `social`), Enter / Exit fullscreen (where supported), Game menu (Esc) — each obeying the key bindings' one-dialog-at-a-time rules; on a phone held upright it folds into rows of three. |
+| `TouchMenuBar.tsx` | Top-right row: Chat (T), Inventory (I), Skills (K), Crafting (B), Map (M), Emotes (G), Players (the Tab list, here a dialog with a Whisper button per player — see `social`), Enter / Exit fullscreen (where supported), Game menu (Esc) — each obeying the key bindings' one-dialog-at-a-time rules through `game/controls/menu-dialog-toggles.ts` (`toggleMenuDialog`, `openGameMenu`, which a gamepad's buttons call too); on a phone held upright it folds into rows of three. |
 | `TouchControlsHint.tsx` | One line on the controls until the first stick push or look drag (`useTouchInputStore.interacted`); the mouse-look hint hides under touch. |
 | `FullscreenPrompt.tsx` | See "Fullscreen" below; draws `FullscreenOffer.tsx` or `HomeScreenHint.tsx` on the shared `PromptSurface.tsx` look. |
 
@@ -174,6 +175,6 @@ lets tooling check a scripted look.
 ## Recipes
 
 - **Add a touch button:** a `TouchActionButton` in `TouchActionCluster` (hold: `onPress` / `onRelease`; toggle: `active` + `onPress`); write its state to `useTouchInputStore` if the game loop needs it (then `movementIntentFromTouch` and its test), or call an `IGameActions` action.
-- **Add a menu-row entry:** a `MenuBarButton` in `TouchMenuBar` doing what the key binding does, with the same `isMenuDialogOpen` guards.
+- **Add a menu-row entry:** a `MenuBarButton` in `TouchMenuBar` doing what the key binding does — for a menu dialog, `toggleMenuDialog(id)` (add it to that module's `TOGGLES`), which carries the `isMenuDialogOpen` guards.
 - **Change the stick's feel:** `JOYSTICK_DEAD_ZONE`, `JOYSTICK_SPRINT_THRESHOLD`, `JOYSTICK_RADIUS_PX`; look speed: `TOUCH_LOOK_SENSITIVITY`.
 - **Something new that reads the aim:** gate it on `isAimEngaged()` / `useAimEngaged()`, never on the pointer lock alone.

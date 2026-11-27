@@ -9,6 +9,7 @@
 // The canvas registers itself (usePointerLockMouseLook).
 
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
+import useGamepadStore from "@/stores/useGamepadStore";
 
 let gameCanvas: HTMLCanvasElement | null = null;
 
@@ -22,14 +23,19 @@ export function registerGameCanvasForPointerLock(canvas: HTMLCanvasElement): () 
   };
 }
 
-/** Lock the pointer to the game canvas (not with the touch controls, nor when it is locked). */
+/**
+ * Lock the pointer to the game canvas — not with the touch controls or
+ * while a gamepad plays (neither looks with the mouse), nor when it is
+ * locked.
+ */
 export function requestGamePointerLock(): void {
   const canvas: HTMLCanvasElement | null = gameCanvas;
   if (
     !canvas ||
     typeof document === "undefined" ||
     document.pointerLockElement === canvas ||
-    useTouchControlsStore.getState().enabled
+    useTouchControlsStore.getState().enabled ||
+    useGamepadStore.getState().active
   ) {
     return;
   }

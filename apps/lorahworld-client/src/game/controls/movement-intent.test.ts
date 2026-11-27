@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  IDLE_GAMEPAD_MOVEMENT_INPUT,
   IDLE_MOVEMENT_INTENT,
   isMovementIntentWalking,
   mergeMovementIntents,
+  movementIntentFromGamepad,
   movementIntentFromKeys,
   movementIntentFromTouch,
 } from "./movement-intent";
@@ -98,5 +100,42 @@ describe("mergeMovementIntents", () => {
     expect(mergeMovementIntents(IDLE_MOVEMENT_INTENT, IDLE_MOVEMENT_INTENT)).toEqual(
       IDLE_MOVEMENT_INTENT,
     );
+  });
+});
+
+describe("movementIntentFromGamepad", () => {
+  test("a resting pad is idle", () => {
+    expect(movementIntentFromGamepad(IDLE_GAMEPAD_MOVEMENT_INPUT)).toEqual(IDLE_MOVEMENT_INTENT);
+  });
+
+  test("the stick walks forward along its heading, at the rim too, without sprinting", () => {
+    const intent = movementIntentFromGamepad({ stick: { x: 1, y: 0 }, jump: false, crouch: false, sprint: false });
+    expect(intent.forward).toBe(true);
+    expect(intent.headingOffset).toBeCloseTo(-Math.PI / 2);
+    expect(intent.sprint).toBe(false);
+  });
+
+  test("the sprint latch only sprints while the stick walks", () => {
+    const walking = { stick: { x: 0, y: 1 }, jump: true, crouch: true, sprint: true };
+    expect(movementIntentFromGamepad(walking)).toMatchObject({ sprint: true, jump: true, crouch: true });
+    expect(movementIntentFromGamepad({ ...walking, stick: null }).sprint).toBe(false);
+  });
+});
+
+describe("mergeMovementIntents with a gamepad", () => {
+  const padLeft = movementIntentFromGamepad({ stick: { x: -1, y: 0 }, jump: false, crouch: true, sprint: false });
+  const touchAtRest = movementIntentFromTouch({ stick: null, jump: true, crouch: false });
+
+  test("the pad's stick steers when the touch stick rests", () => {
+    const merged = mergeMovementIntents(movementIntentFromKeys({ w: true }), touchAtRest, padLeft);
+    expect(merged.forward).toBe(true);
+    expect(merged.headingOffset).toBeCloseTo(Math.PI / 2);
+    expect(merged.jump).toBe(true);
+    expect(merged.crouch).toBe(true);
+  });
+
+  test("the touch stick, pushed, goes before the pad's", () => {
+    const touchBack = movementIntentFromTouch({ stick: { x: 0, y: -1 }, jump: false, crouch: false });
+    expect(Math.abs(mergeMovementIntents(IDLE_MOVEMENT_INTENT, touchBack, padLeft).headingOffset)).toBeCloseTo(Math.PI);
   });
 });

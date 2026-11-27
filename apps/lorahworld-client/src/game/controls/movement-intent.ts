@@ -1,10 +1,11 @@
 // movement-intent.ts
 //
 // What the player wants their character to do this frame, whichever
-// controls they hold: the keyboard's WASD / Space / Ctrl / Shift and the
-// touch controls' stick and buttons both resolve to one MovementIntent,
-// which useMovementControls turns into the wire input. Pure, so the key
-// map, the stick mapping and the merge are unit tested.
+// controls they hold: the keyboard's WASD / Space / Ctrl / Shift, the
+// touch controls' stick and buttons and a gamepad's left stick and
+// buttons all resolve to one MovementIntent, which useMovementControls
+// turns into the wire input. Pure, so the key map, the stick mappings and
+// the merge are unit tested.
 
 import type { KeyboardState } from "./useKeyboardInput";
 import {
@@ -93,30 +94,71 @@ export function movementIntentFromTouch(input: ITouchMovementInput): MovementInt
   };
 }
 
+/** What a gamepad holds right now (see `gamepad/gamepad-step.ts`, `useGamepadStore`). */
+export interface IGamepadMovementInput {
+  /** The left stick's push past its dead zone, or null while it rests. */
+  stick: IJoystickVector | null;
+  /** The jump button is held. */
+  jump: boolean;
+  /** The crouch toggle is on. */
+  crouch: boolean;
+  /** The sprint latch is on (the step keeps it to a stick pushing forward). */
+  sprint: boolean;
+}
+
+export const IDLE_GAMEPAD_MOVEMENT_INPUT: IGamepadMovementInput = Object.freeze({
+  stick: null,
+  jump: false,
+  crouch: false,
+  sprint: false,
+});
+
+/**
+ * A gamepad's intent: like the touch stick, a pushed left stick walks
+ * "forward" along its own heading at full speed, but its rim is not a
+ * sprint — a thumbstick spends its time pushed all the way — so sprinting
+ * is the latch the stick's click sets.
+ */
+export function movementIntentFromGamepad(input: IGamepadMovementInput): MovementIntent {
+  const walking: boolean = input.stick !== null;
+  return {
+    forward: walking,
+    backward: false,
+    left: false,
+    right: false,
+    jump: input.jump,
+    crouch: input.crouch,
+    sprint: walking && input.sprint,
+    headingOffset: input.stick ? joystickHeadingOffset(input.stick) : 0,
+  };
+}
+
 /** Whether the intent pushes the character anywhere on the ground. */
 export function isMovementIntentWalking(intent: MovementIntent): boolean {
   return intent.forward || intent.backward || intent.left || intent.right;
 }
 
 /**
- * Keys and touch together. The stick, when pushed, decides the direction
- * (its heading only means anything with its own "forward", so the two
- * direction sets are never mixed); otherwise the keys do. Jump, crouch and
- * sprint are held if either holds them.
+ * The keys and the sticks together (the touch stick, then a gamepad's).
+ * The first stick pushed decides the direction (a stick's heading only
+ * means anything with its own "forward", so direction sets are never
+ * mixed); otherwise the keys do. Jump, crouch and sprint are held if any
+ * source holds them.
  */
 export function mergeMovementIntents(
   keyboard: MovementIntent,
-  touch: MovementIntent,
+  ...sticks: readonly MovementIntent[]
 ): MovementIntent {
-  const direction: MovementIntent = isMovementIntentWalking(touch) ? touch : keyboard;
+  const direction: MovementIntent = sticks.find(isMovementIntentWalking) ?? keyboard;
+  const sources: readonly MovementIntent[] = [keyboard, ...sticks];
   return {
     forward: direction.forward,
     backward: direction.backward,
     left: direction.left,
     right: direction.right,
     headingOffset: direction.headingOffset,
-    jump: keyboard.jump || touch.jump,
-    crouch: keyboard.crouch || touch.crouch,
-    sprint: keyboard.sprint || touch.sprint,
+    jump: sources.some((source) => source.jump),
+    crouch: sources.some((source) => source.crouch),
+    sprint: sources.some((source) => source.sprint),
   };
 }

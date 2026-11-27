@@ -1,14 +1,14 @@
 // TutorialStep.ts
 //
 // The tutorial's steps, as data: what each asks of a new character, how
-// the HUD words it for a keyboard and for a touch screen, what finishes it
-// and what (if anything) they are handed once it is done. The steps run in
-// the order of `TUTORIAL_STEPS` (`registry.ts`), each following the
-// stretch of the vale before it — and the story told along it, of the
-// Demon King the new character is sent out to conquer; the simulation
-// (`GameState/simulation/tutorial/`) keeps each player's place, and the
-// HUD's tutorial panel reads the step to show. Adding a step is a file
-// here, an id below and a place in the registry's order — and, for a
+// the HUD words it for a keyboard, a touch screen and a gamepad, what
+// finishes it and what (if anything) they are handed once it is done. The
+// steps run in the order of `TUTORIAL_STEPS` (`registry.ts`), each
+// following the stretch of the vale before it — and the story told along
+// it, of the Demon King the new character is sent out to conquer; the
+// simulation (`GameState/simulation/tutorial/`) keeps each player's place,
+// and the HUD's tutorial panel reads the step to show. Adding a step is a
+// file here, an id below and a place in the registry's order — and, for a
 // `reach` step, an area on the map; for a `talk` step, a reply in that
 // NPC's dialog that finishes it (`@/Npcs`).
 
@@ -60,12 +60,36 @@ export type TTutorialStepGoal =
    */
   | { readonly kind: "rift" };
 
+/**
+ * The actions a step's controller wording names as `{token}`s — the
+ * client puts in the button bound to each, as printed on the player's own
+ * pad ("A", "Cross"), so the text never hard-codes one maker's buttons.
+ */
+export const TUTORIAL_GAMEPAD_TOKENS = [
+  "jump",
+  "crouch",
+  "sprint",
+  "attack",
+  "use",
+  "confirm",
+  "inventory",
+  "hotbar",
+] as const satisfies readonly string[];
+
+export type TutorialGamepadToken = (typeof TUTORIAL_GAMEPAD_TOKENS)[number];
+
 /** One line of a step's directions, worded for each way of playing. */
 export interface ITutorialInstruction {
   /** With a keyboard and mouse. */
   readonly keyboard: string;
   /** With the on-screen touch controls. */
   readonly touch: string;
+  /**
+   * With a gamepad, buttons named by `{token}` (`TUTORIAL_GAMEPAD_TOKENS`).
+   * Only for a line that names controls — one worded the same for the
+   * keyboard and the touch screen is shown as it is.
+   */
+  readonly gamepad?: string;
 }
 
 /** Items a step hands out once it is done. */

@@ -5,8 +5,10 @@ import {
   GAMEPAD_LOOK_YAW_RADIANS_PER_SECOND,
   GAMEPAD_WALK_DEAD_ZONE,
   NO_GAMEPAD_LOOK,
+  GAMEPAD_MENU_SCROLL_PIXELS_PER_SECOND,
   applyRadialDeadZone,
   gamepadLookDelta,
+  gamepadMenuScroll,
   gamepadWalkStick,
 } from "./gamepad-sticks";
 
@@ -66,5 +68,18 @@ describe("gamepadLookDelta", () => {
     const twoFrames = gamepadLookDelta(stick, 1 / 60);
     expect(oneFrame.yaw).toBeCloseTo(twoFrames.yaw * 2);
     expect(oneFrame.pitch).toBeCloseTo(twoFrames.pitch * 2);
+  });
+});
+
+describe("gamepadMenuScroll", () => {
+  test("pulling the stick back scrolls down, pushing it up scrolls up, at the rate per second", () => {
+    expect(gamepadMenuScroll({ x: 0, y: -1 }, 0.5)).toBeCloseTo(GAMEPAD_MENU_SCROLL_PIXELS_PER_SECOND * 0.5);
+    expect(gamepadMenuScroll({ x: 0, y: 1 }, 0.5)).toBeCloseTo(-GAMEPAD_MENU_SCROLL_PIXELS_PER_SECOND * 0.5);
+  });
+
+  test("a resting or sideways stick scrolls nothing", () => {
+    expect(gamepadMenuScroll({ x: 0, y: 0.1 }, 0.5)).toBe(0);
+    expect(gamepadMenuScroll({ x: 1, y: 0 }, 0.5)).toBe(0);
+    expect(gamepadMenuScroll({ x: 0, y: -1 }, 0)).toBe(0);
   });
 });

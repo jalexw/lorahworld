@@ -1,6 +1,7 @@
 "use client";
 
 import "@schemavaults/theme/globals.css"
+import "./gamepad-focus.css";
 
 import type { PropsWithChildren } from "react";
 import { LazyFramerMotionProvider, Toaster, TooltipProvider } from '@schemavaults/ui'

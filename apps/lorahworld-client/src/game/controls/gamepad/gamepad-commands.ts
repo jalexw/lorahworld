@@ -5,8 +5,9 @@
 // Carrying out a gamepad press's command through the code the keys and the
 // touch menu row run: the hotbar's selection, the held weapon's ability,
 // the menu dialogs' one-at-a-time toggles, the throw, the camera view, the
-// game menu, the map editor's tools and a conversation's replies. One
-// handler per command kind, so an unhandled kind is a type error.
+// game menu, the map editor's tools, a conversation's replies and working
+// a menu's controls (`menu/menu-focus.ts`). One handler per command kind,
+// so an unhandled kind is a type error.
 
 import { HOTBAR_SLOT_COUNT } from "@lorahworld/common/Inventory";
 import type GameServerConnection from "@/lib/GameServerConnection";
@@ -22,6 +23,13 @@ import { chooseHighlightedNpcReply } from "@/game/npcs/npc-reply";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import type { TGamepadCommand, TGamepadCommandKind } from "./gamepad-bindings";
+import {
+  activateMenuFocus,
+  backOutOfMenu,
+  moveMenuFocus,
+  scrollMenu,
+  switchMenuTab,
+} from "./menu/menu-focus";
 
 /** What a command acts with. */
 export interface IGamepadCommandContext {
@@ -88,6 +96,11 @@ const HANDLERS: CommandHandlers = {
   npc_reply_choose: (_command, { connection, uid }) => {
     chooseHighlightedNpcReply(connection, uid);
   },
+  menu_move: ({ direction }) => moveMenuFocus(direction),
+  menu_activate: () => activateMenuFocus(),
+  menu_back: () => backOutOfMenu(),
+  menu_tab: ({ direction }) => switchMenuTab(direction),
+  menu_scroll: ({ pixels }) => scrollMenu(pixels),
 };
 
 /** Carry out a press's command. */

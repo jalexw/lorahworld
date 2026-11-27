@@ -1,0 +1,10 @@
+/*
+ * The control a gamepad's D-pad rests on in a menu
+ * (game/controls/gamepad/menu/useGamepadFocusRing.ts marks it), drawn
+ * whatever the browser makes of :focus-visible — focus moved by a pad,
+ * not a key, may not count as visible.
+ */
+[data-gamepad-focus] {
+  outline: 3px solid hsl(var(--primary)) !important;
+  outline-offset: 2px !important;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   INITIAL_GAMEPAD_STATE,
-  gamepadCommandsForPresses,
+  gamepadWorldCommands,
   releasedGamepadState,
   stepGamepad,
   type IGamepadContext,
@@ -110,60 +110,86 @@ describe("stepGamepad: the hands", () => {
   });
 });
 
-describe("gamepadCommandsForPresses", () => {
+describe("gamepadWorldCommands", () => {
   test("in the world, each press sends its binding in button order", () => {
-    expect(gamepadCommandsForPresses(["north", "rightBumper"], IN_WORLD)).toEqual([
+    expect(gamepadWorldCommands(["north", "rightBumper"], false)).toEqual([
       { kind: "toggle_dialog", dialog: "inventory" },
       { kind: "cycle_hotbar", direction: 1 },
     ]);
     // The movement buttons send nothing on their own
-    expect(gamepadCommandsForPresses(["south", "east", "leftStick"], IN_WORLD)).toEqual([]);
+    expect(gamepadWorldCommands(["south", "east", "leftStick"], false)).toEqual([]);
   });
 
   test("a map editor's bumpers, west and north are its tools", () => {
-    const editing = { ...IN_WORLD, editsMap: true };
-    expect(gamepadCommandsForPresses(["west", "north", "leftBumper"], editing)).toEqual([
+    expect(gamepadWorldCommands(["west", "north", "leftBumper"], true)).toEqual([
       { kind: "map_editor_rotate" },
       { kind: "toggle_dialog", dialog: "mapEditor" },
       { kind: "map_editor_cycle_tool", direction: -1 },
     ]);
   });
+});
 
-  test("over a dialog only its own button or a back button counts", () => {
-    const inventory = { ...IN_WORLD, openDialog: "inventory" as const };
-    expect(gamepadCommandsForPresses(["north"], inventory)).toEqual([
-      { kind: "toggle_dialog", dialog: "inventory" },
+describe("stepGamepad over a menu", () => {
+  const inventory = { ...IN_WORLD, openDialog: "inventory" as const };
+
+  test("the D-pad and the left stick move the focus, repeating while held", () => {
+    const frames = run(
+      [{ held: ["dpadDown"] }, { held: ["dpadDown"] }, {}, { axes: [1, 0, 0, 0] }],
+      inventory,
+    );
+    expect(frames.map((frame) => frame.commands)).toEqual([
+      [{ kind: "menu_move", direction: "down" }],
+      [],
+      [],
+      [{ kind: "menu_move", direction: "right" }],
     ]);
-    expect(gamepadCommandsForPresses(["dpadRight", "rightBumper"], inventory)).toEqual([]);
-    expect(gamepadCommandsForPresses(["east"], inventory)).toEqual([{ kind: "close_dialogs" }]);
-    expect(gamepadCommandsForPresses(["start"], { ...IN_WORLD, openDialog: "npcDialog" })).toEqual([
-      { kind: "close_dialogs" },
+    // Held through the repeat delay, it moves again
+    let state: IGamepadState = INITIAL_GAMEPAD_STATE;
+    const moves: number[] = [];
+    for (let frame = 0; frame < 60; frame += 1) {
+      const step = stepGamepad(state, fakeSnapshot({ held: ["dpadUp"] }), inventory, FRAME);
+      state = step.state;
+      moves.push(step.commands.length);
+    }
+    expect(moves.reduce((sum, count) => sum + count, 0)).toBeGreaterThan(3);
+  });
+
+  test("a direction held as the menu opens waits to be pushed again", () => {
+    let state: IGamepadState = INITIAL_GAMEPAD_STATE;
+    const opening = fakeSnapshot({ held: ["dpadLeft"] });
+    state = stepGamepad(state, opening, IN_WORLD, FRAME).state;
+    for (let frame = 0; frame < 60; frame += 1) {
+      const step = stepGamepad(state, opening, { ...IN_WORLD, openDialog: "crafting" }, FRAME);
+      expect(step.commands).toEqual([]);
+      state = step.state;
+    }
+  });
+
+  test("confirm, back, the bumpers and start work the menu", () => {
+    expect(run([{ held: ["south"] }], inventory)[0]?.commands).toEqual([{ kind: "menu_activate" }]);
+    expect(run([{ held: ["east"] }], inventory)[0]?.commands).toEqual([{ kind: "menu_back" }]);
+    expect(run([{ held: ["rightBumper"] }], inventory)[0]?.commands).toEqual([{ kind: "menu_tab", direction: 1 }]);
+    expect(run([{ held: ["start"] }], inventory)[0]?.commands).toEqual([{ kind: "close_dialogs" }]);
+    expect(run([{ held: ["start"] }], { ...IN_WORLD, gameMenuOpen: true })[0]?.commands).toEqual([
+      { kind: "close_game_menu" },
     ]);
   });
 
-  test("over a conversation the D-pad moves between replies and the confirm button answers", () => {
-    const talking = { ...IN_WORLD, openDialog: "npcDialog" as const };
-    expect(gamepadCommandsForPresses(["south", "dpadUp", "dpadDown"], talking)).toEqual([
-      { kind: "npc_reply_choose" },
-      { kind: "npc_reply_highlight", direction: -1 },
-      { kind: "npc_reply_highlight", direction: 1 },
-    ]);
-    // Not a jump, and the world's D-pad bindings wait
-    expect(run([{ held: ["south"] }], talking)[0]?.movement.jump).toBeFalse();
-    expect(gamepadCommandsForPresses(["dpadLeft"], talking)).toEqual([]);
+  test("the back button over a dialog does not crouch, nor the confirm button jump", () => {
+    const [frame] = run([{ held: ["east", "south"] }], inventory);
+    expect(frame?.movement.crouch).toBeFalse();
+    expect(frame?.movement.jump).toBeFalse();
   });
 
-  test("the game menu closes on a back button, and the chat takes nothing", () => {
-    const menu = { ...IN_WORLD, gameMenuOpen: true };
-    expect(gamepadCommandsForPresses(["start"], menu)).toEqual([{ kind: "close_game_menu" }]);
-    expect(gamepadCommandsForPresses(["north"], menu)).toEqual([]);
-    expect(gamepadCommandsForPresses(["start", "north"], { ...IN_WORLD, chatOpen: true })).toEqual([]);
+  test("the right stick scrolls the menu instead of turning the view", () => {
+    const [frame] = run([{ axes: [0, 0, 0, 1] }], inventory);
+    expect(frame?.look).toBe(NO_GAMEPAD_LOOK);
+    expect(frame?.commands).toHaveLength(1);
+    expect(frame?.commands[0]?.kind).toBe("menu_scroll");
   });
 
-  test("the back button over a dialog does not crouch", () => {
-    const frames = run([{ held: ["east"] }], { ...IN_WORLD, openDialog: "map" });
-    expect(frames[0]?.movement.crouch).toBeFalse();
-    expect(frames[0]?.commands).toEqual([{ kind: "close_dialogs" }]);
+  test("the chat takes nothing", () => {
+    expect(run([{ held: ["start", "south", "dpadUp"] }], { ...IN_WORLD, chatOpen: true })[0]?.commands).toEqual([]);
   });
 });
 
@@ -175,6 +201,7 @@ describe("releasedGamepadState", () => {
       secondary: true,
       crouch: true,
       sprint: true,
+      menu: INITIAL_GAMEPAD_STATE.menu,
     });
     expect(released).toMatchObject({ primary: false, secondary: false, sprint: false, crouch: true });
     expect([...released.held]).toEqual(["north"]);

@@ -5,10 +5,10 @@
 // the chat), what it asks for — the movement it holds for the game loop's
 // MovementIntent, how far it turns the view, the commands its presses
 // send, and when the two hands go down and come up. In the world every
-// binding counts; over the game menu or a dialog only the buttons that
-// close it — and a dialog's own controls (a conversation's replies) — do;
-// while the chat is open (it has the keyboard) nothing does.
-// useGamepadControls reads the pad and carries the frame out.
+// binding counts; over the game menu or a dialog the pad works the menu
+// (`menu/gamepad-menu-step.ts`); while the chat is open (it has the
+// keyboard) nothing does. useGamepadControls reads the pad and carries the
+// frame out.
 
 import type { MenuDialogId } from "@/stores/menu-dialogs";
 import type { IGamepadMovementInput } from "../movement-intent";
@@ -16,18 +16,23 @@ import { pressedButtons, type GamepadButtonName, type IGamepadSnapshot } from ".
 import {
   NO_GAMEPAD_LOOK,
   gamepadLookDelta,
+  gamepadMenuScroll,
   gamepadWalkStick,
   type IGamepadLookDelta,
 } from "./gamepad-sticks";
 import { isTriggerHeld } from "./gamepad-triggers";
 import {
-  GAMEPAD_BACK_BUTTONS,
-  GAMEPAD_DIALOG_BINDINGS,
   GAMEPAD_HELD_BINDINGS,
   gamepadPressBindings,
-  type GamepadBindings,
   type TGamepadCommand,
 } from "./gamepad-bindings";
+import {
+  IDLE_MENU_REPEAT,
+  heldMenuDirection,
+  stepMenuRepeat,
+  type IMenuRepeatState,
+} from "./menu/menu-direction";
+import { gamepadMenuCommands } from "./menu/gamepad-menu-step";
 
 /** What owns the screen and the player this frame. */
 export interface IGamepadContext {
@@ -52,6 +57,8 @@ export interface IGamepadState {
   crouch: boolean;
   /** The sprint latch: set by the stick's click, gone once the stick stops pushing forward. */
   sprint: boolean;
+  /** The direction pointed in a menu, and when it next repeats. */
+  menu: IMenuRepeatState;
 }
 
 export const INITIAL_GAMEPAD_STATE: IGamepadState = Object.freeze({
@@ -60,6 +67,7 @@ export const INITIAL_GAMEPAD_STATE: IGamepadState = Object.freeze({
   secondary: false,
   crouch: false,
   sprint: false,
+  menu: IDLE_MENU_REPEAT,
 });
 
 export interface IGamepadFrame {
@@ -74,38 +82,12 @@ export interface IGamepadFrame {
   secondary: "press" | null;
 }
 
-function isBackPress(pressed: readonly GamepadButtonName[]): boolean {
-  return pressed.some((button) => GAMEPAD_BACK_BUTTONS.includes(button));
-}
-
-/** The commands this frame's presses send, given what owns the screen. */
-export function gamepadCommandsForPresses(
+/** The commands this frame's presses send in the world. */
+export function gamepadWorldCommands(
   pressed: readonly GamepadButtonName[],
-  context: IGamepadContext,
+  editsMap: boolean,
 ): TGamepadCommand[] {
-  if (context.chatOpen) {
-    return [];
-  }
-  if (context.gameMenuOpen) {
-    return isBackPress(pressed) ? [{ kind: "close_game_menu" }] : [];
-  }
-  const bindings: GamepadBindings = gamepadPressBindings(context.editsMap);
-  if (context.openDialog !== null) {
-    if (isBackPress(pressed)) {
-      return [{ kind: "close_dialogs" }];
-    }
-    // The dialog's own controls, and the button that opened it closes it again
-    const openDialog: MenuDialogId = context.openDialog;
-    const own: GamepadBindings = GAMEPAD_DIALOG_BINDINGS[openDialog] ?? {};
-    return pressed.flatMap((button): TGamepadCommand[] => {
-      const ownCommand: TGamepadCommand | undefined = own[button];
-      if (ownCommand) {
-        return [ownCommand];
-      }
-      const command: TGamepadCommand | undefined = bindings[button];
-      return command?.kind === "toggle_dialog" && command.dialog === openDialog ? [command] : [];
-    });
-  }
+  const bindings = gamepadPressBindings(editsMap);
   return pressed.flatMap((button) => bindings[button] ?? []);
 }
 
@@ -142,8 +124,22 @@ export function stepGamepad(
   const primary: boolean = inWorld && isTriggerHeld(snapshot.rightTrigger, previous.primary);
   const secondary: boolean = inWorld && isTriggerHeld(snapshot.leftTrigger, previous.secondary);
 
+  const inMenu: boolean = !inWorld && !context.chatOpen;
+  const menu = stepMenuRepeat(previous.menu, heldMenuDirection(snapshot), inMenu, deltaSeconds);
+  const commands: TGamepadCommand[] = inWorld
+    ? gamepadWorldCommands(pressed, context.editsMap)
+    : inMenu
+      ? gamepadMenuCommands(pressed, menu.pulse, context)
+      : [];
+  // Over a menu the right stick scrolls it (a list with nothing to focus
+  // in it can still be read)
+  const scroll: number = inMenu ? gamepadMenuScroll(snapshot.rightStick, deltaSeconds) : 0;
+  if (scroll !== 0) {
+    commands.push({ kind: "menu_scroll", pixels: scroll });
+  }
+
   return {
-    state: { held: snapshot.held, primary, secondary, crouch, sprint },
+    state: { held: snapshot.held, primary, secondary, crouch, sprint, menu: menu.state },
     movement: {
       stick,
       jump: inWorld && snapshot.held.has(GAMEPAD_HELD_BINDINGS.jump),
@@ -154,7 +150,7 @@ export function stepGamepad(
       inWorld && !context.dead
         ? gamepadLookDelta(snapshot.rightStick, deltaSeconds)
         : NO_GAMEPAD_LOOK,
-    commands: gamepadCommandsForPresses(pressed, context),
+    commands,
     primary: handEdge(primary, previous.primary),
     secondary: secondary && !previous.secondary ? "press" : null,
   };

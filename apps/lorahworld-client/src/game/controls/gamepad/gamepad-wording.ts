@@ -11,17 +11,26 @@ import type { TutorialGamepadToken } from "@lorahworld/common/Tutorial";
 import type { GamepadButtonName } from "./gamepad-snapshot";
 import { gamepadButtonLabel, type GamepadFamily } from "./gamepad-family";
 import {
-  GAMEPAD_BACK_BUTTONS,
   GAMEPAD_HELD_BINDINGS,
+  GAMEPAD_MENU_BINDINGS,
+  GAMEPAD_MENU_CLOSE_BUTTON,
   GAMEPAD_WORLD_BINDINGS,
+  type GamepadBindings,
   type TGamepadCommand,
 } from "./gamepad-bindings";
 
-/** The buttons bound in the world to commands `matches` picks, in button order. */
-function worldButtonsFor(matches: (command: TGamepadCommand) => boolean): GamepadButtonName[] {
-  return (Object.entries(GAMEPAD_WORLD_BINDINGS) as Array<[GamepadButtonName, TGamepadCommand]>)
+/** The buttons `bindings` bind to commands `matches` picks, in button order. */
+function buttonsFor(
+  bindings: GamepadBindings,
+  matches: (command: TGamepadCommand) => boolean,
+): GamepadButtonName[] {
+  return (Object.entries(bindings) as Array<[GamepadButtonName, TGamepadCommand]>)
     .filter(([, command]) => matches(command))
     .map(([button]) => button);
+}
+
+function worldButtonsFor(matches: (command: TGamepadCommand) => boolean): GamepadButtonName[] {
+  return buttonsFor(GAMEPAD_WORLD_BINDINGS, matches);
 }
 
 /** Each token's buttons: the tutorial's (checked against its list) and the HUD's. */
@@ -31,12 +40,17 @@ export const GAMEPAD_WORDING_TOKENS = {
   sprint: [GAMEPAD_HELD_BINDINGS.sprint],
   attack: [GAMEPAD_HELD_BINDINGS.primary],
   use: [GAMEPAD_HELD_BINDINGS.secondary],
-  confirm: ["south"],
-  back: [GAMEPAD_BACK_BUTTONS[0] ?? "east"],
+  confirm: buttonsFor(GAMEPAD_MENU_BINDINGS, (command) => command.kind === "menu_activate"),
+  back: buttonsFor(GAMEPAD_MENU_BINDINGS, (command) => command.kind === "menu_back"),
+  tabs: buttonsFor(GAMEPAD_MENU_BINDINGS, (command) => command.kind === "menu_tab"),
+  close: [GAMEPAD_MENU_CLOSE_BUTTON],
   inventory: worldButtonsFor((command) => command.kind === "toggle_dialog" && command.dialog === "inventory"),
   map: worldButtonsFor((command) => command.kind === "toggle_dialog" && command.dialog === "map"),
   hotbar: worldButtonsFor((command) => command.kind === "cycle_hotbar"),
-} as const satisfies Record<TutorialGamepadToken | "back" | "map", readonly GamepadButtonName[]>;
+} as const satisfies Record<
+  TutorialGamepadToken | "back" | "tabs" | "close" | "map",
+  readonly GamepadButtonName[]
+>;
 
 export type GamepadWordingToken = keyof typeof GAMEPAD_WORDING_TOKENS;
 

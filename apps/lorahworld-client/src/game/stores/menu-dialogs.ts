@@ -32,6 +32,7 @@ export interface IMenuDialogState {
 interface IMenuDialogStore {
   /** `setOpen(false)` is how each closes on Escape (its dialog's `onOpenChange`). */
   getState: () => IMenuDialogState & { setOpen: (open: boolean) => void };
+  subscribe: (listener: () => void) => () => void;
 }
 
 export const MENU_DIALOG_STORES = {
@@ -94,6 +95,16 @@ export function isMenuDialogOpen(except?: MenuDialogId): boolean {
 /** Whether a menu dialog opened or closed within the last `window_ms`. */
 export function wasMenuDialogToggledRecently(window_ms: number, now: number = Date.now()): boolean {
   return anyMenuDialogToggledWithin(readMenuDialogStates(), window_ms, now);
+}
+
+/** Call `listener` whenever any menu dialog's store changes; returns the unsubscribe. */
+export function subscribeMenuDialogs(listener: () => void): () => void {
+  const unsubscribes = MENU_DIALOG_IDS.map((id) => MENU_DIALOG_STORES[id].subscribe(listener));
+  return (): void => {
+    for (const unsubscribe of unsubscribes) {
+      unsubscribe();
+    }
+  };
 }
 
 /** The menu dialog open right now, or null. */

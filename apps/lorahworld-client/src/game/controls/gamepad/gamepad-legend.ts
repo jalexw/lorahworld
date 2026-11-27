@@ -54,6 +54,11 @@ export function describeGamepadCommand(command: TGamepadCommand): string | null 
     case "close_dialogs":
     case "npc_reply_highlight":
     case "npc_reply_choose":
+    case "menu_move":
+    case "menu_activate":
+    case "menu_back":
+    case "menu_tab":
+    case "menu_scroll":
       return null;
   }
 }

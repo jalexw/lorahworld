@@ -79,3 +79,21 @@ export function gamepadLookDelta(stick: IJoystickVector, deltaSeconds: number): 
     pitch: past.y * curved * GAMEPAD_LOOK_PITCH_RADIANS_PER_SECOND * deltaSeconds,
   };
 }
+
+/** CSS pixels per second a menu scrolls with the right stick pushed fully up or down. */
+export const GAMEPAD_MENU_SCROLL_PIXELS_PER_SECOND = 900 as const satisfies number;
+
+/**
+ * How far the right stick scrolls an open menu this frame, in CSS pixels
+ * (positive scrolls down, as pulling the stick toward you does): the look's
+ * dead zone and curve, its vertical push only.
+ */
+export function gamepadMenuScroll(stick: IJoystickVector, deltaSeconds: number): number {
+  const past: IJoystickVector | null = applyRadialDeadZone(stick, GAMEPAD_LOOK_DEAD_ZONE);
+  if (!past || !(deltaSeconds > 0) || past.y === 0) {
+    return 0;
+  }
+  const magnitude: number = Math.hypot(past.x, past.y);
+  const curved: number = Math.pow(magnitude, GAMEPAD_LOOK_EXPONENT) / magnitude;
+  return 0 - past.y * curved * GAMEPAD_MENU_SCROLL_PIXELS_PER_SECOND * deltaSeconds;
+}

@@ -1,14 +1,16 @@
 // gamepad-bindings.ts
 //
 // What each button does, as data: the command a press sends in the world
-// (a map editor trading a few for its tools), the buttons held or toggled
-// for movement and the two hands, and the buttons that back out of a menu.
+// (a map editor trading a few for its tools) and over a menu (a dialog
+// with controls of its own first), and the buttons held or toggled for
+// movement and the two hands.
 // The pure step (gamepad-step.ts) and the HUD's legend (gamepad-legend.ts)
 // read these tables; gamepad-commands.ts carries the commands out through
 // the code the keys and the touch menu row run.
 
 import type { MenuDialogId } from "@/stores/menu-dialogs";
 import type { GamepadButtonName } from "./gamepad-snapshot";
+import type { MenuDirection } from "./menu/spatial-navigation";
 
 /** A menu dialog a button opens, and closes again. */
 export type GamepadDialogId = "inventory" | "skills" | "crafting" | "map" | "emotes" | "mapEditor";
@@ -26,7 +28,12 @@ export type TGamepadCommand =
   | { readonly kind: "map_editor_cycle_tool"; readonly direction: 1 | -1 }
   | { readonly kind: "map_editor_resize_brush"; readonly by: 1 | -1 }
   | { readonly kind: "npc_reply_highlight"; readonly direction: 1 | -1 }
-  | { readonly kind: "npc_reply_choose" };
+  | { readonly kind: "npc_reply_choose" }
+  | { readonly kind: "menu_move"; readonly direction: MenuDirection }
+  | { readonly kind: "menu_activate" }
+  | { readonly kind: "menu_back" }
+  | { readonly kind: "menu_tab"; readonly direction: 1 | -1 }
+  | { readonly kind: "menu_scroll"; readonly pixels: number };
 
 export type TGamepadCommandKind = TGamepadCommand["kind"];
 
@@ -84,10 +91,36 @@ export function gamepadPressBindings(editsMap: boolean): GamepadBindings {
 export const GAMEPAD_DIALOG_BINDINGS: Readonly<Partial<Record<MenuDialogId, GamepadBindings>>> = {
   npcDialog: {
     dpadUp: { kind: "npc_reply_highlight", direction: -1 },
+    dpadLeft: { kind: "npc_reply_highlight", direction: -1 },
     dpadDown: { kind: "npc_reply_highlight", direction: 1 },
+    dpadRight: { kind: "npc_reply_highlight", direction: 1 },
     south: { kind: "npc_reply_choose" },
   },
 };
+
+/**
+ * What a press does over any menu — the game menu or a dialog — besides
+ * the D-pad (and the left stick) moving the focus: confirm presses what is
+ * in focus, back backs out of the innermost layer (Esc), the bumpers turn
+ * the tabs.
+ */
+export const GAMEPAD_MENU_BINDINGS: GamepadBindings = {
+  south: { kind: "menu_activate" },
+  east: { kind: "menu_back" },
+  leftBumper: { kind: "menu_tab", direction: -1 },
+  rightBumper: { kind: "menu_tab", direction: 1 },
+};
+
+/** Pressed over any menu, closes it all at once. */
+export const GAMEPAD_MENU_CLOSE_BUTTON = "start" as const satisfies GamepadButtonName;
+
+/** The D-pad's buttons by the direction each points. */
+export const GAMEPAD_DPAD_BUTTONS = {
+  up: "dpadUp",
+  down: "dpadDown",
+  left: "dpadLeft",
+  right: "dpadRight",
+} as const satisfies Record<MenuDirection, GamepadButtonName>;
 
 /** The buttons read every frame rather than on a press: movement and the two hands. */
 export const GAMEPAD_HELD_BINDINGS = {
@@ -102,6 +135,3 @@ export const GAMEPAD_HELD_BINDINGS = {
   /** Pulled: the use hand (right click). */
   secondary: "leftTrigger",
 } as const satisfies Record<string, GamepadButtonName>;
-
-/** Pressed over the game menu or a menu dialog, these close it (Esc). */
-export const GAMEPAD_BACK_BUTTONS: readonly GamepadButtonName[] = ["east", "start"];

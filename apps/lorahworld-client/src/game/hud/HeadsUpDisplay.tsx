@@ -22,6 +22,7 @@ import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import useSyncTouchControlsEnabled from "@/game/controls/useSyncTouchControlsEnabled";
 import type { IGameActions } from "@/game/controls/game-actions";
 import { useRegisterGamepadGameActions } from "@/game/controls/gamepad/gamepad-game-actions";
+import useGamepadFocusRing from "@/game/controls/gamepad/menu/useGamepadFocusRing";
 import useGamepadStore from "@/stores/useGamepadStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
@@ -55,6 +56,7 @@ import PlayerListOverlay from "./players/PlayerListOverlay";
 import PlayersDialog from "./players/PlayersDialog";
 import EmoteMenuDialog from "./emotes/EmoteMenuDialog";
 import GamepadControlsHint from "./GamepadControlsHint";
+import GamepadMenuHint from "./GamepadMenuHint";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
@@ -123,6 +125,10 @@ export function HeadsUpDisplay(): ReactElement {
   // gamepad's triggers
   const actions: IGameActions = useCombatControls();
   useRegisterGamepadGameActions(actions);
+
+  // A gamepad works the menus by focus (game/controls/gamepad/menu/): ring
+  // the control it rests on
+  useGamepadFocusRing();
 
   // I opens the inventory menu, Q throws the held item on the ground
   useInventoryKeyBindings();
@@ -245,6 +251,9 @@ export function HeadsUpDisplay(): ReactElement {
         {/* Mouse-look pointer lock hint — or, playing with a gamepad, its legend */}
         <MouseLookHint />
         <GamepadControlsHint />
+
+        {/* Over a menu, playing with a gamepad: how the pad works it */}
+        <GamepadMenuHint />
 
         {/* The stick, the action buttons and the menu row, on touch screens */}
         <TouchControls actions={actions} />

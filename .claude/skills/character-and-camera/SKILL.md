@@ -961,7 +961,12 @@ Movement input is camera-relative (`updatePlayerPosition` rotates it by the
 camera yaw — plus the touch stick's own heading offset when it steers, see
 `game/controls/movement-intent.ts`); `useCharacterRotationController` still faces the model toward
 its velocity, not the camera — except while a bow is up in the aim, when
-it faces the camera yaw and the legs strafe under the upper-body clip. `game/controls/useKeyboardInput.ts` lets go
+it faces the camera yaw and the legs strafe under the upper-body clip.
+Standing still, a character acting out an emote faces the emote's
+`facing_yaw` (sent with it, on every client — see the `social` skill);
+otherwise the local player turns to the camera yaw and another player
+keeps their last heading. The rules are the pure `pickCharacterFacing`
+(`game/character/character-facing.ts`). `game/controls/useKeyboardInput.ts` lets go
 of every held key when the window loses focus or the tab is hidden, so a
 key released elsewhere (alt-tabbing mid-sprint) never stays held. View mode toggling: `useCameraViewModeStore.ts`
 + `controls/useCameraViewKeyBindings.ts`.

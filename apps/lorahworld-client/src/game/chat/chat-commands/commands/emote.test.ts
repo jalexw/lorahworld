@@ -5,7 +5,7 @@ import { listEmotes } from "@lorahworld/common/Emotes";
 import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import { runChatCommand, type IChatCommandContext } from "../../chat-commands";
-import { EMOTE_REFUSALS } from "@/game/emotes/send-emote";
+import { EMOTE_REFUSALS, forgetLastLocalEmote } from "@/game/emotes/send-emote";
 import { describeEmoteChoices } from "./emote";
 
 function emoteContext(): IChatCommandContext & {
@@ -37,6 +37,8 @@ function emoteContext(): IChatCommandContext & {
 afterEach(() => {
   useJoinedWorldStore.getState().clearJoinedWorld();
   usePlayerStatesStore.getState().clearAllPlayerStates();
+  // The last emote sent is send-emote's module state: leave none behind
+  forgetLastLocalEmote();
 });
 
 describe("/emote", () => {

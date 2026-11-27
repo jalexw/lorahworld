@@ -18,6 +18,11 @@ export const EMOTE_INTERRUPT_VERTICAL_SPEED = 1.5 as const satisfies number;
 /** A character's emote, as the emote store keeps it. */
 export interface IEmotePlaybackEntry {
   emote_id: EmoteId;
+  /**
+   * The way the performer faced as they began it (a yaw, forward =
+   * (sin, 0, cos)): the character turns to it while standing still.
+   */
+  facing_yaw: number;
   /** performance.now() when it started. */
   started_at_ms: number;
 }

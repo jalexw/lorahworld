@@ -158,15 +158,16 @@ describe("social features on the real server", () => {
       await lorah.request<SendPrivateMessageResponse>("sendPrivateMessage", { to: "Brannoc", message: "hi" }),
     ).toEqual({ ok: false, reason: "No player named 'Brannoc' is playing right now." });
 
-    // An emote is played back to everyone in the world, the performer included
-    wren.emit("playEmote", { type: "playEmote", uid: WREN, emote_id: "wave", timestamp: Date.now() });
+    // An emote is played back to everyone in the world, the performer included,
+    // with the way they faced
+    wren.emit("playEmote", { type: "playEmote", uid: WREN, emote_id: "wave", facing_yaw: 1.5, timestamp: Date.now() });
     const seen = await lorah.next<AnnouncePlayerEmotedEvent>("playerEmoted");
-    expect(seen).toMatchObject({ uid: WREN, emote_id: "wave", world: DEFAULT_WORLD_ID });
+    expect(seen).toMatchObject({ uid: WREN, emote_id: "wave", facing_yaw: 1.5, world: DEFAULT_WORLD_ID });
     const own = await wren.next<AnnouncePlayerEmotedEvent>("playerEmoted");
     expect(own.uid).toBe(WREN);
 
     // A claim to emote as someone else is stamped with the sender's own uid
-    lorah.emit("playEmote", { type: "playEmote", uid: WREN, emote_id: "bow", timestamp: Date.now() });
+    lorah.emit("playEmote", { type: "playEmote", uid: WREN, emote_id: "bow", facing_yaw: 0, timestamp: Date.now() });
     const bow = await wren.next<AnnouncePlayerEmotedEvent>("playerEmoted", (event) => event.emote_id === "bow");
     expect(bow.uid).toBe(LORAH);
   }, 30_000);

@@ -1,6 +1,6 @@
 ---
 name: social
-description: Lorahworld's social features — whispers (private messages between two playing players: the acknowledged `sendPrivateMessage` resolved on the main thread, `privateMessage` delivered to every connection of both players and nobody else, the chat's `/msg` with its aliases and multi-word name matching, `/r` answering the conversation in hand, Tab name completion in the chat inputs, the whisper chime), the live server player list (`serverPlayerList` re-sent to every socket shortly after anyone connects, joins or leaves a world, or disconnects — debounced by `ServerPlayerListBroadcaster`; each player's world, withheld for unseen spectators; the connection-wide `useServerPlayerListStore`; the lobby list, the in-game list peeked at by holding Tab and the touch menu's Players dialog with Whisper buttons), and emotes (the emote registry in `@lorahworld/common/Emotes`, the `playEmote` world input checked by the game loop — alive, visible, a one-second cooldown — and announced to the world as `playerEmoted`; each emote's keyframe clip on the character rig, played for local and remote players alike and broken off by moving; the emote menu on G and the touch menu, `/emote` and a command per emote, and the chat line onlookers within sight read). Use when the user mentions whispers, private or direct messages, /msg, /w, /tell, /r, replying, DMs, the player list, who is online, the Tab list, the lobby's player list, emotes, gestures, waving, bowing, cheering, clapping, pointing, shrugging, dancing, sitting down, the emote wheel or menu, /emote, or adding an emote.
+description: Lorahworld's social features — whispers (private messages between two playing players: the acknowledged `sendPrivateMessage` resolved on the main thread, `privateMessage` delivered to every connection of both players and nobody else, the chat's `/msg` with its aliases and multi-word name matching, `/r` answering the conversation in hand, Tab name completion in the chat inputs, the whisper chime), the live server player list (`serverPlayerList` re-sent to every socket shortly after anyone connects, joins or leaves a world, or disconnects — debounced by `ServerPlayerListBroadcaster`; each player's world, withheld for unseen spectators; the connection-wide `useServerPlayerListStore`; the lobby list, the in-game list peeked at by holding Tab and the touch menu's Players dialog with Whisper buttons), and emotes (the emote registry in `@lorahworld/common/Emotes`, the `playEmote` world input checked by the game loop — alive, visible, a one-second cooldown — and announced to the world as `playerEmoted` with the performer's facing; each emote's keyframe clip on the character rig, played for local and remote players alike, turned to that facing while they stand still and broken off by moving; the emote menu on G and the touch menu, `/emote` and a command per emote, and the chat line onlookers within sight read). Use when the user mentions whispers, private or direct messages, /msg, /w, /tell, /r, replying, DMs, the player list, who is online, the Tab list, the lobby's player list, emotes, gestures, waving, bowing, cheering, clapping, pointing, shrugging, dancing, sitting down, the emote wheel or menu, /emote, which way an emoting character faces, or adding an emote.
 ---
 
 # Social: whispers, the player list and emotes
@@ -92,9 +92,19 @@ carry a Whisper button that opens the chat on `/msg <name> `.
 `description`, `chat_action` — "waves." —, `aliases`, `playback`
 `once` | `loop`, `upper_body`), `emotes/<id>.ts` one file each,
 `registry.ts` (`EMOTES`, `listEmotes`, `findEmoteByName`),
-`emote-cooldown.ts` (`EMOTE_COOLDOWN_SECONDS` = 1) and `PlayerEmoteState.ts`
-(the state's `player_emotes` record). A looping emote is always
-whole-body (pinned by the registry test).
+`emote-cooldown.ts` (`EMOTE_COOLDOWN_SECONDS` = 1), `emote-facing.ts`
+(`wrapEmoteFacing`, see below) and `PlayerEmoteState.ts` (the state's
+`player_emotes` record). A looping emote is always whole-body (pinned by
+the registry test).
+
+**Facing.** Clients cannot otherwise tell which way another player standing
+still faces (the world only broadcasts how they move), so an emote carries
+the performer's facing: `playEmote.facing_yaw` is the camera's heading as
+they emote (any finite yaw; forward = (sin, 0, cos), like a mob's
+`facing_yaw`), `apply-play-emote.ts` wraps it to [-π, π] into the
+`emotePlayed` entry, and `playerEmoted.facing_yaw` announces it. Every
+client — the performer's own included — turns a character standing still
+to it while the emote plays (see *Client*).
 
 **Server**: `playEmote` (`PlayEmoteRequest.ts`) is a world input like
 `suicide` — `socket-handlers/world-inputs/playEmote.ts` →
@@ -102,10 +112,10 @@ whole-body (pinned by the registry test).
 queue → `process-inputs.ts` → `builder.applyPlayEmote` →
 `GameState/simulation/emotes/apply-play-emote.ts`: dropped for the dead,
 for players whose game mode is not `visible`, and inside the cooldown;
-otherwise `player_emotes[uid]` is set and an `emotePlayed` entry logged.
-`game-tick.ts` drains the emote log after the inputs and
-`game-loop/broadcast-emotes.ts` announces each as `playerEmoted` to the
-world room (the performer included).
+otherwise `player_emotes[uid]` is set and an `emotePlayed` entry (with the
+wrapped facing) logged. `game-tick.ts` drains the emote log after the
+inputs and `game-loop/broadcast-emotes.ts` announces each as `playerEmoted`
+to the world room (the performer included).
 
 **Client**:
 - Clips: `game/character/CharacterAnimations/clips/emotes/` — one per
@@ -122,10 +132,11 @@ world room (the performer included).
 - `game/emotes/emote-clips.ts` maps each emote to its clip (and intro);
   `emote-icons.ts` its menu/wiki icon — both keyed by every `EmoteId`, so
   a new emote without them does not compile.
-- `useHandlePlayerEmotedEvent` (GameLogicProvider) starts the emote in
-  `usePlayerEmotesStore` (world-scoped; cleared with the world and when a
-  player leaves) and adds the `emote` chat line for onlookers within
-  `EMOTE_CHAT_RANGE` (`emote-chat.ts`) — the performer always.
+- `useHandlePlayerEmotedEvent` (GameLogicProvider) starts the emote, with
+  its facing, in `usePlayerEmotesStore` (world-scoped; cleared with the
+  world and when a player leaves) and adds the `emote` chat line for
+  onlookers within `EMOTE_CHAT_RANGE` (`emote-chat.ts`) — the performer
+  always.
 - `useCharacterAnimationsController` asks `readActiveEmoteClip`
   (`active-emote.ts`) every frame, for every rig with a uid: it resolves
   the entry with `resolveEmotePlayback` (`emote-playback.ts`, pure — the
@@ -135,9 +146,21 @@ world room (the performer included).
   stops it in the store once over or once a local combat action started
   after it. The clip then rides the one-shot slot combat actions use
   (`pickAnimationLayers`: upper-body over the legs' movement clip).
+- `useCharacterRotationController` reads `readEmoteFacing` (`active-emote.ts`)
+  for the same rigs and hands it to `pickCharacterFacing`
+  (`game/character/character-facing.ts`, pure): on the move a character
+  faces the way they go (a wave on the move, a whole-body emote broken
+  off); standing still through an emote they turn to its facing — the
+  local player too, so the camera can circle their own dance without the
+  character spinning with it, and every screen agrees. Once it is over, the
+  local player turns back to the camera and anyone else keeps the facing.
 - Sending: `game/emotes/send-emote.ts` `sendLocalEmote` holds back what
   the server would drop (not in a world, dead, unseen, inside the
-  cooldown) with a reason; the emote plays when the server announces it.
+  cooldown — the last emote sent is module state, forgotten with the
+  world's stores by `forgetLastLocalEmote`, as the world forgets the
+  server's) with a reason, and sends the camera's yaw
+  (`useCameraOrientationStore`) as the facing; the emote plays when the
+  server announces it.
   Callers: the emote menu (`game/hud/emotes/EmoteMenuDialog.tsx` — a wheel
   laid out by `emote-wheel-layout.ts`, number keys 1–8; G via
   `useEmoteMenuKeyBindings`, the touch menu's Emotes button; `emotes` in

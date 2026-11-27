@@ -227,10 +227,11 @@ export interface ClientToServerEvents {
    */
   suicide: (request: SuicideRequest) => void;
   /**
-   * Act out an emote (see `@/Emotes`): a wave, a bow, a dance… The world
-   * announces it to everyone in it as a `playerEmoted`, the performer
-   * included. Dropped silently for the dead, for players nobody can see (a
-   * spectator) and inside the emote cooldown after the player's last one.
+   * Act out an emote (see `@/Emotes`): a wave, a bow, a dance… facing the
+   * way the player looks. The world announces it to everyone in it as a
+   * `playerEmoted`, the performer included. Dropped silently for the dead,
+   * for players nobody can see (a spectator) and inside the emote cooldown
+   * after the player's last one.
    */
   playEmote: (request: PlayEmoteRequest) => void;
   playerLeave: () => void;

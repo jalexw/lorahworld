@@ -3612,6 +3612,7 @@ describe("setupConnectionHandlers playEmote", () => {
       type: "playEmote",
       uid: AUTHED_UID,
       emote_id: "wave",
+      facing_yaw: 0.75,
       timestamp: 1,
     };
     trigger("playEmote", request);
@@ -3620,7 +3621,14 @@ describe("setupConnectionHandlers playEmote", () => {
 
   test("drops an emote that is not in the registry", () => {
     const { trigger, emoteCalls } = setup(AUTHED_UID);
-    trigger("playEmote", { type: "playEmote", uid: AUTHED_UID, emote_id: "moonwalk", timestamp: 1 });
+    trigger("playEmote", { type: "playEmote", uid: AUTHED_UID, emote_id: "moonwalk", facing_yaw: 0, timestamp: 1 });
+    expect(emoteCalls).toHaveLength(0);
+  });
+
+  test("drops an emote without a usable facing", () => {
+    const { trigger, emoteCalls } = setup(AUTHED_UID);
+    trigger("playEmote", { type: "playEmote", uid: AUTHED_UID, emote_id: "wave", timestamp: 1 });
+    trigger("playEmote", { type: "playEmote", uid: AUTHED_UID, emote_id: "wave", facing_yaw: Number.NaN, timestamp: 1 });
     expect(emoteCalls).toHaveLength(0);
   });
 });

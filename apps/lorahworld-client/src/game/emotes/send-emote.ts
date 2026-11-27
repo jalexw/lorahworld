@@ -10,6 +10,7 @@
 import { EMOTE_COOLDOWN_SECONDS, type EmoteId } from "@lorahworld/common/Emotes";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
+import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import { isPlayerDead } from "@/game/hooks/usePlayerAlive";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 
@@ -55,6 +56,15 @@ export function decideEmoteAttempt(state: IEmoteAttemptState): TEmoteRefusal | n
 let lastSentAtMs: number | null = null;
 
 /**
+ * Forget the last emote sent, so the next goes out at once — the world keeps
+ * a player's cooldown only while they are in it, so leaving it does too (see
+ * clearWorldScopedStores).
+ */
+export function forgetLastLocalEmote(): void {
+  lastSentAtMs = null;
+}
+
+/**
  * Send the local player's emote, unless it would be dropped: returns the
  * refusal's reason (for the chat to print) or null once it went out.
  */
@@ -75,6 +85,14 @@ export function sendLocalEmote(
     return EMOTE_REFUSALS[refusal];
   }
   lastSentAtMs = now_ms;
-  connection.playEmote({ type: "playEmote", uid, emote_id, timestamp: Date.now() });
+  connection.playEmote({
+    type: "playEmote",
+    uid,
+    emote_id,
+    // Acted out facing where the player looks — on every client, theirs
+    // included (see character-facing.ts)
+    facing_yaw: useCameraOrientationStore.getState().yaw,
+    timestamp: Date.now(),
+  });
   return null;
 }

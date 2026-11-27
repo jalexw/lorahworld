@@ -7,6 +7,7 @@ import {
   isEmoteCooldownOver,
   isEmoteId,
   listEmotes,
+  wrapEmoteFacing,
 } from "./index";
 
 describe("emote registry", () => {
@@ -77,5 +78,26 @@ describe("emote cooldown", () => {
     expect(isEmoteCooldownOver(100, 120, 40)).toBe(false);
     expect(isEmoteCooldownOver(100, 139, 40)).toBe(false);
     expect(isEmoteCooldownOver(100, 140, 40)).toBe(true);
+  });
+});
+
+describe("emote facing", () => {
+  test("a heading already in [-π, π] is kept", () => {
+    for (const yaw of [0, 1, -2.5, Math.PI / 2, -Math.PI / 2]) {
+      expect(wrapEmoteFacing(yaw)).toBeCloseTo(yaw, 12);
+    }
+  });
+
+  test("any other heading is wrapped round to the same direction", () => {
+    expect(wrapEmoteFacing((3 * Math.PI) / 2)).toBeCloseTo(-Math.PI / 2, 12);
+    expect(wrapEmoteFacing(-(3 * Math.PI) / 2)).toBeCloseTo(Math.PI / 2, 12);
+    expect(wrapEmoteFacing(2 * Math.PI + 0.25)).toBeCloseTo(0.25, 12);
+    expect(wrapEmoteFacing(-40 * Math.PI - 1)).toBeCloseTo(-1, 9);
+    for (const yaw of [7, -13, 1000, 123456.789]) {
+      const wrapped: number = wrapEmoteFacing(yaw);
+      expect(Math.abs(wrapped)).toBeLessThanOrEqual(Math.PI);
+      expect(Math.sin(wrapped)).toBeCloseTo(Math.sin(yaw), 9);
+      expect(Math.cos(wrapped)).toBeCloseTo(Math.cos(yaw), 9);
+    }
   });
 });

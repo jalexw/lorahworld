@@ -21,7 +21,7 @@ describe("emote clips", () => {
 
 describe("resolveEmotePlayback", () => {
   test("a one-shot plays its clip from when it started, then is over", () => {
-    const entry = { emote_id: "wave" as const, started_at_ms: 1_000 };
+    const entry = { emote_id: "wave" as const, facing_yaw: 0, started_at_ms: 1_000 };
     expect(resolveEmotePlayback(entry, 1_500, STILL, duration)).toEqual({
       kind: "playing",
       clip_id: "emote_wave",
@@ -31,7 +31,7 @@ describe("resolveEmotePlayback", () => {
   });
 
   test("a loop plays on and on while the character stands", () => {
-    const entry = { emote_id: "dance" as const, started_at_ms: 0 };
+    const entry = { emote_id: "dance" as const, facing_yaw: 0, started_at_ms: 0 };
     expect(resolveEmotePlayback(entry, 60_000, STILL, duration)).toMatchObject({
       kind: "playing",
       clip_id: "emote_dance",
@@ -39,7 +39,7 @@ describe("resolveEmotePlayback", () => {
   });
 
   test("an intro plays first, then the loop starts where it ends", () => {
-    const entry = { emote_id: "sit" as const, started_at_ms: 1_000 };
+    const entry = { emote_id: "sit" as const, facing_yaw: 0, started_at_ms: 1_000 };
     expect(resolveEmotePlayback(entry, 1_500, STILL, duration)).toEqual({
       kind: "playing",
       clip_id: "emote_sit_down",
@@ -54,15 +54,15 @@ describe("resolveEmotePlayback", () => {
 
   test("moving off breaks a whole-body emote, but not a wave", () => {
     expect(
-      resolveEmotePlayback({ emote_id: "dance", started_at_ms: 0 }, 100, WALKING, duration),
+      resolveEmotePlayback({ emote_id: "dance", facing_yaw: 0, started_at_ms: 0 }, 100, WALKING, duration),
     ).toEqual({ kind: "over" });
     expect(
-      resolveEmotePlayback({ emote_id: "wave", started_at_ms: 0 }, 100, WALKING, duration),
+      resolveEmotePlayback({ emote_id: "wave", facing_yaw: 0, started_at_ms: 0 }, 100, WALKING, duration),
     ).toMatchObject({ kind: "playing", clip_id: "emote_wave" });
   });
 
   test("so do a jump, a fall and a crouch — not a shuffle on the spot", () => {
-    const dance = { emote_id: "dance" as const, started_at_ms: 0 };
+    const dance = { emote_id: "dance" as const, facing_yaw: 0, started_at_ms: 0 };
     expect(resolveEmotePlayback(dance, 100, { velocity: [0, 4, 0], crouching: false }, duration).kind).toBe("over");
     expect(resolveEmotePlayback(dance, 100, { velocity: [0, 0, 0], crouching: true }, duration).kind).toBe("over");
     const shuffle: IEmoteMotion = {
@@ -74,7 +74,7 @@ describe("resolveEmotePlayback", () => {
 
   test("a clip the rig has not loaded is nothing to play", () => {
     expect(
-      resolveEmotePlayback({ emote_id: "bow", started_at_ms: 0 }, 100, STILL, () => null),
+      resolveEmotePlayback({ emote_id: "bow", facing_yaw: 0, started_at_ms: 0 }, 100, STILL, () => null),
     ).toEqual({ kind: "over" });
   });
 });

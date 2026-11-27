@@ -9,6 +9,8 @@ import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import { getBowAimWeight } from "@/game/archery/bow-draw-state";
+import { readEmoteFacing } from "@/game/emotes/active-emote";
+import { pickCharacterFacing } from "@/game/character/character-facing";
 
 export interface IUseCharacterRotationControllerInputs {
   modelRef: RefObject<Group | null>;
@@ -44,30 +46,20 @@ export default function useCharacterRotationController(
     ) {
       velocity = opts.physicsEngine.getVelocity(opts.playerId);
     }
-    if (!velocity) return;
-
-    const speed = Math.hypot(velocity[0], velocity[2]);
-    let direction: number;
-    if (
-      opts.isLocalPlayer &&
-      getBowAimWeight(useLocalPlayerBowStore.getState(), performance.now()) > 0
-    ) {
-      // A bow up in the aim: face where it points, whichever way the
-      // archer is walking (the legs strafe under the upper-body clip)
-      direction = useCameraOrientationStore.getState().yaw;
-    } else if (speed > 0.01) {
-      direction = Math.atan2(velocity[0], velocity[2]);
-    } else if (opts.isLocalPlayer) {
-      // Standing still: turn to face the way the camera is aiming, so the
-      // over-the-shoulder view keeps looking at the character's back while
-      // the player pans around. Movement input is camera-relative, so this
-      // agrees with the heading they set off in the moment they move.
-      direction = useCameraOrientationStore.getState().yaw;
-    } else {
-      // Another player at rest: keep facing their last direction of travel.
-      // This client cannot see where they are pointing their own camera.
-      return;
-    }
+    // On the move, the way they go; standing still, the way their emote is
+    // acted out in, else (the local player) where the camera aims — anyone
+    // else keeps facing as they were (see character-facing.ts)
+    const isLocalPlayer: boolean = opts.isLocalPlayer === true;
+    const direction: number | null = pickCharacterFacing({
+      velocity,
+      camera_yaw: isLocalPlayer ? useCameraOrientationStore.getState().yaw : null,
+      aiming_bow:
+        isLocalPlayer &&
+        getBowAimWeight(useLocalPlayerBowStore.getState(), performance.now()) > 0,
+      emote_facing_yaw:
+        opts.playerId !== undefined ? readEmoteFacing(opts.playerId) : null,
+    });
+    if (direction === null) return;
 
     // Smoothly interpolate to the new direction
     const currentY = opts.modelRef.current.rotation.y;

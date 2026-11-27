@@ -3,10 +3,11 @@
 // useHandlePlayerEmotedEvent.ts
 //
 // Plays every `playerEmoted` — the local player's own included, which only
-// ever start from the server's announcement — on the performer's rig (the
-// emote store, read by the animation controller each frame), and words it
-// in the chat of everyone within sight ("Wren waves."). An emote from
-// another world (in flight across a swap) is ignored.
+// ever start from the server's announcement — on the performer's rig, turned
+// the way they faced (the emote store, read by the animation and rotation
+// controllers each frame), and words it in the chat of everyone within
+// sight ("Wren waves."). An emote from another world (in flight across a
+// swap) is ignored.
 
 import { useEffect } from "react";
 import { getEmoteDefinition } from "@lorahworld/common/Emotes";
@@ -48,7 +49,9 @@ export default function useHandlePlayerEmotedEvent(): void {
       if (joined !== null && event.world !== joined) {
         return;
       }
-      usePlayerEmotesStore.getState().startEmote(event.uid, event.emote_id);
+      usePlayerEmotesStore
+        .getState()
+        .startEmote(event.uid, event.emote_id, event.facing_yaw);
 
       const positions = usePlayerMovementsStore.getState().player_positions;
       const name: string | null = performerName(event.uid);

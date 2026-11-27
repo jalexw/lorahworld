@@ -118,8 +118,9 @@ export interface ServerToClientEvents {
   playerHeldItemUpdated: (event: AnnouncePlayerHeldItemUpdatedEvent) => void;
   /**
    * A player acted out an emote (see `@/Emotes`), to their whole world —
-   * the performer included: clients play it on the character's rig and
-   * word it in the chat for onlookers within sight.
+   * the performer included: clients play it on the character's rig, turned
+   * the way the performer faced, and word it in the chat for onlookers
+   * within sight.
    */
   playerEmoted: (event: AnnouncePlayerEmotedEvent) => void;
   /**

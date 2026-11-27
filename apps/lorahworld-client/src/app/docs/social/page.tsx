@@ -135,8 +135,9 @@ export default function DocsSocialPage(): ReactElement {
             Press <kbd>G</kbd> (or the Emotes button on a touch screen) for the emote menu and
             pick one with a click or its number, or type its command into the chat — every
             emote is its own command, and {commandLink("emote")} takes any of their names.
-            Everyone in your world sees your character act it out, and those within sight read
-            it in their chat. Emotes a second apart at the most; nobody sees an emote from a
+            Everyone in your world sees your character act it out, turned the way you are
+            looking — so look at someone to wave at them — and those within sight read it in
+            their chat. Emotes a second apart at the most; nobody sees an emote from a
             spectator.
           </>
         }

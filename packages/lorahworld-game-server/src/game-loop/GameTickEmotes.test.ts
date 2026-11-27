@@ -54,8 +54,8 @@ function worldWith(...uids: string[]): ILorahworldServerGameState {
   return builder.exportState();
 }
 
-function emote(uid: string, emote_id: EmoteId): PlayEmoteRequest {
-  return { type: "playEmote", uid, emote_id, timestamp: Date.now() };
+function emote(uid: string, emote_id: EmoteId, facing_yaw: number = 0): PlayEmoteRequest {
+  return { type: "playEmote", uid, emote_id, facing_yaw, timestamp: Date.now() };
 }
 
 /** Run a tick, returning the next state and the emotes it announced. */
@@ -80,15 +80,22 @@ function tick(
 }
 
 describe("Game tick emote pipeline", () => {
-  test("an emote is announced to the world with the tick it happened on", () => {
+  test("an emote is announced to the world with its facing and the tick it happened on", () => {
     const dancer = crypto.randomUUID();
     const before = worldWith(dancer);
     const server_tick: number = before.server_tick;
 
-    const { state, emoted } = tick(before, [emote(dancer, "dance")]);
+    const { state, emoted } = tick(before, [emote(dancer, "dance", -2)]);
 
     expect(emoted).toEqual([
-      { type: "playerEmoted", world: DEFAULT_WORLD_ID, uid: dancer, emote_id: "dance", server_tick: state.server_tick },
+      {
+        type: "playerEmoted",
+        world: DEFAULT_WORLD_ID,
+        uid: dancer,
+        emote_id: "dance",
+        facing_yaw: -2,
+        server_tick: state.server_tick,
+      },
     ]);
     expect(state.player_emotes?.[dancer]).toEqual({ emote_id: "dance", started_tick: server_tick });
   });

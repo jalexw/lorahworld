@@ -6,10 +6,12 @@
 // (`playerEmoted`). An emote from the dead, from a player nobody may see
 // (a spectator — announcing it would give them away) or inside the
 // cooldown after their last one is dropped. The animation is all the
-// clients': nothing about the player changes. Pure over the state.
+// clients': nothing about the player changes — the facing they asked to
+// act it out in is only passed on, wrapped to [-π, π]. Pure over the state.
 
 import type { PlayEmoteRequest } from "@/SocketEvents/PlayEmoteRequest";
 import { isEmoteCooldownOver } from "@/Emotes/emote-cooldown";
+import { wrapEmoteFacing } from "@/Emotes/emote-facing";
 import type { PlayerEmoteState } from "@/Emotes/PlayerEmoteState";
 import type { ILorahworldServerGameState } from "../../game-state-schema";
 import isPlayerAlive from "../../isPlayerAlive";
@@ -49,7 +51,12 @@ export function resolvePlayEmote(
     emote_id: request.emote_id,
     started_tick: state.server_tick,
   };
-  opts.log({ kind: "emotePlayed", uid, emote_id: request.emote_id });
+  opts.log({
+    kind: "emotePlayed",
+    uid,
+    emote_id: request.emote_id,
+    facing_yaw: wrapEmoteFacing(request.facing_yaw),
+  });
   return null;
 }
 

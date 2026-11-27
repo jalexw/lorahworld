@@ -40,8 +40,8 @@ function world(...uids: string[]): LorahworldServerGameStateBuilder {
   return builder;
 }
 
-function emote(emote_id: EmoteId, uid: string = UID): PlayEmoteRequest {
-  return { type: "playEmote", uid, emote_id, timestamp: Date.now() };
+function emote(emote_id: EmoteId, uid: string = UID, facing_yaw: number = 0): PlayEmoteRequest {
+  return { type: "playEmote", uid, emote_id, facing_yaw, timestamp: Date.now() };
 }
 
 describe("playing an emote", () => {
@@ -49,10 +49,10 @@ describe("playing an emote", () => {
     const builder = world(UID);
     const tick: number = builder.exportState().server_tick;
 
-    builder.applyPlayEmote(emote("wave"));
+    builder.applyPlayEmote(emote("wave", UID, 1.25));
 
     expect(builder.drainEmoteLog()).toEqual([
-      { kind: "emotePlayed", uid: UID, emote_id: "wave" },
+      { kind: "emotePlayed", uid: UID, emote_id: "wave", facing_yaw: 1.25 },
     ]);
     const state = builder.exportState();
     expect(state.player_emotes?.[UID]).toEqual({ emote_id: "wave", started_tick: tick });
@@ -76,18 +76,25 @@ describe("playing an emote", () => {
     state.server_tick = started + COOLDOWN_TICKS;
     builder.applyPlayEmote(emote("sit"));
     expect(builder.drainEmoteLog()).toEqual([
-      { kind: "emotePlayed", uid: UID, emote_id: "sit" },
+      { kind: "emotePlayed", uid: UID, emote_id: "sit", facing_yaw: 0 },
     ]);
   });
 
   test("each player's cooldown is their own", () => {
     const builder = world(UID, OTHER);
-    builder.applyPlayEmote(emote("wave", UID));
-    builder.applyPlayEmote(emote("bow", OTHER));
+    builder.applyPlayEmote(emote("wave", UID, -0.5));
+    builder.applyPlayEmote(emote("bow", OTHER, 2));
     expect(builder.drainEmoteLog()).toEqual([
-      { kind: "emotePlayed", uid: UID, emote_id: "wave" },
-      { kind: "emotePlayed", uid: OTHER, emote_id: "bow" },
+      { kind: "emotePlayed", uid: UID, emote_id: "wave", facing_yaw: -0.5 },
+      { kind: "emotePlayed", uid: OTHER, emote_id: "bow", facing_yaw: 2 },
     ]);
+  });
+
+  test("the facing goes out wrapped to [-π, π], the same way round", () => {
+    const builder = world(UID);
+    builder.applyPlayEmote(emote("point", UID, (5 * Math.PI) / 2));
+    const [entry] = builder.drainEmoteLog();
+    expect(entry?.facing_yaw).toBeCloseTo(Math.PI / 2, 12);
   });
 
   test("the dead cannot emote", () => {

@@ -22,6 +22,7 @@ import type { TalkToNpcRequest } from "@/SocketEvents/TalkToNpcRequest";
 import type { ChooseDialogOptionRequest } from "@/SocketEvents/ChooseDialogOptionRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
+import type { PlayEmoteRequest } from "@/SocketEvents/PlayEmoteRequest";
 import {
   forgetHeldItem,
   refreshHeldItems,
@@ -160,6 +161,9 @@ import {
   forgetNpcConversation,
   type INpcDialogOpts,
   type TNpcLogEntry,
+  resolvePlayEmote,
+  forgetPlayerEmote,
+  type TEmoteLogEntry,
   type ICombatSimulationOpts,
   type IArcherySimulationOpts,
   type IBlockEditSimulationOpts,
@@ -273,6 +277,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * ended); drained per tick for the broadcast.
    */
   private npcLog: TNpcLogEntry[] = [];
+  /** Emotes players acted out (see simulation/emotes/); drained per tick for the broadcast. */
+  private emoteLog: TEmoteLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -513,6 +519,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
     forgetPlayerTutorial(this._state, uid);
     forgetNpcConversation(this._state, uid);
+    forgetPlayerEmote(this._state, uid);
     setPlayerDungeonsCleared(this._state, uid, []);
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
@@ -1208,6 +1215,26 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public drainNpcLog(): readonly TNpcLogEntry[] {
     const entries: TNpcLogEntry[] = this.npcLog;
     this.npcLog = [];
+    return entries;
+  }
+
+  /** See simulation/emotes/apply-play-emote.ts. */
+  public applyPlayEmote(request: PlayEmoteRequest): void {
+    resolvePlayEmote(
+      {
+        state: this._state,
+        tickrate: this.config.tickrate,
+        log: (entry: TEmoteLogEntry): void => {
+          this.emoteLog.push(entry);
+        },
+      },
+      request,
+    );
+  }
+
+  public drainEmoteLog(): readonly TEmoteLogEntry[] {
+    const entries: TEmoteLogEntry[] = this.emoteLog;
+    this.emoteLog = [];
     return entries;
   }
 

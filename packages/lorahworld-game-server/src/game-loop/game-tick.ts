@@ -12,6 +12,7 @@ import StateBuilder, {
   type TDungeonLogEntry,
   type TTutorialLogEntry,
   type TNpcLogEntry,
+  type TEmoteLogEntry,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import {
@@ -99,6 +100,8 @@ function gameTick({
     stateBuilder.drainTutorialLog();
   // Conversations with NPCs the inputs began or moved on
   const npcLog: readonly TNpcLogEntry[] = stateBuilder.drainNpcLog();
+  // Emotes the inputs acted out
+  const emoteLog: readonly TEmoteLogEntry[] = stateBuilder.drainEmoteLog();
   // Answers to the admin per-player commands applied while processing
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
@@ -219,6 +222,7 @@ function gameTick({
     dungeonLog,
     tutorialLog: [...inputTutorialLog, ...simulateTutorialLog],
     npcLog,
+    emoteLog,
     terrain_generator: opts.terrain_generator,
   }));
 

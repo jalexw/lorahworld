@@ -183,6 +183,7 @@ export {
 export * from "./dungeon";
 export * from "./tutorial";
 export * from "./npcs";
+export * from "./emotes";
 export { topUpPlayerItems, type IToppedUpItem } from "./top-up-items";
 export {
   applyInventoryOnDeathSetting,

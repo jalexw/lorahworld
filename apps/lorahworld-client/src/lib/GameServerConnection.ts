@@ -64,6 +64,9 @@ import type {
   EditTerrainResponse,
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
+  SendPrivateMessageRequest,
+  SendPrivateMessageResponse,
+  PlayEmoteRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
@@ -431,6 +434,41 @@ class GameServerConnection {
   public deleteCharacter(request: DeleteCharacterRequest): void {
     this.io.emit('deleteCharacter', request);
     return;
+  }
+
+  /**
+   * Act out an emote (the emote menu, the chat's /emote): the world plays
+   * it back to everyone in it, this client included, as a `playerEmoted`.
+   */
+  public playEmote(request: PlayEmoteRequest): void {
+    this.io.emit("playEmote", request);
+  }
+
+  /**
+   * Whisper to one other player (the chat's /msg and /r). Resolves with the
+   * server's acknowledgement — whom it reached, or a refusal with a reason —
+   * and rejects if none arrives within `timeoutMs`. The whisper itself comes
+   * back as a `privateMessage`, like the recipient's copy.
+   */
+  public sendPrivateMessage(
+    request: SendPrivateMessageRequest,
+    timeoutMs: number,
+  ): Promise<SendPrivateMessageResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "sendPrivateMessage",
+          request,
+          (err: Error | null, response: SendPrivateMessageResponse): void => {
+            if (err) {
+              reject(new Error(`No response from the server within ${timeoutMs}ms.`));
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
   }
 
   public sendChatMessage(request: SendChatMessageRequest): void {

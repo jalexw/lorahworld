@@ -24,6 +24,7 @@ import type { IWorldDeletionController } from "@/admin/WorldDeletionController";
 import type { IWorldSwapController } from "@/world/WorldSwapController";
 import type { IAdminPlayerCommandController } from "@/admin/AdminPlayerCommandController";
 import type { IServerPerfReporter } from "@/perf/ServerPerfMonitor";
+import type { IServerPlayerListBroadcaster } from "./server-info/ServerPlayerListBroadcaster";
 
 /** A connected client, typed with the shared wire protocol. */
 export type TGameServerSocket = IGameServerSocket;
@@ -68,6 +69,12 @@ export interface ISocketHandlerDependencies {
    * queryServerPerformance command; omitted (tests) means none is kept.
    */
   perf?: IServerPerfReporter;
+  /**
+   * Sends every client the player list again once who is connected changes
+   * (a socket connecting or disconnecting); omitted (tests) means the list
+   * only goes out when asked for.
+   */
+  playerList?: IServerPlayerListBroadcaster;
   /**
    * Public (wire-safe) config, already stripped of server-only flags — see
    * toPublicServerConfig in utils/config.ts.

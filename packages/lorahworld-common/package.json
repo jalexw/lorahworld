@@ -231,6 +231,16 @@
       "import": "./dist/Tutorial/*.js",
       "require": "./dist/Tutorial/*.js"
     },
+    "./Emotes": {
+      "types": "./dist/Emotes/index.d.ts",
+      "import": "./dist/Emotes/index.js",
+      "require": "./dist/Emotes/index.js"
+    },
+    "./Emotes/*": {
+      "types": "./dist/Emotes/*.d.ts",
+      "import": "./dist/Emotes/*.js",
+      "require": "./dist/Emotes/*.js"
+    },
     "./Npcs": {
       "types": "./dist/Npcs/index.d.ts",
       "import": "./dist/Npcs/index.js",

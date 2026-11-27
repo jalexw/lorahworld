@@ -17,6 +17,8 @@ import type { CraftItemRequest } from "@/SocketEvents/CraftItemRequest";
 import type { TalkToNpcRequest } from "@/SocketEvents/TalkToNpcRequest";
 import type { ChooseDialogOptionRequest } from "@/SocketEvents/ChooseDialogOptionRequest";
 import type { TNpcLogEntry } from "./simulation/npcs/npc-log";
+import type { TEmoteLogEntry } from "./simulation/emotes/emote-log";
+import type { PlayEmoteRequest } from "@/SocketEvents/PlayEmoteRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
@@ -118,6 +120,10 @@ export interface IGameStateBuilder {
   applyChooseDialogOption(request: ChooseDialogOptionRequest): void;
   /** Where players' conversations with NPCs stand, since the last drain. */
   drainNpcLog(): readonly TNpcLogEntry[];
+  /** Act out an emote, unless dead, unseen or inside the cooldown (see simulation/emotes/). */
+  applyPlayEmote(request: PlayEmoteRequest): void;
+  /** The emotes acted out since the last drain. */
+  drainEmoteLog(): readonly TEmoteLogEntry[];
   applyEquipItem(request: EquipItemRequest): void;
   applyUnequipItem(request: UnequipItemRequest): void;
   /** The player holds another hotbar slot (see simulation/apply-held-items.ts). */

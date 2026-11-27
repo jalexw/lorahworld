@@ -30,5 +30,7 @@ export default function setupConnectionHandlers(
     const context: ISocketHandlerContext = { ...dependencies, socket };
     registerSocketEventHandlers(context, handlers);
     socket.on("disconnect", createDisconnectListener(context));
+    // Everyone's player list gains the newcomer
+    dependencies.playerList?.schedule();
   });
 }

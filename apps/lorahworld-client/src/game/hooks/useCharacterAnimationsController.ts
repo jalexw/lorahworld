@@ -20,6 +20,8 @@ import useLocalPlayerCombatStore, {
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
+import { readActiveEmoteClip } from "@/game/emotes/active-emote";
+import type { CharacterAnimationClipId } from "@/game/character/CharacterAnimations/CharacterAnimationClipLoaders";
 
 /**
  * The slice of a movement snapshot the animation pick depends on. A player's
@@ -44,7 +46,8 @@ export interface IUseCharacterAnimationsControllerInputs {
    * When set for the locally-controlled player, the animation follows the
    * predicted velocity instead of waiting on the next server broadcast, and
    * one-shot combat actions (attack swings, spell casts, a bow drawn and
-   * loosed) override the movement animation while they play.
+   * loosed) override the movement animation while they play. Any player's
+   * emote (see `game/emotes/`) does too, for as long as it plays.
    */
   isLocalPlayer?: boolean;
   physicsEngine?: IPhysicsEngine | null;
@@ -52,6 +55,13 @@ export interface IUseCharacterAnimationsControllerInputs {
 
 /** Seconds to crossfade between animation clips */
 const ANIMATION_FADE_SECONDS = 0.15;
+
+/** A one-shot playing over the movement clip: a combat action or an emote. */
+interface IActiveOneShot {
+  clipId: string;
+  startedAtMs: number;
+  playbackRate: number;
+}
 
 /** The active one-shot combat action, or null once it has played out. */
 function getActiveCombatAction(
@@ -139,10 +149,27 @@ export function useCharacterAnimationsController(
       sprinting,
     );
     const combatAction = getActiveCombatAction(opts.isLocalPlayer);
+    // An emote plays while no combat action does — and a combat action
+    // begun after it breaks it off — for the local player and everyone else
+    const emote =
+      opts.uid === undefined
+        ? null
+        : readActiveEmoteClip(
+            opts.uid,
+            { velocity, crouching },
+            (clip_id: CharacterAnimationClipId): number | null =>
+              actions.hasAction(clip_id)
+                ? (actions.getAction(clip_id)?.getClip().duration ?? null)
+                : null,
+            opts.isLocalPlayer
+              ? (useLocalPlayerCombatStore.getState().action?.startedAtMs ?? null)
+              : null,
+          );
+    const oneShot: IActiveOneShot | null =
+      combatAction ??
+      (emote ? { clipId: emote.clipId, startedAtMs: emote.startedAtMs, playbackRate: 1 } : null);
     const combat: string | null =
-      combatAction && actions.hasAction(combatAction.clipId)
-        ? combatAction.clipId
-        : null;
+      oneShot && actions.hasAction(oneShot.clipId) ? oneShot.clipId : null;
     if (!actions.hasAction(movement)) {
       console.warn(`Desired animation '${movement}' not found in actions.`);
       return;
@@ -170,7 +197,7 @@ export function useCharacterAnimationsController(
     const horizontalSpeed: number = velocity
       ? Math.hypot(velocity[0], velocity[2])
       : 0;
-    const combatRate: number = combatAction?.playbackRate ?? 1;
+    const combatRate: number = oneShot?.playbackRate ?? 1;
     baseAction.timeScale =
       pick.baseMovement !== null
         ? locomotionPlaybackRate(
@@ -183,7 +210,7 @@ export function useCharacterAnimationsController(
     }
 
     const combatActionStartedAtMs: number | null =
-      combatAction?.startedAtMs ?? null;
+      oneShot?.startedAtMs ?? null;
     // The actions this frame continues from (null on a fresh mixer)
     const previous: ILastApplied | null =
       last !== null && last.actions === actions ? last : null;

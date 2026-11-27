@@ -267,6 +267,12 @@ export default function processInputs({
         state.applySuicide(input);
         continue;
 
+      // An emote: logged for the world to see, unless the player is dead,
+      // unseen or inside the emote cooldown (see simulation/emotes/)
+      case "playEmote":
+        state.applyPlayEmote(input);
+        continue;
+
       // Admin whole-world command: switch the weather (the main thread has
       // already checked the world's atmosphere can have it)
       case "setWeather":

@@ -702,7 +702,12 @@ mobs) and
 needs an `ICharacterMovementSnapshot` (velocity, optional crouch) behind its
 `movementRef`, so a mob wearing the rig animates through the same hook
 (`game/world/mobs/MobRigAnimator.tsx`).
-One-shot combat
+Emote clips (`clips/emotes/`, one per emote of `@lorahworld/common/Emotes`;
+see the `social` skill) ride the same one-shot slot for *every* rig with a
+uid — remote players included, which play no combat one-shots — read each
+frame from the emote store by `game/emotes/active-emote.ts`; a combat
+action wins over an emote and one begun after it breaks it off, and a
+whole-body emote ends when the character moves off. One-shot combat
 clips (`clampWhenFinished`) override the movement pick for their duration:
 `useCombatControls` records the action in
 `game/stores/useLocalPlayerCombatStore.ts` (with an optional `playbackRate` —

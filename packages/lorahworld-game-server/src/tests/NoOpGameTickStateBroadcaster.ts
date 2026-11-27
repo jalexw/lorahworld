@@ -25,6 +25,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     inventoryUpdated: () => {},
     playerEquipmentUpdated: () => {},
     playerHeldItemUpdated: () => {},
+    playerEmoted: () => {},
     skillsUpdated: () => {},
     droppedItemUpdated: () => {},
     droppedItemRemoved: () => {},

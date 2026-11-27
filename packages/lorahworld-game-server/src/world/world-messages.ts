@@ -41,6 +41,7 @@ import type {
   UnequipItemRequest,
   SelectHeldItemRequest,
   AnnouncePlayerHeldItemUpdatedEvent,
+  AnnouncePlayerEmotedEvent,
   AnnouncePlayerEquipmentUpdatedEvent,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -48,6 +49,7 @@ import type {
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
+  PlayEmoteRequest,
   StartDrawingBowRequest,
   ReleaseBowRequest,
   SpendSkillPointRequest,
@@ -191,6 +193,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
   | { type: "input"; kind: "selectHeldItem"; request: SelectHeldItemRequest }
   | { type: "input"; kind: "suicide"; request: SuicideRequest }
+  | { type: "input"; kind: "playEmote"; request: PlayEmoteRequest }
   | { type: "input"; kind: "startDrawingBow"; request: StartDrawingBowRequest }
   | { type: "input"; kind: "releaseBow"; request: ReleaseBowRequest }
   | { type: "input"; kind: "spendSkillPoint"; request: SpendSkillPointRequest }
@@ -356,6 +359,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }
   | { type: "broadcast"; event: "playerEquipmentUpdated"; payload: AnnouncePlayerEquipmentUpdatedEvent }
   | { type: "broadcast"; event: "playerHeldItemUpdated"; payload: AnnouncePlayerHeldItemUpdatedEvent }
+  | { type: "broadcast"; event: "playerEmoted"; payload: AnnouncePlayerEmotedEvent }
   | { type: "broadcast"; event: "skillsUpdated"; payload: AnnounceSkillsUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }

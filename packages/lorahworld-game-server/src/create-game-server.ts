@@ -30,6 +30,7 @@ import WorldWeatherController from "@/admin/WorldWeatherController";
 import DungeonController from "@/dungeons/DungeonController";
 import ServerPerfMonitor from "@/perf/ServerPerfMonitor";
 import setupConnectionHandlers from "@/setup-connection-handlers";
+import { ServerPlayerListBroadcaster } from "@/socket-handlers/server-info/ServerPlayerListBroadcaster";
 import type { IGameServerStorage } from "@/storage/IGameServerStorage";
 import type { IGameServer } from "@/transport/GameServerTransport";
 import tutorialWorldRowOpts from "@/tutorial/tutorial-world-row";
@@ -218,8 +219,22 @@ export async function createGameServer(
     onWorldClosed: (summary): void => {
       dungeonController.onWorldClosed(summary);
     },
+    // Who plays where changed: everyone's player list is sent again
+    // (closure over the broadcaster declared below, like the portals')
+    onPlayersChanged: (): void => {
+      playerList.schedule();
+    },
     perf: opts.perf,
     onPerfReport: (report): void => perfMonitor.onWorldReport(report),
+  });
+
+  // Every client's list of who is online and where, sent again whenever
+  // that changes (connections and disconnections tell it too)
+  const playerList = new ServerPlayerListBroadcaster({
+    server,
+    worlds: worldManager,
+    admins: storage.admins,
+    logger,
   });
 
   // Dungeons: created on the first step through a rift, dropped once
@@ -349,6 +364,7 @@ export async function createGameServer(
       }
       autosaveTimer.stop();
       perfMonitor.stop();
+      playerList.dispose();
       const summary: IWorldManagerShutdownSummary = await worldManager.shutdown();
       logger.log(
         `Game server stopped: closed ${summary.worlds} world(s), saving ${summary.players} player(s) still in them.`,
@@ -377,6 +393,7 @@ export async function createGameServer(
     listWorlds: () => storage.worlds.list(),
     listWorldDungeons: () => storage.dungeons.list(),
     perf: perfMonitor,
+    playerList,
     config: opts.publicConfig ?? config,
   });
 

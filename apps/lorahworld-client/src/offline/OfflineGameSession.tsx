@@ -24,6 +24,7 @@ import type GameServerConnection from "@/lib/GameServerConnection";
 import GameServerCharactersWatcher from "@/app/(authenticated)/game/GameServerCharactersWatcher";
 import GameServerChatWatcher from "@/app/(authenticated)/game/GameServerChatWatcher";
 import GameServerAdminStatusWatcher from "@/app/(authenticated)/game/GameServerAdminStatusWatcher";
+import GameServerPlayerListWatcher from "@/app/(authenticated)/game/GameServerPlayerListWatcher";
 import connectLocalGameServer, {
   type LocalGameServerSession,
 } from "./connect-local-game-server";
@@ -159,6 +160,7 @@ export default function OfflineGameSession({
           )}
           <GameServerCharactersWatcher />
           <GameServerChatWatcher />
+          <GameServerPlayerListWatcher />
           <GameServerAdminStatusWatcher />
         </GameServerConnectionContext.Provider>
       </ControlledPlayerUserIdContext.Provider>

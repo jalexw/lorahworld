@@ -23,6 +23,9 @@ import building from "./commands/building";
 import pvp from "./commands/pvp";
 import rift from "./commands/rift";
 import ping from "./commands/ping";
+import msg from "./commands/msg";
+import reply from "./commands/reply";
+import emote, { createEmoteShortcutCommands } from "./commands/emote";
 import portal from "./commands/portal";
 import suicide from "./commands/suicide";
 import time from "./commands/time";
@@ -35,6 +38,12 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   help: createHelpChatCommand(() => listChatCommandHelp(CHAT_COMMANDS)),
   clear,
   ping,
+  // Whispers: one player to another
+  msg,
+  r: reply,
+  // Emotes: /emote <name>, and each emote as its own command (/wave…)
+  emote,
+  ...createEmoteShortcutCommands(),
   suicide,
   exit,
   portal,

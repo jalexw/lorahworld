@@ -92,6 +92,7 @@ import type {
   HealPlayerResponse,
   PlaceBlockRequest,
   SuicideRequest,
+  PlayEmoteRequest,
   SetItemAbilityRequest,
   ChestTransferRequest,
   TalkToNpcRequest,
@@ -102,6 +103,7 @@ import type {
   SetMobSpawningResponse,
   SwapWorldResponse,
   SendServerAnnouncementResponse,
+  SendPrivateMessageResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
   DefaultChunkRenderDistance,
@@ -116,6 +118,7 @@ import {
   createAnnounceServerMessageEventSchema,
   createAnnounceServerConfigEventSchema,
   createAnnounceServerPlayerListEventSchema,
+  createAnnouncePrivateMessageEventSchema,
   createQueryWorldsResponseSchema,
   createQueryServerPerformanceResponseSchema,
   type QueryServerPerformanceResponse,
@@ -123,6 +126,7 @@ import {
 import type { ServerPerfReport } from "@lorahworld/common/Perf";
 import { z } from "zod";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import type { GameModeId } from "@lorahworld/common/GameModes";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -294,6 +298,14 @@ function setup(
   joinCalls: JoinGameRequest[];
   /** Seed this to make the fake WorldManager report a joined character. */
   joinedCharacters: Map<string, IJoinedCharacterReference>;
+  /** Seed this (socket id => world id) to say which world a joined socket is in. */
+  joinedWorlds: Map<string, string>;
+  /** Seed this (uid => game mode) for players outside survival. */
+  gameModes: Map<string, GameModeId>;
+  /** playEmote requests forwarded into the fake WorldManager, with the socket. */
+  emoteCalls: { socket_id: string; request: PlayEmoteRequest }[];
+  /** How often the player list broadcaster was asked to send the list again. */
+  playerListSchedules: { count: number };
   /** Events broadcast to every connected socket via server.emit. */
   broadcasts: { event: string; payload: unknown }[];
   /** setTime commands that made it past the admin check. */
@@ -362,6 +374,10 @@ function setup(
 } {
   const joinCalls: JoinGameRequest[] = [];
   const joinedCharacters = new Map<string, IJoinedCharacterReference>();
+  const joinedWorlds = new Map<string, string>();
+  const gameModes = new Map<string, GameModeId>();
+  const emoteCalls: { socket_id: string; request: PlayEmoteRequest }[] = [];
+  const playerListSchedules: { count: number } = { count: 0 };
   const broadcasts: { event: string; payload: unknown }[] = [];
   const loadedWorlds = new Map<
     string,
@@ -379,6 +395,28 @@ function setup(
     },
     getSocketCharacter: (socketId: string): IJoinedCharacterReference | null =>
       joinedCharacters.get(socketId) ?? null,
+    getSocketWorldId: (socketId: string): string | null =>
+      joinedWorlds.get(socketId) ?? null,
+    getPlayerGameMode: (uid: string): GameModeId => gameModes.get(uid) ?? "survival",
+    // Like the real one: a playing player, by uid or character name (any case)
+    findConnectedPlayer: (target: string) => {
+      const wanted: string = target.trim().toLowerCase();
+      for (const [socket_id, character] of joinedCharacters) {
+        const uid: string | undefined = namespaceSockets.get(socket_id)?.data.uid;
+        if (uid && (uid === target || character.character_name.toLowerCase() === wanted)) {
+          return {
+            uid,
+            world_id: joinedWorlds.get(socket_id) ?? "lorahworld",
+            character_name: character.character_name,
+          };
+        }
+      }
+      return null;
+    },
+    playEmote: (socket_id: string, request: PlayEmoteRequest): void => {
+      emoteCalls.push({ socket_id, request });
+    },
+    leave: (): void => {},
     getWorld: (worldId: string) => loadedWorlds.get(worldId),
     placeBlock: (_socketId: string, request: PlaceBlockRequest): void => {
       placeBlockCalls.push(request);
@@ -903,6 +941,12 @@ function setup(
     adminPlayerCommands,
     listWorlds,
     perf: { report: (): ServerPerfReport => FAKE_PERF_REPORT },
+    playerList: {
+      schedule: (): void => {
+        playerListSchedules.count += 1;
+      },
+      dispose: (): void => {},
+    },
     config: TEST_SERVER_CONFIG,
   });
   if (!connectionHandler) {
@@ -922,6 +966,10 @@ function setup(
     socket,
     joinCalls,
     joinedCharacters,
+    joinedWorlds,
+    gameModes,
+    emoteCalls,
+    playerListSchedules,
     broadcasts,
     setTimeCalls,
     existingWorlds,
@@ -3364,5 +3412,215 @@ describe("setupConnectionHandlers queryServerPerformance", () => {
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can read the server's performance report." },
     ]);
+  });
+});
+
+describe("setupConnectionHandlers queryServerPlayerList whereabouts", () => {
+  test("names the world each playing player is in", async () => {
+    const { socket, trigger, connectSocket, joinedCharacters, joinedWorlds } =
+      setup(AUTHED_UID);
+    connectSocket(OTHER_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
+    });
+    joinedWorlds.set("socket-2", "other_world");
+
+    trigger("queryServerPlayerList");
+    await flush();
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(response!.payload);
+    expect(event.players.find((p) => p.uid === OTHER_UID)?.world).toBe("other_world");
+    // Still in the lobby: no world
+    expect(event.players.find((p) => p.uid === AUTHED_UID)?.world).toBeUndefined();
+  });
+
+  test("keeps a spectator's world to itself", async () => {
+    const { socket, trigger, connectSocket, joinedCharacters, joinedWorlds, gameModes } =
+      setup(AUTHED_UID);
+    connectSocket(OTHER_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
+    });
+    joinedWorlds.set("socket-2", "lorahworld");
+    gameModes.set(OTHER_UID, "spectator");
+
+    trigger("queryServerPlayerList");
+    await flush();
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(response!.payload);
+    const spectator = event.players.find((p) => p.uid === OTHER_UID);
+    expect(spectator?.character_name).toBe("player_one");
+    expect(spectator?.world).toBeUndefined();
+  });
+});
+
+describe("setupConnectionHandlers player list updates", () => {
+  test("a connection and a disconnection each ask for the list to go out again", () => {
+    const { connectSocket, playerListSchedules } = setup(AUTHED_UID);
+    // The setup's own socket connected
+    expect(playerListSchedules.count).toBe(1);
+    const other = connectSocket(OTHER_UID, "socket-2");
+    expect(playerListSchedules.count).toBe(2);
+    other.handlers.get("disconnect")!("transport close");
+    expect(playerListSchedules.count).toBe(3);
+  });
+});
+
+describe("setupConnectionHandlers sendPrivateMessage", () => {
+  const SENDER_CHARACTER: IJoinedCharacterReference = {
+    character_id: CHARACTER_ID,
+    character_name: "Lorah",
+    character_appearance: DefaultCharacterAppearance,
+  };
+  const RECIPIENT_CHARACTER: IJoinedCharacterReference = {
+    character_id: "55555555-5555-5555-5555-555555555555",
+    character_name: "Sir Wren",
+    character_appearance: DefaultCharacterAppearance,
+  };
+  const BYSTANDER_UID = "66666666-6666-6666-6666-666666666666";
+
+  /** The sender (socket-1, in a world), the recipient in a world and in the lobby, a bystander. */
+  function whisperSetup() {
+    const harness = setup(AUTHED_UID);
+    harness.joinedCharacters.set("socket-1", SENDER_CHARACTER);
+    const recipient = harness.connectSocket(OTHER_UID, "socket-2");
+    harness.joinedCharacters.set("socket-2", RECIPIENT_CHARACTER);
+    // The recipient's other tab, still in the lobby
+    const recipientLobby = harness.connectSocket(OTHER_UID, "socket-3");
+    // The sender's other tab, in the lobby too
+    const senderLobby = harness.connectSocket(AUTHED_UID, "socket-4");
+    const bystander = harness.connectSocket(BYSTANDER_UID, "socket-5");
+    harness.joinedCharacters.set("socket-5", {
+      ...RECIPIENT_CHARACTER,
+      character_id: "77777777-7777-7777-7777-777777777777",
+      character_name: "Bystander",
+    });
+    return { ...harness, recipient, recipientLobby, senderLobby, bystander };
+  }
+
+  function whispersTo(socket: FakeSocket): unknown[] {
+    return socket.emitted.filter((e) => e.event === "privateMessage").map((e) => e.payload);
+  }
+
+  test("reaches every connection of both players and nobody else", () => {
+    const { trigger, socket, recipient, recipientLobby, senderLobby, bystander, broadcasts } =
+      whisperSetup();
+    const responses: SendPrivateMessageResponse[] = [];
+    trigger(
+      "sendPrivateMessage",
+      { to: "sir wren", message: "  meet me at the well  " },
+      (response: SendPrivateMessageResponse) => responses.push(response),
+    );
+
+    expect(responses).toEqual([
+      { ok: true, to: { uid: OTHER_UID, character_name: "Sir Wren" } },
+    ]);
+    const whisper = createAnnouncePrivateMessageEventSchema(z).parse(whispersTo(recipient)[0]);
+    expect(whisper.from).toEqual({ uid: AUTHED_UID, character_name: "Lorah" });
+    expect(whisper.to).toEqual({ uid: OTHER_UID, character_name: "Sir Wren" });
+    expect(whisper.message).toBe("meet me at the well");
+    for (const tab of [socket, recipient, recipientLobby, senderLobby]) {
+      expect(whispersTo(tab)).toHaveLength(1);
+    }
+    expect(whispersTo(bystander)).toHaveLength(0);
+    // Never broadcast to the whole server
+    expect(broadcasts.filter((b) => b.event === "privateMessage")).toHaveLength(0);
+  });
+
+  test("finds the recipient by uid too", () => {
+    const { trigger, recipient } = whisperSetup();
+    const responses: SendPrivateMessageResponse[] = [];
+    trigger("sendPrivateMessage", { to: OTHER_UID, message: "hi" }, (r: SendPrivateMessageResponse) =>
+      responses.push(r),
+    );
+    expect(responses[0]?.ok).toBe(true);
+    expect(whispersTo(recipient)).toHaveLength(1);
+  });
+
+  test("refuses a recipient who is not playing", () => {
+    const { trigger, recipient } = whisperSetup();
+    const responses: SendPrivateMessageResponse[] = [];
+    trigger("sendPrivateMessage", { to: "Nobody", message: "hi" }, (r: SendPrivateMessageResponse) =>
+      responses.push(r),
+    );
+    expect(responses).toEqual([
+      { ok: false, reason: "No player named 'Nobody' is playing right now." },
+    ]);
+    expect(whispersTo(recipient)).toHaveLength(0);
+  });
+
+  test("refuses a whisper to oneself", () => {
+    const { trigger, socket } = whisperSetup();
+    const responses: SendPrivateMessageResponse[] = [];
+    trigger("sendPrivateMessage", { to: "LORAH", message: "hi" }, (r: SendPrivateMessageResponse) =>
+      responses.push(r),
+    );
+    expect(responses).toEqual([{ ok: false, reason: "You cannot whisper to yourself." }]);
+    expect(whispersTo(socket)).toHaveLength(0);
+  });
+
+  test("refuses a sender still in the lobby", () => {
+    const { senderLobby, recipient } = whisperSetup();
+    const responses: SendPrivateMessageResponse[] = [];
+    senderLobby.handlers.get("sendPrivateMessage")!(
+      { to: "Sir Wren", message: "hi" },
+      (r: SendPrivateMessageResponse) => responses.push(r),
+    );
+    expect(responses).toEqual([{ ok: false, reason: "Join the game to send whispers." }]);
+    expect(whispersTo(recipient)).toHaveLength(0);
+  });
+
+  test("refuses an empty or overlong whisper", () => {
+    const { trigger, recipient } = whisperSetup();
+    const responses: SendPrivateMessageResponse[] = [];
+    const collect = (r: SendPrivateMessageResponse): void => {
+      responses.push(r);
+    };
+    trigger("sendPrivateMessage", { to: "Sir Wren", message: "   " }, collect);
+    trigger("sendPrivateMessage", { to: "Sir Wren", message: "a".repeat(257) }, collect);
+    trigger("sendPrivateMessage", { message: "hi" }, collect);
+    expect(responses.map((r) => r.ok)).toEqual([false, false, false]);
+    expect(whispersTo(recipient)).toHaveLength(0);
+  });
+
+  test("refuses a socket with no authenticated uid", () => {
+    const { connectSocket } = whisperSetup();
+    const anonymous = connectSocket(undefined, "socket-9");
+    const responses: SendPrivateMessageResponse[] = [];
+    anonymous.handlers.get("sendPrivateMessage")!(
+      { to: "Sir Wren", message: "hi" },
+      (r: SendPrivateMessageResponse) => responses.push(r),
+    );
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+
+  test("still whispers for a client that sent no acknowledgement", () => {
+    const { trigger, recipient } = whisperSetup();
+    trigger("sendPrivateMessage", { to: "Sir Wren", message: "hi" });
+    expect(whispersTo(recipient)).toHaveLength(1);
+  });
+});
+
+describe("setupConnectionHandlers playEmote", () => {
+  test("forwards a valid emote into the socket's world", () => {
+    const { trigger, emoteCalls, socket } = setup(AUTHED_UID);
+    const request: PlayEmoteRequest = {
+      type: "playEmote",
+      uid: AUTHED_UID,
+      emote_id: "wave",
+      timestamp: 1,
+    };
+    trigger("playEmote", request);
+    expect(emoteCalls).toEqual([{ socket_id: socket.id, request }]);
+  });
+
+  test("drops an emote that is not in the registry", () => {
+    const { trigger, emoteCalls } = setup(AUTHED_UID);
+    trigger("playEmote", { type: "playEmote", uid: AUTHED_UID, emote_id: "moonwalk", timestamp: 1 });
+    expect(emoteCalls).toHaveLength(0);
   });
 });

@@ -31,6 +31,7 @@ import type {
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
+  PlayEmoteRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   EquipItemRequest,
@@ -216,6 +217,13 @@ export interface IWorldManagerOpts {
    * emptied out, or was closed), e.g. to delete a cleared dungeon.
    */
   onWorldClosed?: (summary: IWorldHandleClosedSummary) => void;
+  /**
+   * Invoked whenever who is playing where changes — a socket joins a world
+   * or leaves one (a world deleted under it included), or a player's game
+   * mode changes (an unseen player's world is not listed) — so the server's
+   * player list can be sent out again.
+   */
+  onPlayersChanged?: () => void;
   /** How world workers' game loop profilers report (unset = the defaults). */
   perf?: IPerfReportingConfig;
   /** Each world worker's game loop performance over each report window. */
@@ -459,6 +467,7 @@ export class WorldManager {
       character_name: character.name,
       character_appearance: character.appearance,
     });
+    this.opts.onPlayersChanged?.();
     // Enqueue the join before awaiting room membership so it is ordered ahead
     // of any later inputs from this socket.
     const resolved: WorldJoinRequest = {
@@ -908,6 +917,22 @@ export class WorldManager {
   }
 
   /**
+   * Forward an emote into the socket's world (uid stamped, as above — a
+   * player can only ever emote as themselves).
+   */
+  public playEmote(socketId: string, request: PlayEmoteRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "playEmote",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /**
    * Forward a terrain query into the socket's world. The uid is stamped from
    * the socket's association (like the combat actions), so the query is
    * answered to the requesting player's room and bounded around *their*
@@ -936,6 +961,7 @@ export class WorldManager {
     if (!association) {
       return;
     }
+    this.opts.onPlayersChanged?.();
     void socket.leave(this.roomName(association.world_id));
     void socket.leave(playerRoomName(association.world_id, association.uid));
     const handle = this.worlds.get(association.world_id);
@@ -1073,6 +1099,8 @@ export class WorldManager {
     } else {
       this.playerGameModes.set(uid, game_mode);
     }
+    // Whether the player list may say where they are follows the mode
+    this.opts.onPlayersChanged?.();
   }
 
   /**
@@ -1218,6 +1246,7 @@ export class WorldManager {
       await handle.close();
     }
     if (kicked.length > 0) {
+      this.opts.onPlayersChanged?.();
       this.opts.logger.log(
         `Kicked ${kicked.length} player(s) out of world '${worldId}' for its deletion.`,
       );

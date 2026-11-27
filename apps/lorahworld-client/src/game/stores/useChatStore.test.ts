@@ -100,3 +100,39 @@ describe("useChatStore", () => {
     expect(messages.at(-1)!.text).toBe(`message ${CHAT_HISTORY_LIMIT + 4}`);
   });
 });
+
+describe("useChatStore whispers and emotes", () => {
+  const WREN = { uid: "33333333-3333-3333-3333-333333333333", character_name: "Wren" };
+  const BRANNOC = { uid: "55555555-5555-5555-5555-555555555555", character_name: "Brannoc" };
+
+  beforeEach(() => {
+    useChatStore.setState({ ...initialState, messages: [], reply_target: null }, true);
+  });
+
+  test("a whisper is its own kind, with its direction and the other player", () => {
+    useChatStore.getState().addWhisper({ direction: "incoming", party: WREN, text: "psst" });
+    const [message] = useChatStore.getState().messages;
+    expect(message!.kind).toBe("whisper");
+    expect(message!.whisper_direction).toBe("incoming");
+    expect(message!.whisper_party).toEqual(WREN);
+    expect(message!.text).toBe("psst");
+  });
+
+  test("/r answers the conversation in hand: whoever whispered last, either way", () => {
+    expect(useChatStore.getState().reply_target).toBeNull();
+    useChatStore.getState().addWhisper({ direction: "incoming", party: WREN, text: "hi" });
+    expect(useChatStore.getState().reply_target).toEqual(WREN);
+    useChatStore.getState().addWhisper({ direction: "outgoing", party: BRANNOC, text: "on my way" });
+    expect(useChatStore.getState().reply_target).toEqual(BRANNOC);
+  });
+
+  test("an emote line keeps the performer's name apart from what they did", () => {
+    useChatStore.getState().addEmoteLine({ uid: WREN.uid, character_name: "Wren", text: "waves." });
+    const [message] = useChatStore.getState().messages;
+    expect(message!.kind).toBe("emote");
+    expect(message!.character_name).toBe("Wren");
+    expect(message!.text).toBe("waves.");
+    // An emote is not something to answer
+    expect(useChatStore.getState().reply_target).toBeNull();
+  });
+});

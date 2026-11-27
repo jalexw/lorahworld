@@ -12,6 +12,8 @@ import useSkillsKeyBindings from "@/game/controls/useSkillsKeyBindings";
 import useCraftingKeyBindings from "@/game/controls/useCraftingKeyBindings";
 import usePerfOverlayKeyBinding from "@/game/controls/usePerfOverlayKeyBinding";
 import useMapEditorKeyBindings from "@/game/controls/useMapEditorKeyBindings";
+import usePlayerListKeyBindings from "@/game/controls/usePlayerListKeyBindings";
+import useEmoteMenuKeyBindings from "@/game/controls/useEmoteMenuKeyBindings";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePlayerGameMode from "@/game/hooks/usePlayerGameMode";
 import useCloseMapEditorWhenLeft from "@/game/map-editor/useCloseMapEditorWhenLeft";
@@ -47,6 +49,9 @@ import { FullscreenPrompt, TouchControls } from "./touch";
 import ArrivalIris from "./ArrivalIris";
 import ArrivalHudReveal from "./ArrivalHudReveal";
 import NpcDialogPanel from "./npcs/NpcDialogPanel";
+import PlayerListOverlay from "./players/PlayerListOverlay";
+import PlayersDialog from "./players/PlayersDialog";
+import EmoteMenuDialog from "./emotes/EmoteMenuDialog";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
@@ -93,7 +98,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-32 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Right click someone to talk · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · Right click someone to talk · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · G emotes · Hold Tab for who's online · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -126,6 +131,10 @@ export function HeadsUpDisplay(): ReactElement {
 
   // F3 shows frame timing and what caused recent dropped frames
   usePerfOverlayKeyBinding();
+
+  // Holding Tab shows who is online; G opens the emote menu
+  usePlayerListKeyBindings();
+  useEmoteMenuKeyBindings();
 
   // A map editor's keys: P opens the palette, 1-3 pick the tool, R turns
   // the prefab, [ and ] size the brush — and the panel shut once the mode
@@ -214,6 +223,14 @@ export function HeadsUpDisplay(): ReactElement {
 
         {/* Crafting and brewing (B key, or a right click on a station) */}
         <CraftingDialog />
+
+        {/* The emote wheel (G key): act something out for everyone in sight */}
+        <EmoteMenuDialog />
+
+        {/* Who is online: a glance while Tab is held, and the touch menu's
+            dialog with a whisper on every row */}
+        <PlayerListOverlay />
+        <PlayersDialog />
 
         {/* Minecraft-style chat (T or Enter to type, / for commands) */}
         <ChatOverlay />

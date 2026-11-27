@@ -11,6 +11,7 @@ import {
   type TDungeonLogEntry,
   type TTutorialLogEntry,
   type TNpcLogEntry,
+  type TEmoteLogEntry,
 } from "@lorahworld/common/GameState";
 import {
   getDungeonObjectiveDefinition,
@@ -31,6 +32,7 @@ import { getMobTypeDefinition, type TCombatLogEntry } from "@lorahworld/common/C
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import { createTutorialBroadcasts } from "./broadcast-tutorial";
 import { createNpcBroadcasts } from "./broadcast-npcs";
+import { broadcastEmoteLog } from "./broadcast-emotes";
 import type {
   ServerDroppedItemState,
   TInventoryLogEntry,
@@ -101,6 +103,8 @@ export interface IPostTickBroadcastOptions {
   // conversations with NPCs this tick (nodes shown, talks ended); absent =
   // none
   npcLog?: readonly TNpcLogEntry[];
+  // emotes players acted out this tick; absent = none
+  emoteLog?: readonly TEmoteLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -812,6 +816,10 @@ export default function postTickBroadcast({
     broadcastDungeonLog(opts.dungeonLog ?? []);
     tutorialBroadcasts.broadcastTutorialLog(opts.tutorialLog ?? []);
     npcBroadcasts.broadcastNpcLog(opts.npcLog ?? []);
+    broadcastEmoteLog(
+      { broadcaster, users: state.users, world_id, server_tick },
+      opts.emoteLog ?? [],
+    );
   });
 
   // A player who just joined has never heard of the drops already lying

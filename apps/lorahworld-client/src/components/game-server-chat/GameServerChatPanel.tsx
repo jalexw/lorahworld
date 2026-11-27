@@ -17,6 +17,7 @@ import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
 import { submitChatInput } from "@/game/chat/submit-chat-input";
 import { chatStoreOutput } from "@/game/chat/chat-store-output";
+import useChatNameCompletion from "@/game/chat/useChatNameCompletion";
 import { latestChatMessageId } from "./unread-chat-messages";
 import { scrollTopRevealingNewestMessage } from "./chat-scroll";
 import ChatPanelMessageLine from "./ChatPanelMessageLine";
@@ -51,6 +52,8 @@ export default function GameServerChatPanel({
   const leaveServer = useLeaveGameServer();
   const [value, setValue] = useState<string>("");
   const listRef = useRef<HTMLUListElement>(null);
+  // Tab completes a player's name (for /msg)
+  const completeName = useChatNameCompletion(value, setValue);
 
   // Keep the newest line in view as messages arrive (from its top, when it
   // is taller than the list — the /help table). The list is `relative`, so
@@ -138,6 +141,9 @@ export default function GameServerChatPanel({
           value={value}
           onChange={(event): void => {
             setValue(event.target.value);
+          }}
+          onKeyDown={(event): void => {
+            completeName(event);
           }}
         />
         <Button

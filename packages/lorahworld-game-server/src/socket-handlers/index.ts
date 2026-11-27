@@ -15,3 +15,9 @@ export { createDisconnectListener } from "./session/disconnect";
 export { splitAcknowledgement } from "./acknowledgement";
 export { createAdminCommandHandler } from "./admin-command";
 export { createWorldInputHandler } from "./world-input";
+export {
+  ServerPlayerListBroadcaster,
+  SERVER_PLAYER_LIST_BROADCAST_DELAY_MS,
+  type IServerPlayerListBroadcaster,
+  type IServerPlayerListBroadcasterOpts,
+} from "./server-info/ServerPlayerListBroadcaster";

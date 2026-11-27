@@ -5,6 +5,7 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import type { Character } from "@/lib/Character";
 import CharacterHeadshot from "@/components/character-headshot";
+import { describeWorld } from "@/game/hud/players/player-list";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import { Badge, cn, Spinner } from "@schemavaults/ui";
 import type { ReactElement } from "react";
@@ -61,7 +62,14 @@ function PlayerListItem({
               </Badge>
             )}
           </div>
-          <p className="truncate text-sm font-light">{player.uid}</p>
+          <p className="truncate text-sm font-light">
+            {player.world
+              ? `In ${describeWorld(player.world)}`
+              : player.character_name
+                ? "Playing"
+                : "In the lobby"}
+            <span className="text-muted-foreground">{` · ${player.uid}`}</span>
+          </p>
         </div>
       </div>
       {isActiveUser && <Badge className="shrink-0">YOU</Badge>}
@@ -80,7 +88,9 @@ export default function GameServerPlayerList({ containerClassName }: GameServerP
 
   return (
     <section className={cn("flex flex-col gap-2", containerClassName)}>
-      <h3 className="font-medium">Players online</h3>
+      <h3 className="font-medium">
+        Players online{players && players.length > 0 ? ` (${players.length})` : ""}
+      </h3>
       <div className={cn("grow", "rounded-md border border-border", "p-2")}>
         {players === null || players.length === 0 ? (
           <div className={cn("flex h-full", "items-center justify-center")}>

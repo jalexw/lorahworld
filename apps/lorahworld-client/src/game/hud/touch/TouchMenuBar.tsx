@@ -10,7 +10,9 @@ import {
   Menu,
   MessageSquare,
   Minimize,
+  Smile,
   Sparkles,
+  Users,
 } from "lucide-react";
 import useChatStore from "@/stores/useChatStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
@@ -18,6 +20,8 @@ import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useMapOpenStore from "@/stores/useMapOpenStore";
 import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import useCraftingDialogStore from "@/stores/useCraftingDialogStore";
+import useEmoteMenuStore from "@/stores/useEmoteMenuStore";
+import usePlayerListStore from "@/stores/usePlayerListStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import useFullscreen from "@/hooks/useFullscreen";
 
@@ -46,10 +50,10 @@ function MenuBarButton({ label, icon, onClick }: MenuBarButtonProps): ReactEleme
 }
 
 /**
- * The top-right row of the touch controls: what the keyboard's letter keys
- * open — the chat (T), the inventory (I), the skills (K), crafting (B), the
- * map (M) — a fullscreen toggle where the browser offers one, and the game
- * menu (Esc). Each does what its key binding does: one menu dialog at a
+ * The top-right row of the touch controls: what the keyboard's keys open —
+ * the chat (T), the inventory (I), the skills (K), crafting (B), the map
+ * (M), the emotes (G), who is online (Tab) — a fullscreen toggle where the
+ * browser offers one, and the game menu (Esc). Each does what its key binding does: one menu dialog at a
  * time, and nothing while another owns the screen. On a screen too narrow
  * for the row beside the player panel (a phone held upright) it folds into
  * rows of three.
@@ -92,6 +96,20 @@ export default function TouchMenuBar(): ReactElement {
     useMapOpenStore.getState().toggleMap();
   }
 
+  function toggleEmotes(): void {
+    if (useGameMenuOpenStore.getState().open || isMenuDialogOpen("emotes")) {
+      return;
+    }
+    useEmoteMenuStore.getState().toggleEmotes();
+  }
+
+  function togglePlayers(): void {
+    if (useGameMenuOpenStore.getState().open || isMenuDialogOpen("players")) {
+      return;
+    }
+    usePlayerListStore.getState().togglePlayers();
+  }
+
   function openGameMenu(): void {
     if (isMenuDialogOpen() || useChatStore.getState().open) {
       return;
@@ -114,6 +132,8 @@ export default function TouchMenuBar(): ReactElement {
       <MenuBarButton label="Skills" icon={<Sparkles />} onClick={toggleSkills} />
       <MenuBarButton label="Crafting" icon={<Hammer />} onClick={toggleCrafting} />
       <MenuBarButton label="Map" icon={<MapIcon />} onClick={toggleMap} />
+      <MenuBarButton label="Emotes" icon={<Smile />} onClick={toggleEmotes} />
+      <MenuBarButton label="Players" icon={<Users />} onClick={togglePlayers} />
       {fullscreen.supported && (
         <MenuBarButton
           label={fullscreen.active ? "Exit fullscreen" : "Enter fullscreen"}

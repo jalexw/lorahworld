@@ -491,6 +491,9 @@ export function startWorldWorker(
       case "suicide":
         listeners.suicide(msg.request);
         return;
+      case "playEmote":
+        listeners.playEmote(msg.request);
+        return;
       case "startDrawingBow":
         listeners.startDrawingBow(msg.request);
         return;

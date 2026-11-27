@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { PrivateMessageParty } from "@lorahworld/common/SocketEvents";
 import type { IChatCommandHelpEntry } from "@/game/chat/chat-commands/help-entries";
 
 /**
@@ -6,9 +7,20 @@ import type { IChatCommandHelpEntry } from "@/game/chat/chat-commands/help-entri
  * itself (an admin's /announce), shown after SERVER_MESSAGE_PREFIX.
  * `system`: a line only the local player sees (a command's result).
  * `command_help`: the /help command reference, rendered as a table rather
- * than as text.
+ * than as text. `whisper`: a private message to or from the local player
+ * (`whisper_direction`, `whisper_party`). `emote`: someone acting out an
+ * emote within sight ("Wren waves.": the name, then the text).
  */
-export type ChatMessageKind = "player" | "server" | "system" | "command_help";
+export type ChatMessageKind =
+  | "player"
+  | "server"
+  | "system"
+  | "command_help"
+  | "whisper"
+  | "emote";
+
+/** Whether a whisper was sent to the local player or by them. */
+export type WhisperDirection = "incoming" | "outgoing";
 
 export interface IChatMessage {
   id: number;
@@ -23,6 +35,10 @@ export interface IChatMessage {
   text: string;
   /** The rows of the command reference (command_help messages only). */
   commands?: readonly IChatCommandHelpEntry[];
+  /** Whispers only: to the local player, or from them. */
+  whisper_direction?: WhisperDirection;
+  /** Whispers only: the other player — whom it is from, or to. */
+  whisper_party?: PrivateMessageParty;
   /** Client clock (Date.now()) when the message was added. */
   received_at: number;
 }
@@ -36,6 +52,11 @@ export interface IChatStore {
   open: boolean;
   /** Text the input starts with when opened (e.g. "/" from the slash key). */
   draft: string;
+  /**
+   * Whom the chat's `/r` answers: the last player who whispered to the
+   * local player, or whom they whispered to — the conversation in hand.
+   */
+  reply_target: PrivateMessageParty | null;
   lastStateModification: number;
   openChat: (draft?: string) => void;
   closeChat: () => void;
@@ -47,6 +68,14 @@ export interface IChatStore {
   }) => void;
   /** Add a message from the server (a `serverMessage` event). */
   addServerMessage: (text: string) => void;
+  /** Add a whisper (a `privateMessage` event); it becomes what `/r` answers. */
+  addWhisper: (whisper: {
+    direction: WhisperDirection;
+    party: PrivateMessageParty;
+    text: string;
+  }) => void;
+  /** Add someone's emote as a line ("Wren" + "waves."). */
+  addEmoteLine: (line: { uid: string; character_name: string; text: string }) => void;
   addSystemMessage: (text: string) => void;
   /** Add the /help command reference table. */
   addCommandHelp: (commands: readonly IChatCommandHelpEntry[]) => void;
@@ -76,6 +105,7 @@ const useChatStore = create<IChatStore>((set) => ({
   messages: [],
   open: false,
   draft: "",
+  reply_target: null,
   lastStateModification: Date.now(),
   openChat: (draft: string = "") =>
     set({ open: true, draft, lastStateModification: Date.now() }),
@@ -94,6 +124,25 @@ const useChatStore = create<IChatStore>((set) => ({
   addServerMessage: (text: string) =>
     set((state) => ({
       messages: appendMessage(state.messages, { kind: "server", text }),
+    })),
+  addWhisper: ({ direction, party, text }) =>
+    set((state) => ({
+      messages: appendMessage(state.messages, {
+        kind: "whisper",
+        whisper_direction: direction,
+        whisper_party: party,
+        text,
+      }),
+      reply_target: party,
+    })),
+  addEmoteLine: ({ uid, character_name, text }) =>
+    set((state) => ({
+      messages: appendMessage(state.messages, {
+        kind: "emote",
+        uid,
+        character_name,
+        text,
+      }),
     })),
   addSystemMessage: (text: string) =>
     set((state) => ({

@@ -7,9 +7,9 @@ import useActiveUserAdminStore from "@/stores/useActiveUserAdminStore";
 import { resolveActiveUserAdmin } from "@/lib/resolveActiveUserAdmin";
 
 /**
- * Ask the server for its player list once for the connection and keep the
- * active user's admin flag in `useActiveUserAdminStore`; cleared when the
- * connection (and this hook) goes away.
+ * Keep the active user's admin flag in `useActiveUserAdminStore`, read off
+ * the server's player list (kept current by `GameServerPlayerListWatcher`);
+ * cleared when the connection (and this hook) goes away.
  */
 export default function useSyncActiveUserAdminStatus(): void {
   const isAdmin: boolean | null = resolveActiveUserAdmin(

@@ -29,6 +29,7 @@ import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
 import { createStructureSiteStateSchema } from "@/Structures/StructureSiteState";
 import { createHeldItemStateSchema } from "./held-item-state";
+import { createPlayerEmoteStateSchema } from "@/Emotes/PlayerEmoteState";
 import { createGameModeIdSchema } from "@/GameModes/GameModeId";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 import {
@@ -188,6 +189,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // uid => the hotbar slot the player holds and the item last announced
       // in their hand (see held-item-state.ts); set on join, dropped on leave
       player_held_items: z.record(uuidSchema, createHeldItemStateSchema(z)).optional(),
+      // uid => the last emote the player acted out here and its tick (see
+      // @/Emotes): what the emote cooldown counts from; dropped on leave
+      player_emotes: z.record(uuidSchema, createPlayerEmoteStateSchema(z)).optional(),
       // uid => the dungeon types the player has cleared (see
       // @/Dungeons/cleared-dungeons): persisted with the character, set on
       // join for a player who has cleared any, added to as a dungeon falls

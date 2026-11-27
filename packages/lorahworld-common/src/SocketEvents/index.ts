@@ -63,6 +63,25 @@ export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';
 export { createAnnounceServerMessageEventSchema } from './AnnounceServerMessageEvent';
 export type { AnnounceServerMessageEvent } from './AnnounceServerMessageEvent';
 
+export {
+  PRIVATE_MESSAGE_RECIPIENT_MAX_LENGTH,
+  createSendPrivateMessageRequestSchema,
+  createSendPrivateMessageResponseSchema,
+  createPrivateMessagePartySchema,
+} from './SendPrivateMessageRequest';
+export type {
+  SendPrivateMessageRequest,
+  SendPrivateMessageResponse,
+  PrivateMessageParty,
+} from './SendPrivateMessageRequest';
+export { createAnnouncePrivateMessageEventSchema } from './AnnouncePrivateMessageEvent';
+export type { AnnouncePrivateMessageEvent } from './AnnouncePrivateMessageEvent';
+
+export { createPlayEmoteRequestSchema } from './PlayEmoteRequest';
+export type { PlayEmoteRequest } from './PlayEmoteRequest';
+export { createAnnouncePlayerEmotedEventSchema } from './AnnouncePlayerEmotedEvent';
+export type { AnnouncePlayerEmotedEvent } from './AnnouncePlayerEmotedEvent';
+
 export { createAnnounceServerShuttingDownEventSchema } from './AnnounceServerShuttingDownEvent';
 export type { AnnounceServerShuttingDownEvent } from './AnnounceServerShuttingDownEvent';
 export { createAnnounceDungeonStatusEventSchema } from './AnnounceDungeonStatusEvent';

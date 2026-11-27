@@ -1,6 +1,7 @@
 import type { IPlayerModelShape } from "@lorahworld/common/player";
 import type { AnimationClipConfig } from './AnimationClipConfig'
 import { STRIKE_CLIP_LOADERS } from './clips/strikes/strike-clip-loaders'
+import { EMOTE_CLIP_LOADERS } from './clips/emotes/emote-clip-loaders'
 
 /**
  * Every clip, loaded lazily for a given rig shape. Most clips are pure
@@ -44,6 +45,8 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   },
   // Each melee strike's own clip (the sword's and the battleaxe's)
   ...STRIKE_CLIP_LOADERS,
+  // Each emote's own clip (and the sit's sitting down)
+  ...EMOTE_CLIP_LOADERS,
 } satisfies Record<string, (shape: IPlayerModelShape) => Promise<AnimationClipConfig<string>>>;
 
 export type CharacterAnimationClipId = (keyof typeof CHARACTER_ANIMATION_CLIP_LOADERS)

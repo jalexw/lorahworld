@@ -22,6 +22,8 @@ import type { AnnounceCharacterDeletedEvent } from "./AnnounceCharacterDeletedEv
 import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
 import type { AnnounceChatMessageEvent } from "./AnnounceChatMessageEvent";
 import type { AnnounceServerMessageEvent } from "./AnnounceServerMessageEvent";
+import type { AnnouncePrivateMessageEvent } from "./AnnouncePrivateMessageEvent";
+import type { AnnouncePlayerEmotedEvent } from "./AnnouncePlayerEmotedEvent";
 import type { AnnounceServerShuttingDownEvent } from "./AnnounceServerShuttingDownEvent";
 import type { AnnounceMobStateEvent } from "./AnnounceMobStateEvent";
 import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
@@ -115,6 +117,12 @@ export interface ServerToClientEvents {
    */
   playerHeldItemUpdated: (event: AnnouncePlayerHeldItemUpdatedEvent) => void;
   /**
+   * A player acted out an emote (see `@/Emotes`), to their whole world —
+   * the performer included: clients play it on the character's rig and
+   * word it in the chat for onlookers within sight.
+   */
+  playerEmoted: (event: AnnouncePlayerEmotedEvent) => void;
+  /**
    * The recipient's own skill tree progress (experience and learned skills
    * per tree), sent to them alone on joining and whenever it changes.
    */
@@ -122,9 +130,22 @@ export interface ServerToClientEvents {
   droppedItemUpdated: (event: AnnounceDroppedItemUpdatedEvent) => void;
   droppedItemRemoved: (event: AnnounceDroppedItemRemovedEvent) => void;
   playerDetails: (event: ReportPlayerDetailsEvent) => void;
+  /**
+   * Everyone connected to the server — in a world or in the lobby — with
+   * their character, admin flag and (unless they are unseen) the world they
+   * are in. The answer to a `queryServerPlayerList`, and sent to every
+   * connected socket shortly after anyone connects, joins or leaves a world,
+   * or disconnects, so a list on screen stays current.
+   */
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
   chatMessage: (event: AnnounceChatMessageEvent) => void;
+  /**
+   * A whisper between two players (see `sendPrivateMessage`), to every
+   * connection of the two of them alone. Clients show it in the chat as
+   * from or to the other player, by whether `from` is themselves.
+   */
+  privateMessage: (event: AnnouncePrivateMessageEvent) => void;
   /**
    * A message from the server itself rather than from a player (e.g. an
    * admin's announcement), sent to every connected socket, lobby included.

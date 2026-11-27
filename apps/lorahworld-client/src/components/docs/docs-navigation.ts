@@ -10,6 +10,7 @@ import {
   Mountain,
   Palette,
   PawPrint,
+  Smile,
   Sparkles,
   SquareSlash,
   Swords,
@@ -131,6 +132,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every atmosphere a world can have — open sky with weather, or a dark cavern — and the weather that rolls through it.",
     icon: CloudRain,
+  },
+  {
+    href: "/docs/social",
+    label: "Social",
+    description:
+      "Whispering to another player, seeing who is online and where, and the emotes you can act out for everyone around you.",
+    icon: Smile,
   },
   {
     href: "/docs/chat-commands",

@@ -37,6 +37,7 @@ import equipItem from "./world-inputs/equipItem";
 import unequipItem from "./world-inputs/unequipItem";
 import selectHeldItem from "./world-inputs/selectHeldItem";
 import suicide from "./world-inputs/suicide";
+import playEmote from "./world-inputs/playEmote";
 import startDrawingBow from "./world-inputs/startDrawingBow";
 import releaseBow from "./world-inputs/releaseBow";
 import spendSkillPoint from "./world-inputs/spendSkillPoint";
@@ -46,6 +47,7 @@ import queryTerrain from "./world-inputs/queryTerrain";
 // Chat
 import sendChatMessage from "./chat/sendChatMessage";
 import chatPing from "./chat/chatPing";
+import sendPrivateMessage from "./chat/sendPrivateMessage";
 // Acknowledged admin commands
 import setTime from "./admin/setTime";
 import setWeather from "./admin/setWeather";
@@ -99,6 +101,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   unequipItem,
   selectHeldItem,
   suicide,
+  playEmote,
   startDrawingBow,
   releaseBow,
   spendSkillPoint,
@@ -106,6 +109,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   setItemAbility,
   queryTerrain,
   sendChatMessage,
+  sendPrivateMessage,
   chatPing,
   setTime,
   setWeather,

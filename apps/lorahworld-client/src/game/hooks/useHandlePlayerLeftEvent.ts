@@ -11,6 +11,7 @@ import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import useEquipmentStore from "@/stores/useEquipmentStore";
 import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 import usePlayerCharacterNamesStore from "@/stores/usePlayerCharacterNamesStore";
+import usePlayerEmotesStore from "@/stores/usePlayerEmotesStore";
 
 function useHandlePlayerLeftEvent() {
   const debug = useDebug();
@@ -55,6 +56,7 @@ function useHandlePlayerLeftEvent() {
       useEquipmentStore.getState().removePlayerEquipment(uid);
       usePlayerHeldItemsStore.getState().removePlayerHeldItem(uid);
       usePlayerCharacterNamesStore.getState().removePlayerCharacterName(uid);
+      usePlayerEmotesStore.getState().stopEmote(uid);
     }
 
     connection.io.on("playerLeft", onPlayerLeft);

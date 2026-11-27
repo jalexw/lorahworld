@@ -9,6 +9,7 @@ import GameServerConnectionManager from "./game-server-connection-manager";
 import GameServerCharactersWatcher from "./GameServerCharactersWatcher";
 import GameServerChatWatcher from "./GameServerChatWatcher";
 import GameServerAdminStatusWatcher from "./GameServerAdminStatusWatcher";
+import GameServerPlayerListWatcher from "./GameServerPlayerListWatcher";
 import GameCodePrefetcher from "./GameCodePrefetcher";
 import ServerShutdownGate from "./ServerShutdownGate";
 
@@ -30,8 +31,12 @@ export default function GameServerConnectionProviders(
               {/* Chat is subscribed for the whole connection, not just in-game,
                   so the lobby pages see it too. */}
               <GameServerChatWatcher />
-              {/* Admin status is read once per connection, for the
-                  dashboard's admin links and the chat's /help. */}
+              {/* Who is online (and where), kept current for the whole
+                  connection: the lobby's list, the in-game player list,
+                  the chat's name completion. */}
+              <GameServerPlayerListWatcher />
+              {/* Admin status is read off that list, for the dashboard's
+                  admin links and the chat's /help. */}
               <GameServerAdminStatusWatcher />
               {/* The game's code downloads while the player is still in the lobby */}
               <GameCodePrefetcher />

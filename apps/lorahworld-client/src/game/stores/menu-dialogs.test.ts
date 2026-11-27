@@ -20,6 +20,8 @@ const allClosed: MenuDialogStates = {
   crafting: closed,
   mapEditor: closed,
   npcDialog: closed,
+  emotes: closed,
+  players: closed,
 };
 
 afterEach(() => {

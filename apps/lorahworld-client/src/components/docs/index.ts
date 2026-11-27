@@ -309,3 +309,9 @@ export {
   npcWikiAnchorId,
   PEOPLE_WIKI_HREF,
 } from "./npc-wiki-stats";
+export {
+  buildEmoteWikiStats,
+  emoteContentsLink,
+  emoteWikiAnchorId,
+  listEmoteWikiEntries,
+} from "./emote-wiki-stats";

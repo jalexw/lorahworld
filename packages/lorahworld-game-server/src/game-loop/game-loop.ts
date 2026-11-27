@@ -24,6 +24,7 @@ import type {
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
+  PlayEmoteRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   EquipItemRequest,
@@ -112,6 +113,7 @@ export class GameLoop implements IGameLoop {
     | UnequipItemRequest
     | SelectHeldItemRequest
     | SuicideRequest
+    | PlayEmoteRequest
     | StartDrawingBowRequest
     | ReleaseBowRequest
     | SpendSkillPointRequest
@@ -252,6 +254,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       suicide: (request: SuicideRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      playEmote: (request: PlayEmoteRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

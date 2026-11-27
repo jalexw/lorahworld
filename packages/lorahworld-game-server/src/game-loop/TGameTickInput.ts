@@ -16,6 +16,7 @@ import type {
   UnequipItemRequest,
   SelectHeldItemRequest,
   SuicideRequest,
+  PlayEmoteRequest,
   MoveInventoryItemRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
@@ -62,6 +63,8 @@ export type TGameTickInput =
   | SelectHeldItemRequest
   // A player killing their own character (the chat's /suicide)
   | SuicideRequest
+  // A player acting out an emote (the emote menu, the chat's /emote)
+  | PlayEmoteRequest
   // Drawing and loosing a bow
   | StartDrawingBowRequest
   | ReleaseBowRequest

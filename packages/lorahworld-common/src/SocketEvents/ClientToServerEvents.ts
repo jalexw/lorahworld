@@ -6,6 +6,11 @@ import type { DeleteCharacterRequest } from "./DeleteCharacterRequest";
 import type { QueryTerrainRequest } from "@/Terrain";
 import type { WorldId } from "@/WorldDefinition";
 import type { SendChatMessageRequest } from "./SendChatMessageRequest";
+import type {
+  SendPrivateMessageRequest,
+  SendPrivateMessageResponse,
+} from "./SendPrivateMessageRequest";
+import type { PlayEmoteRequest } from "./PlayEmoteRequest";
 import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
 import type { PlaceBlockRequest } from "./PlaceBlockRequest";
@@ -221,6 +226,14 @@ export interface ClientToServerEvents {
    * silently for dead or unspawned players.
    */
   suicide: (request: SuicideRequest) => void;
+  /**
+   * Act out an emote (see `@/Emotes`): a wave, a bow, a dance… facing the
+   * way the player looks. The world announces it to everyone in it as a
+   * `playerEmoted`, the performer included. Dropped silently for the dead,
+   * for players nobody can see (a spectator) and inside the emote cooldown
+   * after the player's last one.
+   */
+  playEmote: (request: PlayEmoteRequest) => void;
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;
@@ -232,6 +245,19 @@ export interface ClientToServerEvents {
   queryTerrain: (query: QueryTerrainRequest) => void;
   queryPlayer: (uid: string) => void;
   sendChatMessage: (request: SendChatMessageRequest) => void;
+  /**
+   * Whisper to one other player (the chat's `/msg`, `/r`): the server finds
+   * them among the players in a world — by character name, any case, or
+   * uid — and sends the whisper to every connection of both players as a
+   * `privateMessage`, nobody else hearing it (the server's log records who
+   * whispered to whom, never what). The acknowledgement names the
+   * recipient, or refuses with a reason: the sender has not joined a world,
+   * nobody by that name is playing, or the recipient is the sender.
+   */
+  sendPrivateMessage: (
+    request: SendPrivateMessageRequest,
+    ack: (response: SendPrivateMessageResponse) => void,
+  ) => void;
   /**
    * Latency probe used by the chat's /ping command: the server invokes the
    * acknowledgement immediately, so the caller's elapsed time is the

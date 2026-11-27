@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
 import { SERVER_MESSAGE_PREFIX, type IChatMessage } from "@/stores/useChatStore";
 import ChatCommandHelpTable from "./ChatCommandHelpTable";
+import { formatWhisperPrefix } from "@/game/chat/whispers";
 
 function formatChatTimestamp(receivedAt: number): string {
   return new Date(receivedAt).toLocaleTimeString([], {
@@ -54,6 +55,17 @@ export default function ChatPanelMessageLine({
             {`<${message.character_name}>`}
           </span>{" "}
           {message.text}
+        </p>
+      ) : message.kind === "whisper" && message.whisper_party && message.whisper_direction ? (
+        <p className="min-w-0 break-words text-fuchsia-700 dark:text-fuchsia-300">
+          <span className="font-semibold">
+            {formatWhisperPrefix(message.whisper_direction, message.whisper_party)}
+          </span>{" "}
+          {message.text}
+        </p>
+      ) : message.kind === "emote" ? (
+        <p className="min-w-0 break-words italic text-sky-700 dark:text-sky-300">
+          {`* ${message.character_name} ${message.text}`}
         </p>
       ) : (
         <p className="min-w-0 break-words italic text-muted-foreground">

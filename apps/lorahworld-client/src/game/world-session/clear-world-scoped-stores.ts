@@ -2,7 +2,8 @@
 //
 // Forget everything cached about the world this client was playing in:
 // its terrain and blocks (with the chunks marked loaded), mobs,
-// projectiles, dropped items, other players (and what they held), its NPCs
+// projectiles, dropped items, other players (what they held, the emotes
+// they were acting out, the local player's emote cooldown), its NPCs
 // (and any talk with one), the last fight the music heard, cracks, what the local player
 // carried there, and (in a dungeon) how far it was cleared. Run when a world is left for good (a swap, a
 // deletion) and again whenever the server announces the next world session
@@ -28,6 +29,8 @@ import useTutorialStatusStore from "@/stores/useTutorialStatusStore";
 import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 import useNpcsStore from "@/stores/useNpcsStore";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
+import usePlayerEmotesStore from "@/stores/usePlayerEmotesStore";
+import { forgetLastLocalEmote } from "@/game/emotes/send-emote";
 import { forgetFight } from "@/game/audio/music/fight-memory";
 
 export function clearWorldScopedStores(): void {
@@ -62,6 +65,10 @@ export function clearWorldScopedStores(): void {
   // The world's people, and any talk with one of them, stay with it
   useNpcsStore.getState().clearNpcs();
   useNpcDialogStore.getState().closeDialog();
+  // Whoever was dancing there dances there, and the world's emote cooldown
+  // stays behind with it
+  usePlayerEmotesStore.getState().clearEmotes();
+  forgetLastLocalEmote();
   // A fight the music remembers was in the old world
   forgetFight();
 }

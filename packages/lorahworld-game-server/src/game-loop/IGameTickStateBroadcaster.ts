@@ -27,6 +27,7 @@ import type {
   AnnounceInventoryUpdatedEvent,
   AnnouncePlayerEquipmentUpdatedEvent,
   AnnouncePlayerHeldItemUpdatedEvent,
+  AnnouncePlayerEmotedEvent,
   AnnounceSkillsUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -90,6 +91,8 @@ export interface IGameTickStateBroadcaster {
     e: AnnouncePlayerHeldItemUpdatedEvent,
     to_uid?: string,
   ): void;
+  /** A player acted out an emote: to the whole world, the performer included. */
+  playerEmoted(e: AnnouncePlayerEmotedEvent): void;
   /**
    * A player's skill progress is theirs alone, so the snapshot always goes
    * to that player's room.

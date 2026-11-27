@@ -21,6 +21,8 @@ import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import { submitChatInput } from "@/game/chat/submit-chat-input";
 import { chatStoreOutput } from "@/game/chat/chat-store-output";
 import ChatCommandHelpTable from "@/components/game-server-chat/ChatCommandHelpTable";
+import { formatWhisperPrefix } from "@/game/chat/whispers";
+import useChatNameCompletion from "@/game/chat/useChatNameCompletion";
 
 /** How long a message stays on screen while the chat input is closed. */
 const MESSAGE_VISIBLE_MS = 10_000;
@@ -115,6 +117,17 @@ function ChatMessageLine({
           <span className="font-semibold">{`<${message.character_name}>`}</span>{" "}
           {message.text}
         </>
+      ) : message.kind === "whisper" && message.whisper_party && message.whisper_direction ? (
+        <span className="text-fuchsia-200">
+          <span className="font-semibold text-fuchsia-300">
+            {formatWhisperPrefix(message.whisper_direction, message.whisper_party)}
+          </span>{" "}
+          {message.text}
+        </span>
+      ) : message.kind === "emote" ? (
+        <span className="italic text-sky-200">
+          {`* ${message.character_name} ${message.text}`}
+        </span>
       ) : (
         <span className="italic text-yellow-200">{message.text}</span>
       )}
@@ -151,6 +164,8 @@ export function ChatOverlay(): ReactElement {
   }, [open, draft]);
 
   const now: number = useNowWhileMessagesFading(open, messages);
+  // Tab completes a player's name (for /msg, or just to mention them)
+  const completeName = useChatNameCompletion(value, setValue);
 
   function submit(): void {
     closeChat();
@@ -198,13 +213,17 @@ export function ChatOverlay(): ReactElement {
           type="text"
           autoFocus
           aria-label="Chat message"
-          placeholder="Send a message… (/ for commands)"
+          placeholder="Send a message… (/ for commands, Tab completes a name)"
           maxLength={CHAT_MESSAGE_MAX_LENGTH}
           value={value}
           onChange={(event): void => {
             setValue(event.target.value);
           }}
           onKeyDown={(event): void => {
+            if (completeName(event)) {
+              event.stopPropagation();
+              return;
+            }
             if (event.key === "Enter") {
               event.preventDefault();
               submit();

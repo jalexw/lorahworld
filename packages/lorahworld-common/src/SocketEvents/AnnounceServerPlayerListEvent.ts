@@ -3,6 +3,7 @@ import {
   createPlayerAppearanceDefinitionSchema,
 } from "@/player";
 import type { z as zod } from "zod";
+import { createWorldIdSchema } from "@/WorldDefinition";
 import {
   createCharacterAppearancePairingRefinement,
   createCharacterIdentityPairingRefinement,
@@ -20,6 +21,10 @@ export function createAnnounceServerPlayerListEventSchema(z: typeof zod) {
     // Whether the server considers this user an admin (i.e. may run privileged
     // commands like /time), so the lobby can badge them.
     is_admin: z.boolean(),
+    // (Optional) The world they are playing in, so a player list can say
+    // who is nearby. Unset in the lobby — and for a player nobody may see
+    // (a spectator), whose whereabouts the list does not give away.
+    world: createWorldIdSchema(z).optional(),
   }).required({
     uid: true,
     is_admin: true,

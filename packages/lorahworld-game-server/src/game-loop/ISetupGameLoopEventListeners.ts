@@ -13,6 +13,7 @@ import type {
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
+  PlayEmoteRequest,
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
@@ -61,6 +62,8 @@ export interface ISetupGameLoopEventListeners {
   selectHeldItem: (request: SelectHeldItemRequest) => void;
   /** Queue a player's request to kill their own character (the chat's /suicide). */
   suicide: (request: SuicideRequest) => void;
+  /** Queue a player acting out an emote (the emote menu, the chat's /emote). */
+  playEmote: (request: PlayEmoteRequest) => void;
   /** Queue a player starting to draw their bow. */
   startDrawingBow: (request: StartDrawingBowRequest) => void;
   /** Queue a player letting go of their bow (a shot, or lowering it). */

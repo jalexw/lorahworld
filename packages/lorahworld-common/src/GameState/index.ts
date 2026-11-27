@@ -117,6 +117,14 @@ export {
   type TNpcDialogLogEntry,
 } from "./simulation/npcs";
 export {
+  resolvePlayEmote,
+  forgetPlayerEmote,
+  type IPlayEmoteOpts,
+  type TPlayEmoteRefusal,
+  type TEmoteLogEntry,
+  type TEmotePlayedLogEntry,
+} from "./simulation/emotes";
+export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
 } from "./simulation/apply-set-inventory-on-death";

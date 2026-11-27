@@ -20,6 +20,13 @@ for every host:
 | the storage | `storage/IGameServerStorage.ts` (worlds, dungeon records, characters, character states, admins) | `db/DbGameServerStorage.ts` (the query modules under `db/queries/`) | `storage/InMemoryGameServerStorage.ts` |
 | the world runtime | `world/world-runtime.ts` (`IWorldRuntime`: start a world's worker, load its row + terrain, its persistence queue) | `world/world-runtime.ts` in the app: a Bun worker thread per world (`world/world.worker.ts`) and Postgres | `local/in-process-world-runtime.ts`: worlds in-process, nothing persisted |
 
+Besides the world machinery, `createGameServer` keeps every client's
+player list current (`socket-handlers/server-info/ServerPlayerListBroadcaster.ts`,
+told by `WorldManager`'s `onPlayersChanged` and by each connection and
+disconnection; see `social`). `local/SocialFeatures.test.ts` drives two
+players through the whole server in-process (the list, a whisper, emotes) —
+the pattern for any end-to-end test that needs more than one player.
+
 The package is consumed from its built `dist` like the common package
 (`cd packages/lorahworld-game-server && bun run build` after changing it; the
 root `bun run dev` / `typecheck` / `test` build it first). It must stay
@@ -59,6 +66,7 @@ Default 40 ticks/sec. Per tick (`game-tick.ts`): process inputs → simulate →
 | `game-loop.ts` | The loop and its input queues (join, leave, every movement input in arrival order, terrain queries, discrete action queue), and the `TerrainQueryQueue` of chunks those queries still owe, answered a budget's worth per tick (see `terrain`). |
 | `process-inputs.ts` | Dispatches inputs to the shared `GameStateBuilder` (`packages/lorahworld-common/src/GameState/game-state-builder.ts`); movement inputs are queued per player (`queuePlayerInputs`) for the simulation to consume one per fixed physics step (`GameState/simulation/player-input-queue.ts`: a small jitter buffer that holds the last input when empty and trims a late burst from the front, so the acknowledged `last_input_sequence` always names the state the client predicted for it); leaving players' inputs are filtered, except admin player commands, which are always answered. |
 | `simulate/simulate.ts` | Physics + combat + mobs + projectiles + weather + farming growth + structure garrisons + dungeons (the roster, the exit rift, overworld rifts) + dropped items + portal contact detection, all in the shared builder / `GameState/simulation/*`. |
+| `broadcast-npcs.ts`, `broadcast-emotes.ts`, `broadcast-tutorial.ts` | The post-tick broadcast's parts for the NPCs' conversations, players' emotes (`playerEmoted` to the world; see `social`) and the tutorial. |
 | `post-tick-broadcast.ts` | Turns state and the drained logs into socket events, and hands terrain to `stream-terrain.ts`: chunks streamed (unicast) to players who joined or crossed a chunk border, and terrain queries answered within the tick's budget (`terrain-queries/`). One `TerrainMap` per tick so a chunk is generated (and persisted) once. |
 | `broadcast-terrain-data.ts`, `chunk-payload.ts`, `load-user-chunk.ts`, `gather-players-who-changed-chunks.ts` | Chunk streaming helpers. Payloads are packed in the worker and, on the dedicated server, wrapped as Buffers on the main thread before emitting (the runtime's `socketBinary`, the app's `world/socket-binary.ts`; see `socket-events`). |
 | `IGameTickHooks.ts` | Hooks the worker wires: `onChunkTerrainGenerated`, `onBlockEditsApplied` (→ persistence), `onPlayerStateSnapshots` (what players who left this tick carried → persistence), `onPortalContacts` (→ swap controller), `onDungeonLog` (a dungeon's progress → `persistDungeonProgress` → the persistence queue; rifts opened / closed → `dungeonPortals` → the main thread's `DungeonController`), `onAdminPlayerCommandResults` (fired after the broadcast so effects reach clients first), plus start/finish lifecycle hooks. The loop's `onStopped(state)` receives the state it stopped on, which the worker snapshots so everyone still inside a world that is deleted or shut down is saved too. |

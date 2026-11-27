@@ -28,6 +28,7 @@ import type {
   AnnounceInventoryUpdatedEvent,
   AnnouncePlayerEquipmentUpdatedEvent,
   AnnouncePlayerHeldItemUpdatedEvent,
+  AnnouncePlayerEmotedEvent,
   AnnounceSkillsUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -207,6 +208,11 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     to_uid?: string,
   ): void {
     this.post({ type: "broadcast", event: "playerEquipmentUpdated", payload: e, to_uid });
+    return;
+  }
+
+  public playerEmoted(e: AnnouncePlayerEmotedEvent): void {
+    this.post({ type: "broadcast", event: "playerEmoted", payload: e });
     return;
   }
 

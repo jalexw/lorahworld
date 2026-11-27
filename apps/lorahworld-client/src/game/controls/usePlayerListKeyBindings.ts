@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import usePlayerListStore from "@/stores/usePlayerListStore";
+import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
 import isTypingIntoField from "@/game/controls/isTypingIntoField";
@@ -9,18 +10,29 @@ import isTypingIntoField from "@/game/controls/isTypingIntoField";
 /**
  * Holding Tab shows who is online (the player list overlay) for as long as
  * it is held — a glance that takes neither the mouse nor the controls, so a
- * fight carries on under it. Not over a menu dialog or while typing (the
- * chat's own Tab completes a name). The game owns Tab: the browser never
- * moves focus with it here.
+ * fight carries on under it. Not over a menu dialog or the game menu, whose
+ * buttons Tab still moves between, nor while typing (the chat's own Tab
+ * completes a name); over the game itself the browser never moves focus
+ * with it.
  */
 export default function usePlayerListKeyBindings(): void {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.code !== "Tab" || isTypingIntoField(event.target)) {
+      if (event.code !== "Tab") {
         return;
       }
+      // A field, a menu dialog or the game menu keeps Tab for itself (the
+      // chat completes a name; a dialog moves focus between its buttons)
+      if (
+        isTypingIntoField(event.target) ||
+        isMenuDialogOpen() ||
+        useGameMenuOpenStore.getState().open
+      ) {
+        return;
+      }
+      // Over the game itself, Tab is the list's: never a focus move
       event.preventDefault();
-      if (isKeyboardClaimedElsewhere(event) || isMenuDialogOpen()) {
+      if (isKeyboardClaimedElsewhere(event)) {
         return;
       }
       usePlayerListStore.getState().setPeeking(true);

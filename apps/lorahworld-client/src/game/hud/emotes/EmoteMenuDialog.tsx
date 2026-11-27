@@ -58,6 +58,10 @@ export default function EmoteMenuDialog(): ReactElement {
       return;
     }
     event.preventDefault();
+    // Picking closes the menu at once, so by the time the key reached the
+    // window the hotbar's binding would no longer see a dialog open and
+    // would take the same number as a hotbar slot
+    event.stopPropagation();
     play(EMOTES[index]!);
   }
 

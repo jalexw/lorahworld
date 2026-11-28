@@ -180,7 +180,8 @@ bun run package                                          # this platform's insta
   packaged app. Triggered by changes to the shell, the client's pages or the
   export tooling, and by hand. Artifacts only — unsigned, unpublished.
   Repository variables `SITE_URL`, `DEFAULT_GAME_SERVER_URL` and
-  `SCHEMAVAULTS_CLIENT_APP_ID` override what the export is built for.
+  `SCHEMAVAULTS_CLIENT_APP_ID` override what the export is built for, and
+  `LORAHWORLD_STATIC_EXPORT_KEEP` what it keeps.
 
 ## Consoles
 

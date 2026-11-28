@@ -57,6 +57,9 @@ jobs:
       SCHEMAVAULTS_CLIENT_APP_ID: ${{ vars.SCHEMAVAULTS_CLIENT_APP_ID || 'lorahworld-client' }}
       DEFAULT_GAME_SERVER_URL: ${{ vars.DEFAULT_GAME_SERVER_URL || 'https://lorahworld-game-server.jalexw.ca' }}
       SITE_URL: ${{ vars.SITE_URL || 'https://lorahworld.jalexw.ca' }}
+      # Pruned pages to keep after all, e.g. "src/app/play-offline" for
+      # single-player in the app (empty: none)
+      LORAHWORLD_STATIC_EXPORT_KEEP: ${{ vars.LORAHWORLD_STATIC_EXPORT_KEEP }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6

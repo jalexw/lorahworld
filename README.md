@@ -21,9 +21,10 @@ it).
 
 ## Desktop app
 
-The client also ships as a desktop app for Windows, macOS and Linux (Steam
-Deck included): [`apps/lorahworld-desktop`](./apps/lorahworld-desktop), an
-Electron shell around a **static export** of the client. It is the same
+The client also ships as a desktop app for Windows, macOS and Linux (an
+AppImage, which is also what a Steam Deck takes):
+[`apps/lorahworld-desktop`](./apps/lorahworld-desktop), an Electron shell
+around a **static export** of the client. It is the same
 game, played against the same game servers with the same account — fullscreen,
 in a window of its own, with keyboard and mouse or a gamepad.
 
@@ -46,7 +47,7 @@ play, the standalone character editor and the files only a website needs
 (service worker, web app manifest, search engine files) are left out — the
 list is `apps/lorahworld-client/src/lib/static-export/static-export-plan.ts`,
 and `LORAHWORLD_STATIC_EXPORT_KEEP` can bring a page back (e.g.
-`src/app/play-offline`).
+`src/app/play-offline`, for single-player in the app with no server).
 
 The **Desktop app** workflow (`.github/workflows/desktop.yml`) does all of
 this in CI for the three platforms and keeps the packages as workflow

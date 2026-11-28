@@ -19,6 +19,61 @@ sessions, and no account or game server is involved. It needs nothing from
 an operator beyond serving the client over HTTPS (service workers require
 it).
 
+## Desktop app
+
+The client also ships as a desktop app for Windows, macOS and Linux (Steam
+Deck included): [`apps/lorahworld-desktop`](./apps/lorahworld-desktop), an
+Electron shell around a **static export** of the client. It is the same
+game, played against the same game servers with the same account — fullscreen,
+in a window of its own, with keyboard and mouse or a gamepad.
+
+```bash
+# 1. The client as plain files (no Next server): apps/lorahworld-client/out
+cd apps/lorahworld-client
+SCHEMAVAULTS_CLIENT_APP_ID="lorahworld-client" \
+DEFAULT_GAME_SERVER_URL="https://lorahworld-game-server.jalexw.ca" \
+  bun run build:static
+
+# 2. The app
+cd ../lorahworld-desktop
+bun run launch          # run it from source (F11 toggles fullscreen)
+bun run package         # this platform's installers, in release/
+bun run smoke --packaged  # check that the packaged app starts
+```
+
+The static build works on a pruned copy of the source: the wiki, offline
+play, the standalone character editor and the files only a website needs
+(service worker, web app manifest, search engine files) are left out — the
+list is `apps/lorahworld-client/src/lib/static-export/static-export-plan.ts`,
+and `LORAHWORLD_STATIC_EXPORT_KEEP` can bring a page back (e.g.
+`src/app/play-offline`).
+
+The **Desktop app** workflow (`.github/workflows/desktop.yml`) does all of
+this in CI for the three platforms and keeps the packages as workflow
+artifacts; run it by hand (Actions → Desktop app → Run workflow) to package
+a commit for release. The packages are **unsigned**: Windows SmartScreen and
+macOS Gatekeeper will warn until signing certificates are added to the
+workflow.
+
+Two things to know as an operator:
+
+- **The app's pages are served under the client's own origin** (`SITE_URL`,
+  default `https://lorahworld.jalexw.ca`) from the files it ships — the site
+  itself is never contacted. That is what lets players sign in with the
+  callback URL already registered for the client app
+  (`<SITE_URL>/auth/authorize`); a build for another deployment sets
+  `SITE_URL` (and `SCHEMAVAULTS_CLIENT_APP_ID`, `DEFAULT_GAME_SERVER_URL`)
+  when building the export.
+- **These settings are baked in at build time.** A static export has no
+  server to read an environment at request time, so the default game server
+  and the auth settings are those of the build (repository variables of the
+  same names override the workflow's defaults).
+
+Electron apps do not run on games consoles (PlayStation, Xbox, Switch):
+those need a port built with the platform holder's SDK. See the
+`desktop-app` skill (`.claude/skills/desktop-app/SKILL.md`) for how the app
+is put together and what such a port could reuse.
+
 ## Production deployment
 
 The game server runs in production as a docker compose stack (Postgres + the

@@ -8,6 +8,7 @@ import OfflineCharacterAppearanceEditorLink from "./OfflineCharacterAppearanceEd
 import PlayOfflineLink from "./PlayOfflineLink";
 import DocsLink from "./DocsLink";
 import LogoutLink from "./LogoutLink";
+import QuitGameButton from "./QuitGameButton";
 import TitleScreen from "@/components/title-screen/TitleScreen";
 import { isRouteInBuild } from "@/lib/static-export/static-export-build";
 
@@ -39,7 +40,12 @@ export default function IndexPageView(): ReactElement {
     <TitleScreen
       tagline="A game built for Lorah, with love"
       panelClassName="max-w-sm p-6"
-      overlay={<LogoutLink />}
+      overlay={
+        <>
+          <LogoutLink />
+          <QuitGameButton />
+        </>
+      }
     >
       <nav
         aria-label="Main menu"

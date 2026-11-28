@@ -1,0 +1,30 @@
+{
+  "name": "@lorahworld/desktop",
+  "productName": "Lorahworld",
+  "desktopName": "lorahworld.desktop",
+  "version": "0.0.1",
+  "description": "Lorahworld as a desktop app: the client's static export in an Electron shell",
+  "author": "Lorahworld",
+  "homepage": "https://lorahworld.jalexw.ca",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "bun build ./src/main.ts --target=node --format=cjs --external=electron --outfile=./dist/main.cjs",
+    "launch": "bun run build && electron .",
+    "package": "bun run build && electron-builder --publish never",
+    "package:dir": "bun run build && electron-builder --publish never --dir",
+    "smoke": "bun run ./scripts/smoke.ts",
+    "test": "bun test",
+    "typecheck": "tsc --project tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@lorahworld/common": "workspace:*",
+    "@schemavaults/auth-server-sdk": "0.42.0",
+    "bun-types": "1.4.4",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "playwright": "1.64.1",
+    "typescript": "5.9.3"
+  }
+}

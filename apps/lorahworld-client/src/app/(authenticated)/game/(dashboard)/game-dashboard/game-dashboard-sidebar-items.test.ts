@@ -21,6 +21,19 @@ describe("buildGameDashboardSidebarItems", () => {
     ]);
   });
 
+  test("a build without the wiki has no link to it", () => {
+    const items = buildGameDashboardSidebarItems({
+      isAdmin: true,
+      isRouteAvailable: (href: string): boolean => href !== "/docs",
+    });
+    expect(items.map((entry) => entry.title)).toEqual([
+      "Lobby",
+      "Characters",
+      "Character Editor",
+      "Admin",
+    ]);
+  });
+
   test("admins get the admin group after the lobby pages", () => {
     const items = buildGameDashboardSidebarItems({ isAdmin: true });
     expect(items.at(-1)).toBe(ADMIN_SIDEBAR_GROUP);

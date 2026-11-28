@@ -2,6 +2,8 @@ node_modules/
 .next/
 dist/
 out/
+# The pruned copy of the source `bun run build:static` builds from
+.static-export/
 next-env.d.ts
 
 .env

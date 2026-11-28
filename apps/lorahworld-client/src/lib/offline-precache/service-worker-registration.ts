@@ -13,6 +13,12 @@ export interface ServiceWorkerPlanInput {
   buildId: string | undefined;
   /** Whether the browser has service workers at all (they need a secure context). */
   supported: boolean;
+  /**
+   * Whether the build ships the worker script. A static export leaves it out
+   * (see `lib/static-export/static-export-plan.ts`): its host already has
+   * every file. Defaults to true.
+   */
+  shipsWorker?: boolean;
 }
 
 export type ServiceWorkerPlan =
@@ -30,8 +36,9 @@ export function planServiceWorker({
   nodeEnv,
   buildId,
   supported,
+  shipsWorker = true,
 }: ServiceWorkerPlanInput): ServiceWorkerPlan {
-  if (!supported) {
+  if (!supported || !shipsWorker) {
     return { action: "none" };
   }
   if (nodeEnv !== "production") {

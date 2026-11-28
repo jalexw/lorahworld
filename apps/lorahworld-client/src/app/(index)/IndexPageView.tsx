@@ -9,6 +9,7 @@ import PlayOfflineLink from "./PlayOfflineLink";
 import DocsLink from "./DocsLink";
 import LogoutLink from "./LogoutLink";
 import TitleScreen from "@/components/title-screen/TitleScreen";
+import { isRouteInBuild } from "@/lib/static-export/static-export-build";
 
 /**
  * `@schemavaults/auth-ui` hard-codes its primary sign in / connect button
@@ -51,11 +52,14 @@ export default function IndexPageView(): ReactElement {
 
         <InsecureDevConnectLink />
 
-        <PlayOfflineLink />
+        {/* A static export leaves these pages out (lib/static-export) */}
+        {isRouteInBuild("/play-offline") && <PlayOfflineLink />}
 
-        <OfflineCharacterAppearanceEditorLink />
+        {isRouteInBuild("/offline-character-appearance-editor") && (
+          <OfflineCharacterAppearanceEditorLink />
+        )}
 
-        <DocsLink />
+        {isRouteInBuild("/docs") && <DocsLink />}
       </nav>
     </TitleScreen>
   )

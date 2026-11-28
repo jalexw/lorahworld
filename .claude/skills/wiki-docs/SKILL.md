@@ -108,6 +108,11 @@ time: the one store a command touches (`/portal`'s
 - The docs pages are **server components**, and `cn` from `@schemavaults/ui` is a client-only export — compose plain class strings instead.
 - Quote tuning from the registries and shared constants, never hard-code numbers in wiki text; that is what keeps a page true when a constant changes.
 - Cross-link through the per-entry anchors above.
+- **Link to the wiki from outside it only where the build has it.** The
+  desktop app's static export leaves `app/docs` out (`desktop-app` skill):
+  the title screen's link and the lobby sidebar's item are shown only where
+  `isRouteInBuild("/docs")` (`lib/static-export/static-export-build.ts`) is
+  true, and any new link from a game page must do the same.
 
 ## Mob previews
 

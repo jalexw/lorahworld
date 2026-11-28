@@ -7,9 +7,23 @@ import type { NextConfig } from "next";
 process.env.LORAHWORLD_BUILD_ID ??=
   process.env.VERCEL_GIT_COMMIT_SHA ?? Date.now().toString(36);
 
+// A static export (`bun run build:static`, see scripts/build-static-export.ts
+// and src/lib/static-export/): the client as plain files in `out/`, with no
+// Next server behind them, for a host that serves them itself — the desktop
+// app (apps/lorahworld-desktop). The script builds a pruned copy of the
+// source with this set; it is not meant to be set on the app's own tree,
+// where the routes an export cannot hold would fail the build.
+const isStaticExport: boolean = process.env.LORAHWORLD_STATIC_EXPORT === "true";
+
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_LORAHWORLD_BUILD_ID: process.env.LORAHWORLD_BUILD_ID,
+    // What the pages read to know which build they are in
+    // (src/lib/static-export/static-export-build.ts)
+    NEXT_PUBLIC_LORAHWORLD_STATIC_EXPORT: isStaticExport ? "true" : "false",
+    NEXT_PUBLIC_LORAHWORLD_STATIC_EXPORT_KEEP: isStaticExport
+      ? (process.env.LORAHWORLD_STATIC_EXPORT_KEEP ?? "")
+      : "",
   },
   reactStrictMode: false,
   transpilePackages: ["@schemavaults/ui", "@schemavaults/theme", "three"],
@@ -17,6 +31,13 @@ const nextConfig: NextConfig = {
   // can ship a minimal runtime without the full monorepo node_modules.
   ...(process.env.NEXT_STANDALONE_DOCKER_BUILD === "true"
     ? { output: "standalone" as const }
+    : {}),
+  ...(isStaticExport
+    ? {
+        output: "export" as const,
+        // No server to resize images on request
+        images: { unoptimized: true },
+      }
     : {}),
 };
 

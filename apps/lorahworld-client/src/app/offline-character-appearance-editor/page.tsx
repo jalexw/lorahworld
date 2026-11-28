@@ -6,7 +6,7 @@ import {
   OFFLINE_CHARACTER_EDITOR_DESCRIPTION,
 } from "@/components/character-editor";
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 
 /**
  * The character editor without a game server: no sign-in, no character to save
@@ -14,7 +14,7 @@ import { connection } from "next/server";
  * editor as JSON files.
  */
 export default async function OfflineCharacterAppearanceEditorPage(): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
   return (
     <CharacterEditorProviders mode="offline">
       <div className="w-screen h-screen inset-0 overflow-y-scroll">

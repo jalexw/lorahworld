@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from "react"
 import type { Viewport } from "next";
 import ClientGlobalProviders from './client-global-providers';
 import { type AppId, getAppEnvironment, getSchemavaultsClientApplicationId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 import isInsecureDevUidAuthAllowed from "@/lib/config/InsecureDevUidAuth";
 import { LORAHWORLD_DARK_PALETTE, LORAHWORLD_THEME_STYLE } from "@/lib/theme/lorahworld-theme";
 import displayFont from "./fonts/display-font";
@@ -41,7 +41,7 @@ export default async function RootLayout({
 }: {
   children: ReactNode
   }): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
   const client_app_id: AppId = getSchemavaultsClientApplicationId();
   const environment: SchemaVaultsAppEnvironment = getAppEnvironment();
   const allow_insecure_dev_uid: boolean = isInsecureDevUidAuthAllowed();

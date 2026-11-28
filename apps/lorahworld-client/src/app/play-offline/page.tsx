@@ -1,7 +1,7 @@
 import "server-only";
 import type { ReactElement } from "react";
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 import PlayOfflineView from "@/offline/PlayOfflineView";
 
 /**
@@ -11,7 +11,7 @@ import PlayOfflineView from "@/offline/PlayOfflineView";
  * are served from the device, so it opens with no network at all.
  */
 export default async function PlayOfflinePage(): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
   return <PlayOfflineView />;
 }
 

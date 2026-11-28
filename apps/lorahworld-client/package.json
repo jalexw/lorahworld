@@ -37,6 +37,7 @@
     "dev": "bun run auth-codegen && NODE_ENV=development PORT=4268 next dev",
     "build": "bun run auth-codegen && SCHEMAVAULTS_APP_ENVIRONMENT=production next build && bun run build:offline-precache",
     "build:offline-precache": "bun run ./scripts/write-offline-precache-manifest.ts",
+    "build:static": "bun run ./scripts/build-static-export.ts",
     "test": "bun run test:unit",
     "test:unit": "bun test",
     "perf:sprint": "bun run ./scripts/perf-sprint-streaming.ts",

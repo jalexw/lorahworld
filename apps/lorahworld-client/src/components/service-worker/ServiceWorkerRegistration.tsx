@@ -3,12 +3,14 @@
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { planServiceWorker } from "@/lib/offline-precache/service-worker-registration";
+import { isStaticExportBuild } from "@/lib/static-export/static-export-build";
 
 /**
  * Registers the service worker (`public/sw.js`) that keeps the game on the
  * device for offline play — once the page has loaded, so the download of the
  * build's assets never competes with the page the visitor came for. Under a
- * development server it removes any worker instead (see `planServiceWorker`).
+ * development server it removes any worker instead, and a static export has
+ * no worker to register (see `planServiceWorker`).
  */
 export default function ServiceWorkerRegistration(): ReactNode {
   useEffect(() => {
@@ -16,6 +18,7 @@ export default function ServiceWorkerRegistration(): ReactNode {
       nodeEnv: process.env.NODE_ENV,
       buildId: process.env.NEXT_PUBLIC_LORAHWORLD_BUILD_ID,
       supported: "serviceWorker" in navigator,
+      shipsWorker: !isStaticExportBuild(),
     });
     if (plan.action === "none") {
       return;

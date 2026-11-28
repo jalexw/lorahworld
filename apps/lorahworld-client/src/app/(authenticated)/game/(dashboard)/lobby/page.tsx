@@ -2,10 +2,10 @@ import "server-only";
 
 import type { ReactElement } from "react";
 import GameLobbyView from "./GameLobbyView";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 
 export default async function GameLobbyPage(): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
   return (
     <GameLobbyView />
   );

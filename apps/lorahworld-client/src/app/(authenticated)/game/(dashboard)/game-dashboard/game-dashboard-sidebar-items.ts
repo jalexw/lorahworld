@@ -11,6 +11,7 @@ import {
   type DashboardSidebarItemsAndGroupsDefinitions,
 } from "@schemavaults/ui";
 import { BookOpen, Globe, House, UserPen, Users } from "lucide-react";
+import { isRouteInBuild } from "@/lib/static-export/static-export-build";
 
 export const LOBBY_SIDEBAR_ITEM: DashboardSidebarItemDefinition = {
   type: "dashboard-sidebar-item-definition",
@@ -73,18 +74,23 @@ export const ALL_GAME_DASHBOARD_SIDEBAR_ENTRIES: DashboardSidebarItemsAndGroupsD
 /**
  * The sidebar for one player: the layout only styles an `adminOnly` group,
  * it does not hide it, so the group is left out for everyone but admins.
+ * Pages this build does not have (a static export has no wiki) are left out
+ * too.
  */
 export function buildGameDashboardSidebarItems({
   isAdmin,
+  isRouteAvailable = isRouteInBuild,
 }: {
   isAdmin: boolean;
+  /** Whether the build has a page at a sidebar item's url. */
+  isRouteAvailable?: (href: string) => boolean;
 }): DashboardSidebarItemsAndGroupsDefinitions {
-  return ALL_GAME_DASHBOARD_SIDEBAR_ENTRIES.filter(
-    (entry): boolean =>
-      isAdmin ||
-      entry.type !== "dashboard-sidebar-item-group" ||
-      !entry.adminOnly,
-  );
+  return ALL_GAME_DASHBOARD_SIDEBAR_ENTRIES.filter((entry): boolean => {
+    if (entry.type === "dashboard-sidebar-item-group") {
+      return isAdmin || !entry.adminOnly;
+    }
+    return isRouteAvailable(entry.url);
+  });
 }
 
 /**

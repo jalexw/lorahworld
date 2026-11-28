@@ -4,10 +4,10 @@ import ConnectToGameServerView from "./ConnectToGameServerView";
 import DefaultGameServerUrl from "@/lib/config/DefaultGameServerUrl";
 import isInsecureDevUidAuthAllowed from "@/lib/config/InsecureDevUidAuth";
 import assertHttpsInProduction from "@/lib/assertHttpsInProduction";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 
 export default async function ConnectToGameServerPage(): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
 
   const default_game_server_url: string = DefaultGameServerUrl({
     log: console.log,

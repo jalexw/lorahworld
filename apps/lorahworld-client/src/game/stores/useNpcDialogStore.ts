@@ -27,8 +27,15 @@ export interface INpcDialogStore {
   shown: INpcDialogShown | null;
   /** Set while a reply has been sent and the server has not answered. */
   awaiting_reply: boolean;
+  /**
+   * The offered reply a gamepad's D-pad rests on (an index into `choices`;
+   * its confirm button picks it). Back to the first on every node.
+   */
+  highlighted: number;
   /** The server showed a node. */
   showNode: (shown: INpcDialogShown) => void;
+  /** Move the highlight to the next (1) or previous (-1) reply, round the list. */
+  moveHighlight: (direction: 1 | -1) => void;
   /** A reply went to the server. */
   markAwaitingReply: () => void;
   /** The talk is over (the server said so, or the player walked away from the panel). */
@@ -42,18 +49,28 @@ const useNpcDialogStore = create<INpcDialogStore>((set, get) => ({
   lastStateModification: Date.now(),
   shown: null,
   awaiting_reply: false,
+  highlighted: 0,
   showNode: (shown: INpcDialogShown): void =>
     set({
       open: true,
       shown: { npc_id: shown.npc_id, node_id: shown.node_id, choices: [...shown.choices] },
       awaiting_reply: false,
+      highlighted: 0,
       // Opening is a toggle; moving on to another node is not
       ...(get().open ? {} : { lastStateModification: Date.now() }),
     }),
   markAwaitingReply: (): void => set({ awaiting_reply: true }),
+  moveHighlight: (direction: 1 | -1): void =>
+    set((state) => {
+      const count: number = state.shown?.choices.length ?? 0;
+      if (count === 0) {
+        return state;
+      }
+      return { highlighted: (((state.highlighted + direction) % count) + count) % count };
+    }),
   closeDialog: (): void => {
     if (get().open) {
-      set({ open: false, shown: null, awaiting_reply: false, lastStateModification: Date.now() });
+      set({ open: false, shown: null, awaiting_reply: false, highlighted: 0, lastStateModification: Date.now() });
     }
   },
   setOpen: (open: boolean): void => {

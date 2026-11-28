@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
   anyMenuDialogOpen,
   anyMenuDialogToggledWithin,
+  closeMenuDialogs,
   isMenuDialogOpen,
+  openMenuDialogIn,
+  readOpenMenuDialog,
   type MenuDialogStates,
 } from "./menu-dialogs";
 import useChestDialogStore from "./useChestDialogStore";
@@ -99,5 +102,21 @@ describe("menu dialogs", () => {
     expect(useChestDialogStore.getState().open).toBeFalse();
     useInventoryOpenStore.getState().openInventory();
     expect(isMenuDialogOpen("chest")).toBeTrue();
+  });
+});
+
+describe("the open dialog, and closing it", () => {
+  test("names the dialog open, or none", () => {
+    expect(openMenuDialogIn(allClosed)).toBeNull();
+    expect(openMenuDialogIn({ ...allClosed, map: { open: true, lastStateModification: 0 } })).toBe("map");
+  });
+
+  test("closes whatever is open the way Escape does, and says whether anything was", () => {
+    expect(closeMenuDialogs()).toBeFalse();
+    useChestDialogStore.getState().openChest([1, 2, 3]);
+    expect(readOpenMenuDialog()).toBe("chest");
+    expect(closeMenuDialogs()).toBeTrue();
+    expect(readOpenMenuDialog()).toBeNull();
+    expect(useChestDialogStore.getState().cell).toBeNull();
   });
 });

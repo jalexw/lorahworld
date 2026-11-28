@@ -2,16 +2,11 @@
 
 import { useEffect } from "react";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
-import useInventoryStore from "@/stores/useInventoryStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
-import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
-import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
-
-/** How long the throw gesture (the melee swing) overrides the movement clip. */
-const THROW_ACTION_ANIMATION_SECONDS = 0.35;
+import { throwHeldItem } from "@/game/items/throw-held-item";
 
 /**
  * Inventory keys, Minecraft-style: I opens (and closes) the inventory menu,
@@ -44,24 +39,10 @@ export default function useInventoryKeyBindings(): void {
         if (inventoryMenu.open) {
           return; // the menu has its own drop buttons
         }
-        const inventory = useInventoryStore.getState();
-        const equipped = inventory.slots[inventory.selectedSlotIndex] ?? null;
         const connection = connectionRef.current;
-        if (!equipped || !connection) {
-          return;
+        if (connection && throwHeldItem(connection, uid)) {
+          event.preventDefault();
         }
-        event.preventDefault();
-        useLocalPlayerCombatStore
-          .getState()
-          .triggerAction("attacking", THROW_ACTION_ANIMATION_SECONDS * 1000);
-        connection.dropInventoryItem({
-          type: "dropInventoryItem",
-          uid,
-          slot: inventory.selectedSlotIndex,
-          quantity: 1,
-          yaw: useCameraOrientationStore.getState().yaw,
-          timestamp: Date.now(),
-        });
       }
     }
 

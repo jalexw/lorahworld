@@ -13,12 +13,15 @@ export const FIGHT_TUTORIAL_STEP: ITutorialStepDefinition = {
     {
       keyboard: "Pick what you hold with the number keys 1–9 or the mouse wheel. Press I to open your inventory.",
       touch: "Tap a slot of your hotbar to pick what you hold. The inventory button at the top right opens your inventory.",
+      gamepad: "Pick what you hold with {hotbar}. Press {inventory} to open your inventory.",
     },
     {
       keyboard:
         "In the fenced yard at the east end of the terrace, knock down the training dummies: click to swing the sword or cast with the staff, hold the click and let go to loose an arrow.",
       touch:
         "In the fenced yard at the east end of the terrace, knock down the training dummies: tap Attack to swing the sword or cast with the staff, hold it and let go to loose an arrow.",
+      gamepad:
+        "In the fenced yard at the east end of the terrace, knock down the training dummies: pull {attack} to swing the sword or cast with the staff, hold it and let go to loose an arrow.",
     },
   ],
   goal: { kind: "defeat", mob_type_id: "training_dummy", count: TUTORIAL_DUMMIES_TO_DEFEAT },

@@ -1,13 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import useInventoryStore from "@/stores/useInventoryStore";
-import useSkillsStore from "@/stores/useSkillsStore";
-import useItemAbilitySelectionStore from "@/stores/useItemAbilitySelectionStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
-import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
-import { nextHeldAbilityIndex, resolveHeldAbilities } from "@/game/abilities/held-ability";
+import { switchHeldAbility } from "@/game/abilities/switch-held-ability";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 
@@ -28,19 +24,9 @@ export default function useAbilityKeyBindings(): void {
       if (isMenuDialogOpen() || readPlayerGameMode(uid).edits_map) {
         return;
       }
-      const inventory = useInventoryStore.getState();
-      const held = resolveHeldAbilities(
-        inventory.slots[inventory.selectedSlotIndex] ?? null,
-        useSkillsStore.getState().skills,
-        useItemAbilitySelectionStore.getState().selected,
-      );
-      const next = nextHeldAbilityIndex(held, event.shiftKey ? -1 : 1);
-      if (!held || next === null) {
-        return;
+      if (switchHeldAbility(event.shiftKey ? -1 : 1)) {
+        event.preventDefault();
       }
-      event.preventDefault();
-      useItemAbilitySelectionStore.getState().select(held.item.item_id, next);
-      playSoundEffect("equip_swap");
     }
 
     window.addEventListener("keydown", handleKeyDown);

@@ -18,10 +18,13 @@ import AmbientLife from "./world/life/AmbientLife";
 import AmbienceAudio from "./audio/ambience/AmbienceAudio";
 import GameMusic from "./audio/music/GameMusic";
 import { useGameLoop } from "./hooks/useGameLoop";
+import useGamepadControls from "./controls/gamepad/useGamepadControls";
 
 extend({ AmbientLight, DirectionalLight });
 
 function Scene(): ReactElement {
+  // A gamepad, polled each frame ahead of the input loop
+  useGamepadControls();
   useGameLoop();
 
   return (

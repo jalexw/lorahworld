@@ -1,6 +1,7 @@
 "use client";
 
 import "@schemavaults/theme/globals.css"
+import "./gamepad-focus.css";
 
 import type { PropsWithChildren } from "react";
 import { LazyFramerMotionProvider, Toaster, TooltipProvider } from '@schemavaults/ui'
@@ -8,6 +9,7 @@ import AuthProvider from "./auth/auth-provider";
 import type { AppId, SchemaVaultsAppEnvironment } from "@schemavaults/auth-react-provider";
 import AllowInsecureDevUidAuthContext from "@/contexts/AllowInsecureDevUidAuthContext";
 import ServiceWorkerRegistration from "@/components/service-worker/ServiceWorkerRegistration";
+import GamepadPageNavigator from "@/components/gamepad/GamepadPageNavigator";
 
 export interface ClientGlobalProvidersProps extends PropsWithChildren {
   environment: SchemaVaultsAppEnvironment;
@@ -41,6 +43,8 @@ export default function ClientGlobalProviders(
             <Toaster />
             {/* Keeps the game on the device, for offline play */}
             <ServiceWorkerRegistration />
+            {/* A gamepad works the pages outside the game (the game reads it itself) */}
+            <GamepadPageNavigator />
           </TooltipProvider>
         </LazyFramerMotionProvider>
       </AuthProvider>

@@ -11,6 +11,8 @@ import { describeCraftingStationTarget } from "@/game/crafting/station-right-cli
 import { findAimedNpc } from "@/game/npcs/npc-controls";
 import { describeNpcTarget } from "@/game/npcs/npc-target-hint";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
+import useActiveGamepadFamily from "@/game/controls/gamepad/useActiveGamepadFamily";
+import { gamepadUsePrompt } from "@/game/controls/gamepad/gamepad-wording";
 
 /** How often the aim is re-read for the hint: plenty for a label. */
 const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
@@ -20,9 +22,9 @@ const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
  * "Right click to open" (see chest-right-click.ts) — or on a crafting
  * station, "Right click to craft" (see `game/crafting/station-right-click.ts`),
  * or on an NPC, their name and "Right click to talk" (`game/npcs/`, which
- * a right click on them does first).
- * Polled like the farming hint, re-rendering only when the aimed chest or
- * station comes or goes.
+ * a right click on them does first) — the use button's name instead
+ * while a gamepad plays. Polled like the farming hint, re-rendering only
+ * when the aimed chest or station comes or goes.
  */
 export default function ChestTargetHint(): ReactNode {
   const uid: string = useActiveUserUid();
@@ -31,6 +33,7 @@ export default function ChestTargetHint(): ReactNode {
   const interacts: boolean = usePlayerGameMode(uid).interacts;
   const [hint, setHint] = useState<IChestTargetHint | null>(null);
   const touch: boolean = useTouchControlsStore((state) => state.enabled);
+  const gamepad = useActiveGamepadFamily();
 
   useEffect(() => {
     if (!locked) {
@@ -68,7 +71,7 @@ export default function ChestTargetHint(): ReactNode {
       className="pointer-events-none absolute left-1/2 top-1/2 mt-6 -translate-x-1/2 select-none text-center text-xs text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]"
     >
       <div className="font-semibold">{hint.title}</div>
-      <div className="text-amber-200">{hint.action}</div>
+      <div className="text-amber-200">{gamepad ? gamepadUsePrompt(hint.action, gamepad) : hint.action}</div>
     </div>
   );
 }

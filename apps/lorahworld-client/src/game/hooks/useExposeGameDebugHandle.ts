@@ -19,6 +19,9 @@ import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
+import useGamepadStore from "@/stores/useGamepadStore";
+import type { GamepadFamily } from "@/game/controls/gamepad/gamepad-family";
+import type { IGamepadMovementInput } from "@/game/controls/movement-intent";
 import { CAMERA_PITCH_LIMITS } from "@/lib/CameraSettings";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useWorldAtmosphereStore, {
@@ -94,6 +97,17 @@ export interface ILorahworldGameDebugHandle {
    * finger dragged across the canvas) is checked against.
    */
   getCameraOrientation: () => { yaw: number; pitch: number };
+  /**
+   * The gamepad as the game sees it: whether a standard-mapped pad is
+   * connected, whether it is the input in use (it engages the aim), whose
+   * button names it shows, and what it holds for the movement intent.
+   */
+  getGamepad: () => {
+    connected: boolean;
+    active: boolean;
+    family: GamepadFamily;
+    movement: IGamepadMovementInput;
+  };
   /** The NPCs standing in the world, as the server announced them (see @lorahworld/common/Npcs). */
   getNpcs: () => ServerNpcState[];
   /** The NPC the crosshair rests on within talking reach (what a right click talks to), or null. */
@@ -238,6 +252,15 @@ export default function useExposeGameDebugHandle(): void {
       getCameraOrientation: (): { yaw: number; pitch: number } => {
         const { yaw, pitchByMode } = useCameraOrientationStore.getState();
         return { yaw, pitch: pitchByMode[useCameraViewModeStore.getState().mode] };
+      },
+      getGamepad: () => {
+        const { connected, active, family, movement } = useGamepadStore.getState();
+        return {
+          connected,
+          active,
+          family,
+          movement: { ...movement, stick: movement.stick ? { ...movement.stick } : null },
+        };
       },
       getWorldWeather: (): WorldAtmosphereSnapshot | null =>
         useWorldAtmosphereStore.getState().current,

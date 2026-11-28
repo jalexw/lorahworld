@@ -11,7 +11,9 @@ import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef"
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 import useNpcsStore from "@/stores/useNpcsStore";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
-import { requestGamePointerLock } from "@/game/controls/game-canvas-pointer-lock";
+import useActiveGamepadFamily from "@/game/controls/gamepad/useActiveGamepadFamily";
+import { resolveGamepadWording } from "@/game/controls/gamepad/gamepad-wording";
+import { chooseNpcReply } from "@/game/npcs/npc-reply";
 import {
   describeNpcDialog,
   replyForKey,
@@ -21,12 +23,14 @@ import {
 /**
  * A conversation with an NPC, along the bottom of the screen: their
  * portrait, name and title, what they say, and the replies the server
- * offers — clicked (tapped), or picked with their number keys. A reply is
- * a `chooseDialogOption`; the server answers with the next node, which
- * replaces this one, or ends the talk. A reply that ends it closes the
- * panel at once and hands the mouse back to looking around. Escape (or the
- * close button) walks away mid-talk. One of the menu dialogs
- * (`menu-dialogs.ts`): the game's controls pause while it is open.
+ * offers — clicked (tapped), picked with their number keys, or, with a
+ * gamepad, highlighted with the D-pad and picked with its confirm button.
+ * A reply is a `chooseDialogOption` (`game/npcs/npc-reply.ts`); the server
+ * answers with the next node, which replaces this one, or ends the talk. A
+ * reply that ends it closes the panel at once and hands the mouse back to
+ * looking around. Escape, a gamepad's back button or the close button
+ * walks away mid-talk. One of the menu dialogs (`menu-dialogs.ts`): the
+ * game's controls pause while it is open.
  */
 export function NpcDialogPanel(): ReactNode {
   const uid: string = useActiveUserUid();
@@ -36,6 +40,8 @@ export function NpcDialogPanel(): ReactNode {
   const npc = useNpcsStore((state) => (shown ? state.npcs[shown.npc_id] : undefined));
   const playerName = useSelectedCharacterStore((state) => state.character?.name ?? null);
   const touch: boolean = useTouchControlsStore((state) => state.enabled);
+  const gamepad = useActiveGamepadFamily();
+  const highlighted: number = useNpcDialogStore((state) => state.highlighted);
 
   const view = useMemo(
     () => (shown && npc ? describeNpcDialog(shown, npc.npc_type_id, playerName) : null),
@@ -44,24 +50,7 @@ export function NpcDialogPanel(): ReactNode {
 
   const choose = useCallback(
     (reply: INpcDialogReplyView): void => {
-      const dialog = useNpcDialogStore.getState();
-      if (!dialog.shown || dialog.awaiting_reply) {
-        return;
-      }
-      connectionRef.current?.chooseDialogOption({
-        type: "chooseDialogOption",
-        uid,
-        npc_id: dialog.shown.npc_id,
-        node_id: dialog.shown.node_id,
-        choice: reply.choice,
-        timestamp: Date.now(),
-      });
-      if (reply.ends) {
-        dialog.closeDialog();
-        requestGamePointerLock();
-      } else {
-        dialog.markAwaitingReply();
-      }
+      chooseNpcReply(connectionRef.current, uid, reply);
     },
     [connectionRef, uid],
   );
@@ -123,20 +112,29 @@ export function NpcDialogPanel(): ReactNode {
         ))}
       </div>
       <ol className="flex flex-col gap-1.5">
-        {view.replies.map((reply) => (
-          <li key={reply.choice}>
-            <button
-              type="button"
-              disabled={awaiting}
-              onClick={(): void => choose(reply)}
-              className="flex w-full items-baseline gap-2 rounded-md border border-white/15 bg-white/5 px-3 py-2 text-left text-sm text-amber-100 transition-colors hover:border-primary/70 hover:bg-primary/15 disabled:opacity-60"
-            >
-              {!touch && <span className="font-mono text-xs text-primary">{reply.key}.</span>}
-              <span>{reply.text}</span>
-            </button>
-          </li>
-        ))}
+        {view.replies.map((reply, index) => {
+          const lit: boolean = gamepad !== null && index === highlighted;
+          return (
+            <li key={reply.choice}>
+              <button
+                type="button"
+                disabled={awaiting}
+                data-highlighted={lit || undefined}
+                onClick={(): void => choose(reply)}
+                className={`flex w-full items-baseline gap-2 rounded-md border px-3 py-2 text-left text-sm text-amber-100 transition-colors hover:border-primary/70 hover:bg-primary/15 disabled:opacity-60 ${lit ? "border-primary bg-primary/20 ring-2 ring-primary/60" : "border-white/15 bg-white/5"}`}
+              >
+                {!touch && gamepad === null && <span className="font-mono text-xs text-primary">{reply.key}.</span>}
+                <span>{reply.text}</span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      {gamepad && (
+        <p className="text-center text-xs text-white/70">
+          {resolveGamepadWording("D-pad picks a reply · {confirm} answers · {back} walks away", gamepad)}
+        </p>
+      )}
     </div>
   );
 }

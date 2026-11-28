@@ -82,11 +82,17 @@ export {
 } from "./tutorial-terrain-generator";
 export { TUTORIAL_KIT } from "./tutorial-kit";
 export { TUTORIAL_DUMMY_RESPAWN_SECONDS } from "./tutorial-training-yard";
-export { tutorialStepIds, isTutorialStepId, RETIRED_TUTORIAL_STEP_IDS } from "./steps/TutorialStep";
+export {
+  tutorialStepIds,
+  isTutorialStepId,
+  RETIRED_TUTORIAL_STEP_IDS,
+  TUTORIAL_GAMEPAD_TOKENS,
+} from "./steps/TutorialStep";
 export type {
   TutorialStepId,
   TTutorialStepGoal,
   ITutorialInstruction,
+  TutorialGamepadToken,
   ITutorialGrantedItem,
   ITutorialStepDefinition,
 } from "./steps/TutorialStep";

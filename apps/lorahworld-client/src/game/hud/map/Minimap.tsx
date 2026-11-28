@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@schemavaults/ui";
 import useMediaQuery from "@/hooks/useMediaQuery";
+import useActiveGamepadFamily from "@/game/controls/gamepad/useActiveGamepadFamily";
+import { resolveGamepadWording } from "@/game/controls/gamepad/gamepad-wording";
 import OverheadTerrainCanvas from "./OverheadTerrainCanvas";
 
 /** Side of the square minimap, in CSS pixels. */
@@ -20,10 +22,12 @@ export const MINIMAP_MEDIA_QUERY = "(min-width: 1024px)";
 
 /**
  * The top-right minimap: the terrain around the player from above, north
- * up. M opens the same view full screen (MapDialog).
+ * up. M (a gamepad's map button) opens the same view full screen
+ * (MapDialog).
  */
 export default function Minimap(): ReactNode {
   const wideEnough: boolean = useMediaQuery(MINIMAP_MEDIA_QUERY);
+  const gamepad = useActiveGamepadFamily();
 
   if (!wideEnough) {
     return null;
@@ -44,7 +48,9 @@ export default function Minimap(): ReactNode {
         worldSpan={MINIMAP_WORLD_SPAN}
         className="rounded"
       />
-      <p className="text-[10px] leading-none text-white/70">M opens the map</p>
+      <p className="text-[10px] leading-none text-white/70">
+        {gamepad ? resolveGamepadWording("{map} opens the map", gamepad) : "M opens the map"}
+      </p>
     </section>
   );
 }

@@ -14,7 +14,14 @@
 // the app has taken over rendering itself.
 
 /**
- * The input loop runs first: it samples the keyboard, emits this frame's
+ * A gamepad is polled before anything else (the Gamepad API has no events
+ * for its buttons or sticks): this frame's stick push and look turn are in
+ * place before the input loop reads them, never a frame late.
+ */
+export const GAMEPAD_FRAME_PRIORITY = -3 as const satisfies number;
+
+/**
+ * The input loop runs next: it samples the keyboard, emits this frame's
  * fixed physics steps and advances the local prediction, so the character
  * transform written next is this frame's, never last frame's.
  */

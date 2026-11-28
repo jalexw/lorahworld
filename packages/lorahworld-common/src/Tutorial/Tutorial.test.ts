@@ -16,6 +16,7 @@ import {
 } from "@/Terrain/ChunkTerrainGenerator";
 import { terracedRise } from "./valley/valley-ground";
 import {
+  TUTORIAL_GAMEPAD_TOKENS,
   TUTORIAL_STEPS,
   TUTORIAL_TERRAIN_GENERATOR_ID,
   FIRST_TUTORIAL_STEP_ID,
@@ -288,6 +289,20 @@ describe("the tutorial's steps", () => {
       for (const line of step.instructions) {
         expect(line.keyboard.length).toBeGreaterThan(0);
         expect(line.touch.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test("word a direction that names controls for a gamepad too, naming buttons by token", () => {
+    const known: ReadonlySet<string> = new Set(TUTORIAL_GAMEPAD_TOKENS);
+    for (const step of TUTORIAL_STEPS) {
+      for (const line of step.instructions) {
+        if (line.keyboard !== line.touch) {
+          expect(line.gamepad?.length ?? 0).toBeGreaterThan(0);
+        }
+        for (const [, token] of (line.gamepad ?? "").matchAll(/\{(\w+)\}/g)) {
+          expect(known.has(token ?? "")).toBe(true);
+        }
       }
     }
   });

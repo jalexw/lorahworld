@@ -23,6 +23,7 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
 import useIsPreviewRotating from "@/components/character-editor/hooks/useIsPreviewRotating";
+import { useGamepadPreviewSpin } from "@/game/controls/gamepad/page/gamepad-preview-spin";
 import useDebug from "@/hooks/useDebug";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import useShouldDisplayViewportGrid from "@/components/character-editor/hooks/useShouldDisplayViewportGrid";
@@ -68,6 +69,8 @@ function CharacterPreviewComponent(): ReactElement {
   const heldItemTypeId = useActivePreviewItem();
   const equipment = usePreviewEquipment();
   useApplyCharacterRotationEffect(characterContainerRef);
+  // A gamepad's right stick turns the character, side to side
+  useGamepadPreviewSpin(characterContainerRef);
   const heldItemCarryWeightRef =
     useApplyCharacterPreviewAnimation(characterModelRef);
   // A bow in the preview's hand follows the bow clips when they are picked

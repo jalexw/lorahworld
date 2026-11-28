@@ -2,8 +2,9 @@
 //
 // `bun run smoke`: starts the desktop app and checks that it comes up — the
 // title screen of the client's static export, served under the export's own
-// origin, with the app answering what the site's server would. It needs no
-// network, no account and no game server, so CI runs it on every build.
+// origin, with the app answering what the site's server would, and offline
+// play on offer. It needs no network, no account and no game server, so CI
+// runs it on every build.
 //
 //   bun run smoke                  the app from source (`bun run build` first)
 //   bun run smoke --packaged       the unpacked app under release/
@@ -120,6 +121,14 @@ const CHECKS: readonly Check[] = [
       });
       expectEqual(whoami.status, 401, "GET /auth/session/whoami");
       expectEqual(whoami.body.error, "unauthorized", "Its error");
+    },
+  },
+  {
+    name: "offline play is on offer: the game needs no account and no server",
+    run: async (page) => {
+      await page.locator('a[href="/play-offline"]').waitFor();
+      const status = await page.evaluate(async () => (await fetch("/play-offline")).status);
+      expectEqual(status, 200, "/play-offline");
     },
   },
   {

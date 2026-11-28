@@ -41,7 +41,15 @@ describe("STATIC_EXPORT_PRUNED_PATHS", () => {
 
   test("what needs a server can never be kept", () => {
     expect(STATIC_EXPORT_KEEPABLE_PATHS).not.toContain("src/app/auth/session");
-    expect(STATIC_EXPORT_KEEPABLE_PATHS).toContain("src/app/play-offline");
+    expect(STATIC_EXPORT_KEEPABLE_PATHS).toContain("src/app/docs");
+  });
+
+  test("offline play is part of every export: the packaged game plays with no server", () => {
+    for (const entry of STATIC_EXPORT_PRUNED_PATHS) {
+      expect(entry.path.startsWith("src/app/play-offline")).toBe(false);
+      expect(entry.path.startsWith("src/offline")).toBe(false);
+      expect(entry.routes).not.toContain("/play-offline");
+    }
   });
 });
 
@@ -52,35 +60,49 @@ describe("parseStaticExportKeep", () => {
   });
 
   test("reads a comma separated list of plan paths", () => {
-    expect(parseStaticExportKeep("src/app/docs, src/app/play-offline/,src/app/docs")).toEqual([
-      "src/app/docs",
-      "src/app/play-offline",
-    ]);
+    expect(
+      parseStaticExportKeep(
+        "src/app/docs, src/app/offline-character-appearance-editor/,src/app/docs",
+      ),
+    ).toEqual(["src/app/docs", "src/app/offline-character-appearance-editor"]);
   });
 
   test("refuses a path the export cannot keep", () => {
     expect(() => parseStaticExportKeep("src/app/auth/session")).toThrow(/cannot keep/);
     expect(() => parseStaticExportKeep("src/app/dcos")).toThrow(/cannot keep/);
+    // Not in the plan at all: there is nothing to keep
+    expect(() => parseStaticExportKeep("src/app/play-offline")).toThrow(/cannot keep/);
   });
 });
 
 describe("isRoutePrunedFromStaticExport", () => {
-  test("the wiki and the offline pages are gone, with everything under them", () => {
+  test("the wiki and the editor sandbox are gone, with everything under them", () => {
     expect(isRoutePrunedFromStaticExport("/docs", [])).toBe(true);
     expect(isRoutePrunedFromStaticExport("/docs/items#item-iron-sword", [])).toBe(true);
-    expect(isRoutePrunedFromStaticExport("/play-offline?world=1", [])).toBe(true);
-    expect(isRoutePrunedFromStaticExport("/offline-character-appearance-editor", [])).toBe(true);
+    expect(isRoutePrunedFromStaticExport("/offline-character-appearance-editor?x=1", [])).toBe(
+      true,
+    );
   });
 
-  test("the way into the game stays", () => {
-    for (const href of ["/", "/connect", "/game/lobby", "/game/play", "/auth/login", "/docsx"]) {
+  test("the ways into the game stay, online and offline", () => {
+    for (const href of [
+      "/",
+      "/connect",
+      "/game/lobby",
+      "/game/play",
+      "/auth/login",
+      "/play-offline",
+      "/docsx",
+    ]) {
       expect(isRoutePrunedFromStaticExport(href, [])).toBe(false);
     }
   });
 
   test("a kept path keeps its routes", () => {
-    expect(isRoutePrunedFromStaticExport("/play-offline", ["src/app/play-offline"])).toBe(false);
-    expect(isRoutePrunedFromStaticExport("/docs", ["src/app/play-offline"])).toBe(true);
+    expect(isRoutePrunedFromStaticExport("/docs", ["src/app/docs"])).toBe(false);
+    expect(
+      isRoutePrunedFromStaticExport("/offline-character-appearance-editor", ["src/app/docs"]),
+    ).toBe(true);
   });
 });
 
@@ -96,6 +118,10 @@ describe("isPathInStaticExportSource", () => {
 
   test("the rest of the source is taken, neighbours of pruned paths included", () => {
     expect(isPathInStaticExportSource("src/app/layout.tsx", pruned)).toBe(true);
+    expect(isPathInStaticExportSource("src/app/play-offline/page.tsx", pruned)).toBe(true);
+    expect(isPathInStaticExportSource("src/offline/local-game-server.worker.ts", pruned)).toBe(
+      true,
+    );
     expect(isPathInStaticExportSource("src/app/auth/login/page.tsx", pruned)).toBe(true);
     expect(isPathInStaticExportSource("src/components/docs/docs-navigation.ts", pruned)).toBe(true);
     expect(isPathInStaticExportSource("src/app/docs-extra/page.tsx", pruned)).toBe(true);
@@ -109,8 +135,13 @@ describe("isPathInStaticExportSource", () => {
   });
 
   test("a kept path is taken", () => {
-    const keptOffline = resolveStaticExportPrunedPaths(["src/app/play-offline"]);
-    expect(isPathInStaticExportSource("src/app/play-offline/page.tsx", keptOffline)).toBe(true);
-    expect(isPathInStaticExportSource("src/app/docs/page.tsx", keptOffline)).toBe(false);
+    const keptWiki = resolveStaticExportPrunedPaths(["src/app/docs"]);
+    expect(isPathInStaticExportSource("src/app/docs/page.tsx", keptWiki)).toBe(true);
+    expect(
+      isPathInStaticExportSource(
+        "src/app/offline-character-appearance-editor/page.tsx",
+        keptWiki,
+      ),
+    ).toBe(false);
   });
 });

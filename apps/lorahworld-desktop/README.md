@@ -1,7 +1,8 @@
 # @lorahworld/desktop
 
 Lorahworld as a desktop app for Windows, macOS and Linux: an Electron shell
-around the client's static export. The shell is a main process only — the
+around the client's static export — online play with the player's account,
+and offline single-player with none. The shell is a main process only — the
 game's page is the web client, sandboxed, with no preload and no access to
 Node.
 

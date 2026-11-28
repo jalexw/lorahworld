@@ -10,6 +10,10 @@
 //   - what a packaged game does not need (the wiki, the PWA's pieces, the
 //     search engine files), to keep the bundle small.
 //
+// Everything else stays — offline play (`/play-offline`) included: the game
+// server it runs in a Web Worker is plain files too, and it is what lets the
+// packaged game be played with no account and no connection.
+//
 // The build script walks this list to prune its copy of the source, and the
 // pages walk it (`static-export-build.ts`) to leave out their links to
 // routes that are gone — one list, so the two cannot disagree.
@@ -34,12 +38,6 @@ export const STATIC_EXPORT_PRUNED_PATHS: readonly StaticExportPrunedPath[] = [
     routes: ["/docs"],
     keepable: true,
     reason: "The wiki: not needed to play, and the larger share of the pages.",
-  },
-  {
-    path: "src/app/play-offline",
-    routes: ["/play-offline"],
-    keepable: true,
-    reason: "Offline single-player: it bundles the whole game server for a page the export's players do not need.",
   },
   {
     path: "src/app/offline-character-appearance-editor",
@@ -104,7 +102,7 @@ export const STATIC_EXPORT_KEEPABLE_PATHS: readonly string[] = STATIC_EXPORT_PRU
 
 /**
  * The paths named by `LORAHWORLD_STATIC_EXPORT_KEEP` (comma separated, as in
- * the plan above, e.g. `src/app/play-offline`). Throws on a path the plan
+ * the plan above, e.g. `src/app/docs`). Throws on a path the plan
  * does not list as keepable, so a typo cannot silently drop a page.
  */
 export function parseStaticExportKeep(value: string | undefined): string[] {

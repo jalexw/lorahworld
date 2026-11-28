@@ -33,7 +33,7 @@ environment as `bun run build`: `SCHEMAVAULTS_CLIENT_APP_ID`,
 | File | Role |
 | --- | --- |
 | `scripts/build-static-export.ts` | Runs `auth-codegen`, copies the source to `.static-export/` **without what the plan prunes and without the unit tests**, runs `next build` there with `LORAHWORLD_STATIC_EXPORT=true`, writes the manifest, moves the result to `out/`. The working tree is never modified. The copy sits inside the client app so imports resolve through its `node_modules`. |
-| `src/lib/static-export/static-export-plan.ts` | **What is pruned, as data**: the wiki, `/play-offline`, the offline character editor, the auth session route handlers (POST handlers cannot be exported), the manifest / icons / Open Graph image / robots / sitemap, `public/sw.js`. Each entry: path, the route prefixes that go with it, whether it is `keepable`, why. |
+| `src/lib/static-export/static-export-plan.ts` | **What is pruned, as data**: the wiki, the offline character editor, the auth session route handlers (POST handlers cannot be exported), the manifest / icons / Open Graph image / robots / sitemap, `public/sw.js`. Each entry: path, the route prefixes that go with it, whether it is `keepable`, why. |
 | `src/lib/static-export/static-export-build.ts` | `isStaticExportBuild()`, `isRouteInBuild(href)` — constants in every bundle (`NEXT_PUBLIC_LORAHWORLD_STATIC_EXPORT*`, set by `next.config.ts`). |
 | `src/lib/static-export/renderAtRequestTime.ts` | What pages await **instead of `connection()`**: request-time rendering on the site, nothing in an export (whose pages are rendered once, with the build's environment). |
 | `src/lib/static-export/static-export-manifest.ts` | Builds `out/lorahworld-static-export.json` (schema in `@lorahworld/common/StaticExport`): client version, build id, `site_origin`, the auth settings and session route paths. |
@@ -46,14 +46,19 @@ Rules that keep the client exportable:
   exist in an export at all: put them in a route the plan prunes, or do not
   add them.
 - **Link to a prunable route only where `isRouteInBuild(href)` says it is
-  there** (the title screen's wiki / offline links, the lobby sidebar's
-  wiki item — `buildGameDashboardSidebarItems`).
+  there** (the title screen's wiki and offline editor links, the lobby
+  sidebar's wiki item — `buildGameDashboardSidebarItems`).
+- **Offline play is never pruned.** `/play-offline` and `src/offline/` are
+  part of every export — the game server it boots in a Web Worker is plain
+  files too — so the app plays single-player with no account and no
+  connection, and the title screen's Play Offline link needs no gate. Only
+  the service worker that keeps the *site* on a device is left out. The
+  plan's test fails if an entry ever takes offline play with it.
 - **A new route that is not needed to play** goes in the plan. One that
   needs a server must go there (`keepable: false`), and whatever hosts the
   export has to answer for it.
-- `LORAHWORLD_STATIC_EXPORT_KEEP=src/app/play-offline` (comma separated plan
-  paths) keeps a `keepable` entry — offline play works in the app, and is
-  the quickest way to see a gameplay change inside it without a server.
+- `LORAHWORLD_STATIC_EXPORT_KEEP=src/app/docs` (comma separated plan
+  paths) keeps a `keepable` entry: the wiki, the offline character editor.
 - The service worker is not registered in an export
   (`planServiceWorker`'s `shipsWorker`).
 
@@ -159,15 +164,15 @@ bun run package                                          # this platform's insta
 - A production export cannot use the insecure dev identity (it is compiled
   out of production builds): to play in the app against a local game
   server, use the dev server mode above; to see the game from an export
-  without any server, keep `/play-offline`.
+  without any server, Play Offline.
 - Linux as root or in a container: add `--no-sandbox` (`bun run launch --
   --no-sandbox`); headless, run under `xvfb-run -a`, with
   `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL.
 - `bun run smoke` starts the app with a remote debugging port and a
   throwaway profile, connects with Playwright over CDP, and checks the title
   screen, the origin, the session routes (a signed-out `whoami` is a 401
-  from the app itself), the page routes, the CSP and that the page has no
-  Node. It needs no network. To drive more of the app, connect the same way
+  from the app itself), that offline play is on offer, the page routes, the
+  CSP and that the page has no Node. It needs no network. To drive more of the app, connect the same way
   (`chromium.connectOverCDP`).
 - To exercise the sign-in without the real auth server: a local HTTPS
   stand-in, `--host-resolver-rules="MAP <auth host> 127.0.0.1:<port>"`,

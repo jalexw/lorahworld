@@ -58,9 +58,9 @@ export default function IndexPageView(): ReactElement {
 
         <InsecureDevConnectLink />
 
-        {/* A static export leaves these pages out (lib/static-export) */}
-        {isRouteInBuild("/play-offline") && <PlayOfflineLink />}
+        <PlayOfflineLink />
 
+        {/* A static export leaves these pages out (lib/static-export) */}
         {isRouteInBuild("/offline-character-appearance-editor") && (
           <OfflineCharacterAppearanceEditorLink />
         )}

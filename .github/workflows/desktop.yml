@@ -1,8 +1,9 @@
 name: Desktop app
 
 # Builds the desktop app (apps/lorahworld-desktop): the game client as a
-# static export — the wiki, offline play and the other pages a packaged game
-# does not need pruned from a copy of the source, see
+# static export — online play and offline single-player, with the wiki and
+# the other pages a packaged game does not need pruned from a copy of the
+# source, see
 # apps/lorahworld-client/src/lib/static-export/static-export-plan.ts — inside
 # an Electron shell, packaged for Linux, Windows and macOS.
 #
@@ -10,7 +11,7 @@ name: Desktop app
 # they are built once, on Linux. Each platform's job then only packages them
 # with that platform's Electron and starts the packaged app to see that it
 # comes up (`bun run smoke`: the title screen, served under the site's
-# origin, with no network needed). The installers are kept as workflow
+# origin, with offline play on offer and no network needed). The installers are kept as workflow
 # artifacts; nothing is published or signed.
 #
 # It runs when something that can break the desktop build changes — the
@@ -57,8 +58,8 @@ jobs:
       SCHEMAVAULTS_CLIENT_APP_ID: ${{ vars.SCHEMAVAULTS_CLIENT_APP_ID || 'lorahworld-client' }}
       DEFAULT_GAME_SERVER_URL: ${{ vars.DEFAULT_GAME_SERVER_URL || 'https://lorahworld-game-server.jalexw.ca' }}
       SITE_URL: ${{ vars.SITE_URL || 'https://lorahworld.jalexw.ca' }}
-      # Pruned pages to keep after all, e.g. "src/app/play-offline" for
-      # single-player in the app (empty: none)
+      # Pruned pages to keep after all, e.g. "src/app/docs" for the wiki
+      # in the app (empty: none)
       LORAHWORLD_STATIC_EXPORT_KEEP: ${{ vars.LORAHWORLD_STATIC_EXPORT_KEEP }}
     steps:
       - name: Checkout

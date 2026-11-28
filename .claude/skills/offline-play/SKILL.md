@@ -83,14 +83,15 @@ using more of its socket, add it to `LocalClientSocket`.
   drives the index page's "downloaded" hint (`app/(index)/PlayOfflineLink.tsx`).
   Links that must work offline are plain `<a>`s: the router's payload fetch
   cannot be answered offline.
-- **Not in a static export.** The desktop app's build
-  (`bun run build:static`, see the `desktop-app` skill) leaves out
-  `public/sw.js` — its host already has every file, so
-  `planServiceWorker` registers nothing there (`shipsWorker: false`) — and,
-  by default, the `/play-offline` page and its title screen link
-  (`isRouteInBuild("/play-offline")`). The page itself exports fine:
-  `LORAHWORLD_STATIC_EXPORT_KEEP=src/app/play-offline` keeps it, and the
-  game then runs in the app with no server at all.
+- **No service worker in a static export — but offline play is there.**
+  The desktop app's build (`bun run build:static`, see the `desktop-app`
+  skill) leaves out `public/sw.js`: its host already has every file, so
+  `planServiceWorker` registers nothing there (`shipsWorker: false`). The
+  `/play-offline` page and everything under `src/offline/` are part of
+  every export, and the title screen offers Play Offline in the app as on
+  the site: the packaged game plays single-player with no account and no
+  connection. Keep the page exportable (the `desktop-app` skill's rules) —
+  it must never come to need the service worker or a server.
 
 ## Verifying
 

@@ -25,8 +25,10 @@ The client also ships as a desktop app for Windows, macOS and Linux (an
 AppImage, which is also what a Steam Deck takes):
 [`apps/lorahworld-desktop`](./apps/lorahworld-desktop), an Electron shell
 around a **static export** of the client. It is the same
-game, played against the same game servers with the same account — fullscreen,
-in a window of its own, with keyboard and mouse or a gamepad.
+game, played against the same game servers with the same account — or
+offline, single-player, with no account at all (**Play Offline**, as on the
+site) — fullscreen, in a window of its own, with keyboard and mouse or a
+gamepad.
 
 ```bash
 # 1. The client as plain files (no Next server): apps/lorahworld-client/out
@@ -42,12 +44,12 @@ bun run package         # this platform's installers, in release/
 bun run smoke --packaged  # check that the packaged app starts
 ```
 
-The static build works on a pruned copy of the source: the wiki, offline
-play, the standalone character editor and the files only a website needs
-(service worker, web app manifest, search engine files) are left out — the
-list is `apps/lorahworld-client/src/lib/static-export/static-export-plan.ts`,
-and `LORAHWORLD_STATIC_EXPORT_KEEP` can bring a page back (e.g.
-`src/app/play-offline`, for single-player in the app with no server).
+The static build works on a pruned copy of the source: the wiki, the
+standalone character editor and the files only a website needs (service
+worker, web app manifest, search engine files) are left out — the list is
+`apps/lorahworld-client/src/lib/static-export/static-export-plan.ts`, and
+`LORAHWORLD_STATIC_EXPORT_KEEP` can bring a page back (e.g. `src/app/docs`,
+for the wiki in the app). Offline play is always part of it.
 
 The **Desktop app** workflow (`.github/workflows/desktop.yml`) does all of
 this in CI for the three platforms and keeps the packages as workflow

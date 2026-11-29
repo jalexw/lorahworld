@@ -146,8 +146,10 @@ browsers would need a system-browser flow with a redirect of its own.
   root user or a CI runner needs; every window sets `sandbox: true` itself.
 - **Bun's `Request` does not model `credentials`**: pass it to
   `session.fetch`'s init, do not test it on the `Request`.
-- `electron-builder` needs `publish: null` here (no repository to publish
-  to; it otherwise fails writing update metadata).
+- `electron-builder` needs `publish: null` here (the workflow publishes,
+  not electron-builder; without it, it fails writing update metadata). Its
+  config is `electron-builder.cjs`, not YAML, so it can read the client's
+  version; electron-builder finds that file name on its own.
 
 ## Running, packaging, CI
 
@@ -182,11 +184,41 @@ bun run package                                          # this platform's insta
 - `.github/workflows/desktop.yml`: one Linux job builds the export and the
   main process bundle (both platform-independent); a job per platform
   packages them with `electron-builder` and runs the smoke test on the
-  packaged app. Triggered by changes to the shell, the client's pages or the
-  export tooling, and by hand. Artifacts only — unsigned, unpublished.
+  packaged app. Triggered by changes to the shell, the client's pages, the
+  export tooling or the client's version, and by hand. Unsigned.
   Repository variables `SITE_URL`, `DEFAULT_GAME_SERVER_URL` and
-  `SCHEMAVAULTS_CLIENT_APP_ID` override what the export is built for, and
-  `LORAHWORLD_STATIC_EXPORT_KEEP` what it keeps.
+  `SCHEMAVAULTS_CLIENT_APP_ID` override what the export is built for,
+  `LORAHWORLD_STATIC_EXPORT_KEEP` what it keeps, and
+  `LORAHWORLD_DESKTOP_DOWNLOAD_URL` where a refused app sends its player.
+
+## Versions and releases
+
+- **The app's version is the client's**: `apps/lorahworld-client/package.json`.
+  `electron-builder.cjs` reads it into `extraMetadata.version` (the shell's
+  own `package.json` version is a placeholder), so the installers, the app's
+  `app.getVersion()` and its user agent carry it — and the pages present the
+  same version to game servers in every handshake (`lib/client-version.ts`,
+  inlined by `next.config.ts`). `src/app/release-version.test.ts` keeps the
+  two the same.
+- **Publishing**: the workflow's build job reads the version and, on main,
+  checks for a release tagged `v<version>`; if there is none, the `release`
+  job — after all three platforms packaged and started — runs
+  `gh release create v<version>` on that commit with the installers
+  (`.AppImage`, `.tar.gz`, `.exe`, `.zip`, `.dmg`; not the smoke
+  screenshots), short notes and GitHub's generated ones. Releasing is
+  bumping the client's version and merging it to main. Main's runs are never
+  cancelled, and the release job checks again before creating, so a queued
+  run cannot publish twice. Nothing is published from other branches.
+- **Refusing old apps**: a game server's `ACCEPTED_CLIENT_VERSIONS` (see
+  `game-server`) refuses versions outside a semver range. The app shows the
+  refusal with a **Download** button (`DESKTOP_APP_DOWNLOAD_URL` in
+  `lib/desktop-app.ts` — the latest release unless the build sets
+  `LORAHWORLD_DESKTOP_DOWNLOAD_URL`), which the navigation guard opens in
+  the player's browser. The repository is private, so its releases are only
+  downloadable by people with access to it.
+- There is no auto-update: electron-builder's `publish: null` writes no
+  update metadata. Adding `electron-updater` would need a `publish` provider
+  (and, on macOS, a signed app).
 
 ## Consoles
 

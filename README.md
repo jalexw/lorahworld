@@ -52,11 +52,22 @@ worker, web app manifest, search engine files) are left out — the list is
 for the wiki in the app). Offline play is always part of it.
 
 The **Desktop app** workflow (`.github/workflows/desktop.yml`) does all of
-this in CI for the three platforms and keeps the packages as workflow
-artifacts; run it by hand (Actions → Desktop app → Run workflow) to package
-a commit for release. The packages are **unsigned**: Windows SmartScreen and
-macOS Gatekeeper will warn until signing certificates are added to the
-workflow.
+this in CI for the three platforms, smoke-tests each packaged app, and keeps
+the packages as workflow artifacts.
+
+**Releases.** The app's version is the client's — `version` in
+`apps/lorahworld-client/package.json`, the version every client presents to
+game servers. When main has a client version that has no GitHub Release yet,
+the workflow publishes one once all three platforms have packaged: tag
+`v<version>` on that commit, with the installers attached. So to release,
+bump the client's version in a pull request and merge it; merges that leave
+the version alone publish nothing. (Running the workflow by hand on main does
+the same.) The packages are **unsigned**: Windows SmartScreen and macOS
+Gatekeeper will warn until signing certificates are added to the workflow.
+While the repository is private, only people with access to it can download
+the releases — the link a refused desktop app shows (below) points there, so
+set the `LORAHWORLD_DESKTOP_DOWNLOAD_URL` repository variable to a public page
+if players without access need it.
 
 Two things to know as an operator:
 
@@ -302,7 +313,33 @@ service, so applying a change is just:
 sudo systemctl restart lorahworld-server
 ```
 
-### The tutorial world
+### Accepted client versions
+
+Every client presents its version in the Socket.IO handshake — the client's
+app version, `apps/lorahworld-client/package.json`, which is also the
+desktop app's release version. `ACCEPTED_CLIENT_VERSIONS` makes the server
+refuse the versions outside a semver range: the desktop app updates only when
+its player downloads a new release, and a browser tab (or the installed web
+app's cached build) can be behind a deploy, so a server that changed in a way
+older clients cannot follow should refuse them rather than let them fail
+part-way.
+
+```bash
+# .env, next to docker-compose.yml
+ACCEPTED_CLIENT_VERSIONS=">=0.0.39"
+```
+
+A refused player is told which versions the server accepts and which they
+have, with a button to fix it: **Download** in the desktop app (the latest
+release), **Reload** in a browser. The check runs first, before the password
+and the access token. Clients from before versions were sent (0.0.38 and
+older) present none, and are refused whenever a range is set. The server
+refuses to boot on a value that is not a semver range. Blank or unset (the
+default) accepts every client; each socket's version is logged either way,
+so the server's log shows what is connecting before you choose a range.
+Releasing a client that changes what it sends the server, then raising the
+range once that release is out, keeps players able to update before they are
+locked out.
 
 New characters start in a short tutorial: the **Tutorial Vale**, one shared
 world (id `tutorial`, reserved) the server creates at boot: a village in a

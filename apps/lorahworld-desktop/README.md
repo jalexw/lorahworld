@@ -18,6 +18,11 @@ bun run smoke --packaged       # start the packaged app and check it comes up
 bun run test                   # the shell's pure modules
 ```
 
+The packaged app takes the **client's** version
+(`apps/lorahworld-client/package.json`) — the one it presents to game servers.
+Bumping it and merging to main publishes a GitHub Release `v<version>` with
+every platform's installers (`.github/workflows/desktop.yml`).
+
 To work on the game inside the app with hot reload (and the insecure dev
 auth a local game server takes), point it at a running `bun run dev`
 client:

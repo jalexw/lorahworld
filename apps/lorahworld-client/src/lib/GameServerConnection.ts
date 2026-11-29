@@ -81,9 +81,12 @@ import type {
 } from "@lorahworld/common/WorldDefinition";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 import {
+  withClientVersion,
   withGameServerPassword,
   type GameServerHandshakeAuthPayload,
+  type GameServerHandshakeIdentity,
 } from "./GameServerHandshakeAuth";
+import { CLIENT_VERSION } from "./client-version";
 import { getFrameProfiler } from "@/game/perf/frame-profiler-instance";
 import {
   instrumentSocketEventDispatch,
@@ -113,7 +116,9 @@ export type GameServerConnectionAuth =
 export interface GameServerConnectionHandlers {
   /**
    * Called when the server refuses the connection — most often a missing or
-   * incorrect game server password, or a rejected access token. Socket.IO does
+   * incorrect game server password, a rejected access token, or a client
+   * version the server does not accept (the error's `data` is then a
+   * `ClientVersionRefusal`, see components/game-server-connect-error/). Socket.IO does
    * not retry after a handshake middleware rejection, so the connection is
    * dead once this fires.
    */
@@ -194,11 +199,15 @@ class GameServerConnection {
       // with GAME_SERVER_PASSWORD refuse the handshake without it.
       auth: (cb: (data: GameServerHandshakeAuthPayload) => void): void => {
         const password: string | undefined = this.game_server_password;
+        // The client's version rides along with every identity: a server may
+        // refuse versions it does not accept (ACCEPTED_CLIENT_VERSIONS)
+        const send = (identity: GameServerHandshakeIdentity): void =>
+          cb(withClientVersion(withGameServerPassword(identity, password), CLIENT_VERSION));
         if (typeof auth !== "function") {
           console.warn(
             "[GameServerConnection] INSECURE DEV UID AUTH: sending self-declared uid in handshake.",
           );
-          cb(withGameServerPassword({ uid: auth.insecure_dev_uid }, password));
+          send({ uid: auth.insecure_dev_uid });
           return;
         }
         if (this.debug) {
@@ -207,16 +216,14 @@ class GameServerConnection {
           );
         }
         auth()
-          .then((token: string): void =>
-            cb(withGameServerPassword({ token }, password)),
-          )
+          .then((token: string): void => send({ token }))
           .catch((e: unknown): void => {
             console.error(
               "[GameServerConnection] Failed to acquire access token for connection:",
               e,
             );
             // Still complete the handshake so the server can reject it cleanly.
-            cb(withGameServerPassword({ token: "" }, password));
+            send({ token: "" });
           });
       },
     });

@@ -109,6 +109,12 @@ services:
       # (the default) leaves the server open to any authenticated player.
       GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
 
+      # The client versions the server accepts, as a semver range over the
+      # version every client presents (e.g. ">=0.0.39"); older desktop apps
+      # and stale browser tabs are refused with a prompt to update. Blank (the
+      # default) accepts every client.
+      ACCEPTED_CLIENT_VERSIONS: ${ACCEPTED_CLIENT_VERSIONS:-}
+
       # uids granted admin rights (privileged commands like setting the world
       # time) on boot. Comma separated; the admins table stays authoritative
       # afterwards, so removing a uid here does not revoke it.
@@ -178,6 +184,9 @@ services:
       # feature can be exercised locally: set GAME_SERVER_PASSWORD in .env and
       # type it into the /connect form. Blank by default.
       GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
+
+      # Same client version gate as the production service. Blank by default.
+      ACCEPTED_CLIENT_VERSIONS: ${ACCEPTED_CLIENT_VERSIONS:-}
 
       # Same admin seeding as the production service: put the Player UID you
       # connect with in ADMIN_UIDS to run /time locally.

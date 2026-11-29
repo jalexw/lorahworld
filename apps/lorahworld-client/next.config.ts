@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import clientPackage from "./package.json";
 
 // One id per build, named in the service worker's URL so a new build
 // installs a new worker with fresh caches (see public/sw.js). Kept in the
@@ -18,6 +19,13 @@ const isStaticExport: boolean = process.env.LORAHWORLD_STATIC_EXPORT === "true";
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_LORAHWORLD_BUILD_ID: process.env.LORAHWORLD_BUILD_ID,
+    // The client's version, presented to game servers in every handshake
+    // (src/lib/client-version.ts) — they may refuse versions they do not
+    // accept
+    NEXT_PUBLIC_LORAHWORLD_CLIENT_VERSION: clientPackage.version,
+    // Where the desktop app's player downloads a newer version
+    // (src/lib/desktop-app.ts); unset, the repository's latest release
+    NEXT_PUBLIC_LORAHWORLD_DESKTOP_DOWNLOAD_URL: process.env.LORAHWORLD_DESKTOP_DOWNLOAD_URL ?? "",
     // What the pages read to know which build they are in
     // (src/lib/static-export/static-export-build.ts)
     NEXT_PUBLIC_LORAHWORLD_STATIC_EXPORT: isStaticExport ? "true" : "false",

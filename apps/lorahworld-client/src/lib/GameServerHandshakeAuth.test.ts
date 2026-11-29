@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { withGameServerPassword } from "./GameServerHandshakeAuth";
+import { withClientVersion, withGameServerPassword } from "./GameServerHandshakeAuth";
 
 const UID = "22222222-2222-2222-2222-222222222222" as const;
 
@@ -45,5 +45,26 @@ describe("withGameServerPassword", () => {
     const identity = { token: "some.jwt" };
     withGameServerPassword(identity, "hunter2");
     expect(identity).toEqual({ token: "some.jwt" });
+  });
+});
+
+describe("withClientVersion", () => {
+  test("presents the client's version beside the identity and the password", () => {
+    expect(
+      withClientVersion(withGameServerPassword({ token: "some.jwt" }, "hunter2"), "0.0.39"),
+    ).toEqual({ token: "some.jwt", password: "hunter2", client_version: "0.0.39" });
+  });
+
+  test("leaves the field off when the build does not know its version", () => {
+    const payload = withClientVersion({ uid: UID }, null);
+    expect(payload).toEqual({ uid: UID });
+    expect("client_version" in payload).toBe(false);
+    expect(withClientVersion({ uid: UID }, "")).toEqual({ uid: UID });
+  });
+
+  test("does not mutate the payload it was given", () => {
+    const payload = { token: "some.jwt" };
+    withClientVersion(payload, "0.0.39");
+    expect(payload).toEqual({ token: "some.jwt" });
   });
 });

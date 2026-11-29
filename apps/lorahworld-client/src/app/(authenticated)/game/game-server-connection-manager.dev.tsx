@@ -14,6 +14,7 @@ import {
   useRef,
 } from "react";
 import GameServerConnection from "@/lib/GameServerConnection";
+import toastGameServerConnectError from "@/components/game-server-connect-error/toast-game-server-connect-error";
 import useConnectionSettings from "@/hooks/useConnectionSettings";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
@@ -53,11 +54,7 @@ export default function DevGameServerConnectionManager({
         // that is not running with insecure dev uid auth) is terminal —
         // Socket.IO does not retry — so send the player back to /connect.
         onConnectError: (e: Error): void => {
-          toast({
-            variant: "destructive",
-            title: "Game server refused the connection!",
-            description: e.message,
-          });
+          toastGameServerConnectError(toast, e);
           router.push("/connect");
         },
       },

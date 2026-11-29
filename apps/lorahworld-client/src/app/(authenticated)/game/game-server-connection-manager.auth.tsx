@@ -15,6 +15,7 @@ import {
   useRef,
 } from "react";
 import GameServerConnection from "@/lib/GameServerConnection";
+import toastGameServerConnectError from "@/components/game-server-connect-error/toast-game-server-connect-error";
 import { useAuth } from "@schemavaults/auth-react-provider";
 import useConnectionSettings from "@/hooks/useConnectionSettings";
 import useGameServerApiServerId from "@/hooks/useGameServerApiServerId";
@@ -71,11 +72,7 @@ export default function AuthGameServerConnectionManager({
         // access token) is terminal — Socket.IO does not retry — so send the
         // player back to /connect instead of leaving them on the loading page.
         onConnectError: (e: Error): void => {
-          toast({
-            variant: "destructive",
-            title: "Game server refused the connection!",
-            description: e.message,
-          });
+          toastGameServerConnectError(toast, e);
           router.push("/connect");
         },
       },

@@ -65,6 +65,7 @@ import { z } from "zod";
 import { parsePerfReportingConfig, type IPerfReportingConfig } from "@lorahworld/game-server/utils/perf-config";
 import { parseSocketPingTimeoutMs } from "./socket-heartbeat-config";
 import { parseAutosaveIntervalMs, parseShutdownTimeoutMs } from "./shutdown-config";
+import { parseAcceptedClientVersions } from "./client-version-config";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;
 
@@ -93,6 +94,14 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * to clients (see {@link toPublicServerConfig}).
    */
   game_server_password: string | null;
+  /**
+   * The versions of the Lorahworld client this server accepts
+   * (`ACCEPTED_CLIENT_VERSIONS`), a semver range over the version each
+   * client presents in its handshake; `null` accepts every client. See
+   * ./client-version-config.ts. Server-only: a refused client is told the
+   * range in its refusal.
+   */
+  accepted_client_versions: string | null;
   /**
    * uids granted admin rights on boot (`ADMIN_UIDS`). They are inserted into
    * the admins table, which stays the source of truth — removing a uid from
@@ -689,6 +698,10 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     game_server_password: parseGameServerPassword(
       process.env.GAME_SERVER_PASSWORD,
     ),
+    // Throws (refusing to boot) on a value that is not a semver range
+    accepted_client_versions: parseAcceptedClientVersions(
+      process.env.ACCEPTED_CLIENT_VERSIONS,
+    ),
     admin_uids: parseAdminUids(process.env.ADMIN_UIDS),
     perf: parsePerfReportingConfig(process.env),
     // Throws (refusing to boot) on a set but unusable URL, e.g. plain http
@@ -740,6 +753,7 @@ export function toPublicServerConfig(
   const {
     dangerously_allow_insecure_uid_auth: _server_only,
     game_server_password: _secret,
+    accepted_client_versions: _accepted_client_versions,
     admin_uids: _admins,
     perf: _perf,
     resource_url: _resource_url,

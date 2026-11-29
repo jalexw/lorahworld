@@ -438,6 +438,7 @@ describe("toPublicServerConfig", () => {
     api_server_id: "lorahworld-server",
     dangerously_allow_insecure_uid_auth: true,
     game_server_password: "correct-horse-battery-staple",
+    accepted_client_versions: ">=0.0.39",
     admin_uids: ["11111111-1111-1111-1111-111111111111"],
     perf: { report_interval_ms: 10_000, log_reports: false, slow_tick_warning_interval_ms: 10_000 },
     resource_url: "https://game.example.com",
@@ -474,6 +475,7 @@ describe("toPublicServerConfig", () => {
     const publicConfig = toPublicServerConfig(runtimeConfig);
     expect("dangerously_allow_insecure_uid_auth" in publicConfig).toBe(false);
     expect("game_server_password" in publicConfig).toBe(false);
+    expect("accepted_client_versions" in publicConfig).toBe(false);
     expect("admin_uids" in publicConfig).toBe(false);
     expect("perf" in publicConfig).toBe(false);
     expect("resource_url" in publicConfig).toBe(false);
@@ -484,6 +486,7 @@ describe("toPublicServerConfig", () => {
     const {
       dangerously_allow_insecure_uid_auth: _flag,
       game_server_password: _password,
+      accepted_client_versions: _accepted_client_versions,
       admin_uids: _admins,
       perf: _perf,
       resource_url: _resource_url,

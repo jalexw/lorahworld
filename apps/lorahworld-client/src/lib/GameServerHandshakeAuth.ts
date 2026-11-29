@@ -1,12 +1,16 @@
 // GameServerHandshakeAuth.ts
 //
 // Shape of the Socket.IO handshake `auth` payload the client sends to the game
-// server, and the helper that folds the optional game server password into it.
+// server, and the helpers that fold the optional game server password and the
+// client's version into it.
 //
 // The password is a server-wide gate (GAME_SERVER_PASSWORD on the server side)
 // that sits in front of authentication, so it rides alongside the identity
 // (access token or, in insecure dev mode, the self-declared uid) rather than
-// replacing it.
+// replacing it. The client's version rides along too, so the server can
+// refuse versions it does not accept (`@lorahworld/common/ClientVersion`).
+
+import { CLIENT_VERSION_HANDSHAKE_FIELD } from "@lorahworld/common/ClientVersion";
 
 /** Normal auth: a SchemaVaults access token scoped to the server's audience. */
 export interface AccessTokenHandshakeIdentity {
@@ -24,6 +28,8 @@ export type GameServerHandshakeIdentity =
 
 export type GameServerHandshakeAuthPayload = GameServerHandshakeIdentity & {
   password?: string;
+  /** This client's app version (lib/client-version.ts). */
+  [CLIENT_VERSION_HANDSHAKE_FIELD]?: string;
 };
 
 /**
@@ -49,6 +55,21 @@ export function withGameServerPassword(
     return identity;
   }
   return { ...identity, password };
+}
+
+/**
+ * Attach this client's version to a handshake. Left off when the build does
+ * not know its version (unit tests): the server then treats it as a client
+ * from before the field.
+ */
+export function withClientVersion(
+  payload: GameServerHandshakeAuthPayload,
+  client_version: string | null,
+): GameServerHandshakeAuthPayload {
+  if (client_version === null || client_version.length === 0) {
+    return payload;
+  }
+  return { ...payload, [CLIENT_VERSION_HANDSHAKE_FIELD]: client_version };
 }
 
 export default withGameServerPassword;

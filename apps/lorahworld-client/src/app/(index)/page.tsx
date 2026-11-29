@@ -1,10 +1,10 @@
 import "server-only";
 import type { ReactElement } from "react";
 import IndexPageView from "./IndexPageView";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 
 export default async function IndexPage(): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
 
   return <IndexPageView />
 }

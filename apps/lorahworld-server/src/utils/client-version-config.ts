@@ -1,0 +1,51 @@
+// client-version-config.ts
+//
+// Which versions of the Lorahworld client this game server accepts: a
+// semver range over the client's app version (apps/lorahworld-client/
+// package.json), which every client presents in its handshake. See
+// setup-client-version-middleware.ts for the check, and the
+// `client-versions` skill for when to raise the minimum below.
+//
+// By default the server accepts the versions from MINIMUM_CLIENT_VERSION on:
+// the oldest client this server's code still works with. The
+// ACCEPTED_CLIENT_VERSIONS environment variable replaces that range on one
+// deployment — to hold a minimum back while a release is on its way, or to
+// demand more than the code does.
+
+import semver from "semver";
+
+/**
+ * The oldest client version this server works with. Raise it — to the
+ * client version that ships alongside — in the same change as anything an
+ * older client cannot follow: a request or event it would send or read
+ * wrongly, content it does not have in its registries (it throws on an id
+ * it does not know), physics it would predict differently. The `client-versions`
+ * skill has the rules. It never runs ahead of the client's own version
+ * (client-version-config.test.ts checks), or the newest client is refused.
+ *
+ * 0.0.39 is the first client that presents its version at all.
+ */
+export const MINIMUM_CLIENT_VERSION = "0.0.39" as const satisfies string;
+
+/** The range accepted when ACCEPTED_CLIENT_VERSIONS is unset or blank. */
+export const DEFAULT_ACCEPTED_CLIENT_VERSIONS: string = `>=${MINIMUM_CLIENT_VERSION}`;
+
+/**
+ * Pure: the accepted range — as written (trimmed) when the environment sets
+ * one, else {@link DEFAULT_ACCEPTED_CLIENT_VERSIONS}. Blank counts as unset
+ * (docker compose passes unset variables through as blank). Throws —
+ * refusing to boot — on a value that is not a semver range: a typo would
+ * otherwise refuse every player.
+ */
+export function parseAcceptedClientVersions(raw: string | undefined): string {
+  const value: string | undefined = raw?.trim();
+  if (!value) {
+    return DEFAULT_ACCEPTED_CLIENT_VERSIONS;
+  }
+  if (semver.validRange(value) === null) {
+    throw new TypeError(
+      `Environment variable 'ACCEPTED_CLIENT_VERSIONS' must be a semver range (e.g. ">=0.0.39" or "^0.1.0"), got '${value}'!`,
+    );
+  }
+  return value;
+}

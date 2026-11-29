@@ -1,0 +1,281 @@
+name: Desktop app
+
+# Builds the desktop app (apps/lorahworld-desktop): the game client as a
+# static export — online play and offline single-player, with the wiki and
+# the other pages a packaged game does not need pruned from a copy of the
+# source, see
+# apps/lorahworld-client/src/lib/static-export/static-export-plan.ts — inside
+# an Electron shell, packaged for Linux, Windows and macOS.
+#
+# The export and the shell's main process are plain files and JavaScript, so
+# they are built once, on Linux. Each platform's job then only packages them
+# with that platform's Electron and starts the packaged app to see that it
+# comes up (`bun run smoke`: the title screen, served under the site's
+# origin, with offline play on offer and no network needed). The installers
+# are kept as workflow artifacts.
+#
+# Releases: the app's version is the client's (apps/lorahworld-client/
+# package.json — the version it presents to game servers, which may refuse
+# the versions they do not accept). When main has a client version with no
+# release yet, the last job publishes one: tag `v<version>` on that commit,
+# with every platform's installers attached, once all three have packaged
+# and started. So releasing is bumping the client's version and merging it
+# to main; a push that leaves the version alone publishes nothing. The
+# installers are unsigned.
+#
+# It runs when something that can break the desktop build changes — the
+# shell, the client's pages, the export tooling, the client's version, the
+# dependencies — and on demand (Actions → Desktop app → Run workflow), which
+# on main also publishes a version that has no release yet.
+#
+# The export is built for the production site unless repository variables
+# say otherwise: its pages are rendered once, here, so these cannot be
+# changed where the app is installed. SITE_URL names the origin the auth
+# server has registered for the client app (the sign-in's callback is
+# <SITE_URL>/auth/authorize); the app serves its pages under it.
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/*"
+      - "claude/*"
+    paths:
+      - "apps/lorahworld-desktop/**"
+      - "apps/lorahworld-client/src/app/**"
+      - "apps/lorahworld-client/src/lib/static-export/**"
+      - "apps/lorahworld-client/scripts/build-static-export.ts"
+      - "apps/lorahworld-client/next.config.ts"
+      - "apps/lorahworld-client/package.json"
+      - "packages/lorahworld-common/src/StaticExport/**"
+      - "packages/lorahworld-common/src/ClientVersion/**"
+      - "bun.lock"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+# A branch's newer push cancels its older run; main's runs are never cut
+# short, so a release is never left half published
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.4
+
+jobs:
+  build:
+    name: Static export and main process
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      publish: ${{ steps.version.outputs.publish }}
+    env:
+      SCHEMAVAULTS_CLIENT_APP_ID: ${{ vars.SCHEMAVAULTS_CLIENT_APP_ID || 'lorahworld-client' }}
+      DEFAULT_GAME_SERVER_URL: ${{ vars.DEFAULT_GAME_SERVER_URL || 'https://lorahworld-game-server.jalexw.ca' }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://lorahworld.jalexw.ca' }}
+      # Pruned pages to keep after all, e.g. "src/app/docs" for the wiki
+      # in the app (empty: none)
+      LORAHWORLD_STATIC_EXPORT_KEEP: ${{ vars.LORAHWORLD_STATIC_EXPORT_KEEP }}
+      # Where a refused desktop app sends its player for a newer version
+      # (empty: this repository's latest release)
+      LORAHWORLD_DESKTOP_DOWNLOAD_URL: ${{ vars.LORAHWORLD_DESKTOP_DOWNLOAD_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # The client's version, and whether this run publishes it: only from
+      # main, and only a version with no release yet
+      - name: Read the client's version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(jq -r .version apps/lorahworld-client/package.json)"
+          tag="v${version}"
+          publish=false
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "::notice::Lorahworld ${version} is already released; bump apps/lorahworld-client/package.json's version to publish a new one."
+            else
+              publish=true
+              echo "::notice::Lorahworld ${version} has no release yet: this run publishes ${tag} once every platform has packaged."
+            fi
+          fi
+          {
+            echo "version=${version}"
+            echo "tag=${tag}"
+            echo "publish=${publish}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Turborepo builds the shared packages first (`^build`): the client
+      # consumes @lorahworld/common and @lorahworld/game-server from dist/,
+      # the shell bundles @lorahworld/common.
+      - name: Build the shared packages and the shell's main process
+        run: bun run build --filter=./packages/* --filter=@lorahworld/desktop
+
+      - name: Build the client's static export
+        working-directory: apps/lorahworld-client
+        run: bun run build:static
+
+      - name: Upload the static export
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-static-export
+          path: apps/lorahworld-client/out
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload the main process bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-main-process
+          path: apps/lorahworld-desktop/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    name: Package (${{ matrix.platform }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-latest
+          - platform: windows
+            os: windows-latest
+          - platform: macos
+            os: macos-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/lorahworld-desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download the static export
+        uses: actions/download-artifact@v7
+        with:
+          name: client-static-export
+          path: apps/lorahworld-client/out
+
+      - name: Download the main process bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: desktop-main-process
+          path: apps/lorahworld-desktop/dist
+
+      # Unsigned: without this electron-builder would go looking for a
+      # signing identity in the macOS runner's keychain.
+      - name: Package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: bunx electron-builder --publish never
+
+      # Starts the packaged app itself. Linux has no display on a runner, and
+      # its unprivileged user namespaces cannot host Chromium's sandbox.
+      - name: Start the packaged app (Linux)
+        if: runner.os == 'Linux'
+        env:
+          LORAHWORLD_DESKTOP_SMOKE_NO_SANDBOX: "1"
+        run: xvfb-run -a bun run smoke --packaged --screenshot release/title-screen.png
+
+      - name: Start the packaged app (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: bun run smoke --packaged --screenshot release/title-screen.png
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: lorahworld-desktop-${{ matrix.platform }}
+          path: |
+            apps/lorahworld-desktop/release/*.AppImage
+            apps/lorahworld-desktop/release/*.tar.gz
+            apps/lorahworld-desktop/release/*.exe
+            apps/lorahworld-desktop/release/*.zip
+            apps/lorahworld-desktop/release/*.dmg
+            apps/lorahworld-desktop/release/title-screen.png
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    # A fixed name: a skipped job's name is not evaluated, and would show
+    # the expression itself in the checks list
+    name: Publish the release
+    needs: [build, package]
+    # Every platform packaged and started: nothing is released half-built
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@v7
+        with:
+          pattern: lorahworld-desktop-*
+          path: packages
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          # A run queued behind another on main may find the version
+          # released already
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice::${TAG} was released meanwhile; nothing to publish."
+            exit 0
+          fi
+          # The installers (not the smoke test's screenshots)
+          mapfile -t assets < <(find packages -type f \( -name '*.AppImage' -o -name '*.tar.gz' -o -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) | sort)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No installers to release."
+            exit 1
+          fi
+          printf '%s\n' "${assets[@]}"
+          notes="$(cat <<NOTES
+          Lorahworld ${VERSION} for Windows, macOS and Linux — the game client as a desktop app, built from ${GITHUB_SHA}.
+
+          | Platform | Download |
+          | --- | --- |
+          | Windows | \`Lorahworld-${VERSION}-windows-x64-setup.exe\` (installer) or the \`.zip\` |
+          | macOS | \`Lorahworld-${VERSION}-macos-arm64.dmg\` or the \`.zip\` |
+          | Linux | \`Lorahworld-${VERSION}-linux-x86_64.AppImage\` (also runs on a Steam Deck) or the \`.tar.gz\` |
+
+          The installers are not signed yet: Windows SmartScreen asks to confirm (More info → Run anyway), and macOS needs a right click → Open the first time.
+
+          Game servers may refuse client versions they do not accept (their \`ACCEPTED_CLIENT_VERSIONS\`); a refused app links here for the latest version.
+          NOTES
+          )"
+          gh release create "$TAG" "${assets[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "Lorahworld ${VERSION}" \
+            --notes "$notes" \
+            --generate-notes \
+            --latest
+

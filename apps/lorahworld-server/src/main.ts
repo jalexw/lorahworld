@@ -14,6 +14,7 @@ import DBH from "@/db";
 import setupAuthMiddleware from "@/setup-auth-middleware";
 import setupInsecureDevAuthMiddleware from "@/setup-insecure-dev-auth-middleware";
 import setupGameServerPasswordMiddleware from "@/setup-game-server-password-middleware";
+import setupClientVersionMiddleware from "@/setup-client-version-middleware";
 import migrateToLatest from "@/db/migrate-to-latest";
 import createDbGameServerStorage from "@/db/DbGameServerStorage";
 import { createWorldRuntime } from "@/world/world-runtime";
@@ -145,6 +146,15 @@ export default async function main(): Promise<void> {
       return;
     }
     next();
+  });
+
+  // The client version gate, first of all: a client this server does not
+  // accept (the built-in MINIMUM_CLIENT_VERSION on, or ACCEPTED_CLIENT_VERSIONS)
+  // is told so — and told which versions it does accept — before its
+  // password or token is looked at.
+  setupClientVersionMiddleware({
+    server,
+    accepted_client_versions: config.accepted_client_versions,
   });
 
   // Optional shared-password gate in front of authentication: when

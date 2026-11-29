@@ -18,11 +18,13 @@
     "@lorahworld/common": "workspace:*",
     "@lorahworld/game-server": "workspace:*",
     "zod": "3.25.8",
-    "winston": "3.18.3"
+    "winston": "3.18.3",
+    "semver": "7.8.6"
   },
   "devDependencies": {
     "bun-types": "1.4.4",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@types/semver": "7.8.0"
   },
   "type": "module"
 }

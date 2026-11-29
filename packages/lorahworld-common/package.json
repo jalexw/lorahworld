@@ -311,6 +311,16 @@
       "import": "./dist/GameServerHttpRoutes.js",
       "require": "./dist/GameServerHttpRoutes.js"
     },
+    "./ClientVersion": {
+      "types": "./dist/ClientVersion/index.d.ts",
+      "import": "./dist/ClientVersion/index.js",
+      "require": "./dist/ClientVersion/index.js"
+    },
+    "./StaticExport": {
+      "types": "./dist/StaticExport/index.d.ts",
+      "import": "./dist/StaticExport/index.js",
+      "require": "./dist/StaticExport/index.js"
+    },
     "./blank-example-uuid": {
       "types": "./dist/blank-example-uuid.d.ts",
       "import": "./dist/blank-example-uuid.js",

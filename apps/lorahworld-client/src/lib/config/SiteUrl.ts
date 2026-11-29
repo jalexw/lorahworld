@@ -2,9 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 import assertHttpsInProduction from "@/lib/assertHttpsInProduction";
+import { DEFAULT_SITE_URL } from "./default-site-url";
 
-/** Where the client is served in production, unless `SITE_URL` says otherwise. */
-export const DEFAULT_SITE_URL = "https://lorahworld.jalexw.ca" as const satisfies string;
+export { DEFAULT_SITE_URL };
 
 /** Where `bun run dev` serves the client. */
 const DEVELOPMENT_SITE_URL = "http://localhost:4268" as const satisfies string;

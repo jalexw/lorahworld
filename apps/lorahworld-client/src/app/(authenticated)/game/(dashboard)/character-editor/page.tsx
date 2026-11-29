@@ -6,10 +6,10 @@ import {
   CHARACTER_EDITOR_DESCRIPTION
 } from "@/components/character-editor";
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import renderAtRequestTime from "@/lib/static-export/renderAtRequestTime";
 
 export default async function CharacterEditorPage(): Promise<ReactElement> {
-  await connection();
+  await renderAtRequestTime();
   return (
     <CharacterEditorProviders>
       {/* The dashboard's content container scrolls; this only positions the

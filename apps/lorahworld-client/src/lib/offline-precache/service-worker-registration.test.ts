@@ -22,4 +22,15 @@ describe("planServiceWorker", () => {
       planServiceWorker({ nodeEnv: "production", buildId: undefined, supported: true }),
     ).toEqual({ action: "none" });
   });
+
+  test("does nothing in a build that ships no worker (a static export)", () => {
+    expect(
+      planServiceWorker({
+        nodeEnv: "production",
+        buildId: "abc",
+        supported: true,
+        shipsWorker: false,
+      }),
+    ).toEqual({ action: "none" });
+  });
 });

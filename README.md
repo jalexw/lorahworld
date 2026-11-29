@@ -19,6 +19,75 @@ sessions, and no account or game server is involved. It needs nothing from
 an operator beyond serving the client over HTTPS (service workers require
 it).
 
+## Desktop app
+
+The client also ships as a desktop app for Windows, macOS and Linux (an
+AppImage, which is also what a Steam Deck takes):
+[`apps/lorahworld-desktop`](./apps/lorahworld-desktop), an Electron shell
+around a **static export** of the client. It is the same
+game, played against the same game servers with the same account — or
+offline, single-player, with no account at all (**Play Offline**, as on the
+site) — fullscreen, in a window of its own, with keyboard and mouse or a
+gamepad.
+
+```bash
+# 1. The client as plain files (no Next server): apps/lorahworld-client/out
+cd apps/lorahworld-client
+SCHEMAVAULTS_CLIENT_APP_ID="lorahworld-client" \
+DEFAULT_GAME_SERVER_URL="https://lorahworld-game-server.jalexw.ca" \
+  bun run build:static
+
+# 2. The app
+cd ../lorahworld-desktop
+bun run launch          # run it from source (F11 toggles fullscreen)
+bun run package         # this platform's installers, in release/
+bun run smoke --packaged  # check that the packaged app starts
+```
+
+The static build works on a pruned copy of the source: the wiki, the
+standalone character editor and the files only a website needs (service
+worker, web app manifest, search engine files) are left out — the list is
+`apps/lorahworld-client/src/lib/static-export/static-export-plan.ts`, and
+`LORAHWORLD_STATIC_EXPORT_KEEP` can bring a page back (e.g. `src/app/docs`,
+for the wiki in the app). Offline play is always part of it.
+
+The **Desktop app** workflow (`.github/workflows/desktop.yml`) does all of
+this in CI for the three platforms, smoke-tests each packaged app, and keeps
+the packages as workflow artifacts.
+
+**Releases.** The app's version is the client's — `version` in
+`apps/lorahworld-client/package.json`, the version every client presents to
+game servers. When main has a client version that has no GitHub Release yet,
+the workflow publishes one once all three platforms have packaged: tag
+`v<version>` on that commit, with the installers attached. So to release,
+bump the client's version in a pull request and merge it; merges that leave
+the version alone publish nothing. (Running the workflow by hand on main does
+the same.) The packages are **unsigned**: Windows SmartScreen and macOS
+Gatekeeper will warn until signing certificates are added to the workflow.
+While the repository is private, only people with access to it can download
+the releases — the link a refused desktop app shows (below) points there, so
+set the `LORAHWORLD_DESKTOP_DOWNLOAD_URL` repository variable to a public page
+if players without access need it.
+
+Two things to know as an operator:
+
+- **The app's pages are served under the client's own origin** (`SITE_URL`,
+  default `https://lorahworld.jalexw.ca`) from the files it ships — the site
+  itself is never contacted. That is what lets players sign in with the
+  callback URL already registered for the client app
+  (`<SITE_URL>/auth/authorize`); a build for another deployment sets
+  `SITE_URL` (and `SCHEMAVAULTS_CLIENT_APP_ID`, `DEFAULT_GAME_SERVER_URL`)
+  when building the export.
+- **These settings are baked in at build time.** A static export has no
+  server to read an environment at request time, so the default game server
+  and the auth settings are those of the build (repository variables of the
+  same names override the workflow's defaults).
+
+Electron apps do not run on games consoles (PlayStation, Xbox, Switch):
+those need a port built with the platform holder's SDK. See the
+`desktop-app` skill (`.claude/skills/desktop-app/SKILL.md`) for how the app
+is put together and what such a port could reuse.
+
 ## Production deployment
 
 The game server runs in production as a docker compose stack (Postgres + the
@@ -244,7 +313,43 @@ service, so applying a change is just:
 sudo systemctl restart lorahworld-server
 ```
 
-### The tutorial world
+### Accepted client versions
+
+Every client presents its version in the Socket.IO handshake — the client's
+app version, `apps/lorahworld-client/package.json`, which is also the
+desktop app's release version — and the server refuses clients older than
+the oldest one its code still works with. The desktop app updates only when
+its player downloads a new release, and a browser tab (or the installed web
+app's cached build) can be behind a deploy, so an outdated client is told to
+update rather than left to fail part-way into a game.
+
+**By default** the server accepts the versions from the minimum built into
+its code on (`MINIMUM_CLIENT_VERSION` in
+`apps/lorahworld-server/src/utils/client-version-config.ts`). Developers
+raise it in the same change as anything older clients cannot follow — new
+content, changed socket events, changed physics; the `client-versions` skill
+(`.claude/skills/client-versions/SKILL.md`) has the rules. A deploy of such
+a change refuses the older clients from then on, with no operator action.
+
+**`ACCEPTED_CLIENT_VERSIONS`** replaces that default on one deployment, with
+any semver range — for instance to keep accepting the previous version for a
+while after a deploy, or to demand a newer one than the code does:
+
+```bash
+# .env, next to docker-compose.yml
+ACCEPTED_CLIENT_VERSIONS=">=0.0.39"
+```
+
+It replaces the code's minimum entirely, so remove it once it is no longer
+needed — otherwise later raises of the minimum never take effect. Blank or
+unset means the built-in default. The server refuses to boot on a value that
+is not a semver range.
+
+A refused player is told which versions the server accepts and which they
+have, with a button to fix it: **Download** in the desktop app (the latest
+release), **Reload** in a browser. The check runs first, before the password
+and the access token. Clients from before versions were sent (0.0.38 and
+older) present none and are always refused. Each socket's version is logged.
 
 New characters start in a short tutorial: the **Tutorial Vale**, one shared
 world (id `tutorial`, reserved) the server creates at boot: a village in a

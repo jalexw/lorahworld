@@ -10,10 +10,10 @@ import { createBlockCellPositionSchema } from "@/Blocks/Block";
  * the server; ignored for the dead, a spectator, a cell out of reach and
  * one that holds no bed.
  */
-export function createUseBedRequestSchema(z: typeof zod) {
+export function createSleepInBedRequestSchema(z: typeof zod) {
   return z
     .object({
-      type: z.literal("useBed"),
+      type: z.literal("sleepInBed"),
       uid: z.string().uuid(),
       /** Integer lattice cell of the bed. */
       position: createBlockCellPositionSchema(z),
@@ -23,4 +23,4 @@ export function createUseBedRequestSchema(z: typeof zod) {
     .strict();
 }
 
-export type UseBedRequest = zod.infer<ReturnType<typeof createUseBedRequestSchema>>;
+export type SleepInBedRequest = zod.infer<ReturnType<typeof createSleepInBedRequestSchema>>;

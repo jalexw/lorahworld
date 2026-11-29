@@ -30,7 +30,7 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
-  UseBedRequest,
+  SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
@@ -903,14 +903,14 @@ export class WorldManager {
   }
 
   /** Forward a bed made the spawn point into the socket's world (uid stamped, as above). */
-  public useBed(socketId: string, request: UseBedRequest): void {
+  public sleepInBed(socketId: string, request: SleepInBedRequest): void {
     const association = this.sockets.getAssociation(socketId);
     if (!association) {
       return;
     }
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
-      kind: "useBed",
+      kind: "sleepInBed",
       request: { ...request, uid: association.uid },
     });
   }

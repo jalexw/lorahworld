@@ -12,7 +12,7 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
-  UseBedRequest,
+  SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
@@ -62,7 +62,7 @@ export interface ISetupGameLoopEventListeners {
   /** Queue a player shearing a woolly animal (see @lorahworld/common/Combat/mob-fleece). */
   shearMob: (request: ShearMobRequest) => void;
   /** Queue a player making a bed their spawn point here. */
-  useBed: (request: UseBedRequest) => void;
+  sleepInBed: (request: SleepInBedRequest) => void;
   /** Queue a player laying a dye on a garment (see @lorahworld/common/Dyes). */
   dyeItem: (request: DyeItemRequest) => void;
   equipItem: (request: EquipItemRequest) => void;

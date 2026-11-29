@@ -23,7 +23,7 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
-  UseBedRequest,
+  SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
@@ -112,7 +112,7 @@ export class GameLoop implements IGameLoop {
     | CraftItemRequest
     | TalkToNpcRequest
     | ShearMobRequest
-    | UseBedRequest
+    | SleepInBedRequest
     | DyeItemRequest
     | ChooseDialogOptionRequest
     | EquipItemRequest
@@ -247,7 +247,7 @@ export class GameLoop implements IGameLoop {
         this.actionInputQueue.push(request);
         return;
       },
-      useBed: (request: UseBedRequest): void => {
+      sleepInBed: (request: SleepInBedRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

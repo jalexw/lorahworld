@@ -3,7 +3,7 @@
 // The bed: a snug oak bed with a woollen mattress, a plump pillow at its
 // head and a warm red blanket turned down over it (shape `bed`). Right
 // click one within reach and it becomes your spawn point in that world
-// (`useBed`, see `GameState/simulation/spawn-points/`): when you die there,
+// (`sleepInBed`, see `GameState/simulation/spawn-points/`): when you die there,
 // or arrive with nowhere else to be, you wake beside it rather than at the
 // world's spawn — for as long as it stands. Non-solid furniture like the
 // table and chair, ground-hugging (`ground-cover.ts`) and orientable: its

@@ -1,6 +1,6 @@
-// apply-use-bed.ts
+// apply-sleep-in-bed.ts
 //
-// Making a bed your spawn point (`useBed`, a right click on one): a living
+// Making a bed your spawn point (`sleepInBed`, a right click on one): a living
 // player within reach of a cell that holds a bed makes it their spawn point
 // in this world, and hears so. A malformed request throws (the socket layer
 // already validated the wire schema); an ineffective one — a dead or
@@ -8,7 +8,7 @@
 // Beds work whatever the world's building setting: making one yours
 // changes no block.
 
-import type { UseBedRequest } from "@/SocketEvents/UseBedRequest";
+import type { SleepInBedRequest } from "@/SocketEvents/SleepInBedRequest";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
 import { isBedBlockType } from "@/Blocks/bed-block-types";
 import type { BlockCellPosition } from "@/Blocks/Block";
@@ -17,16 +17,16 @@ import { validateBlockEditActor } from "../block-edit-checks";
 import { setPlayerSpawnCellInWorld } from "./player-spawn-points";
 import type { TSpawnPointLogEntry } from "./spawn-point-log";
 
-export interface IUseBedOpts {
+export interface ISleepInBedOpts {
   /** Mutated in place. */
   state: ILorahworldServerGameState;
   log: (entry: TSpawnPointLogEntry) => void;
 }
 
 /** Make the requested bed the player's spawn point; true when it was. */
-export function resolveUseBed(opts: IUseBedOpts, request: UseBedRequest): boolean {
-  if (request.type !== "useBed") {
-    throw new TypeError("Invalid request instance for using a bed! type !== 'useBed'");
+export function resolveSleepInBed(opts: ISleepInBedOpts, request: SleepInBedRequest): boolean {
+  if (request.type !== "sleepInBed") {
+    throw new TypeError("Invalid request instance for using a bed! type !== 'sleepInBed'");
   }
   const { state } = opts;
   const cell: BlockCellPosition = [request.position[0], request.position[1], request.position[2]];
@@ -42,4 +42,4 @@ export function resolveUseBed(opts: IUseBedOpts, request: UseBedRequest): boolea
   return true;
 }
 
-export default resolveUseBed;
+export default resolveSleepInBed;

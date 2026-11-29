@@ -12,7 +12,7 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
-  UseBedRequest,
+  SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
   EquipItemRequest,
@@ -61,7 +61,7 @@ export type TGameTickInput =
   | ChooseDialogOptionRequest
   // Shearing a sheep, making a bed one's spawn point, dyeing a garment
   | ShearMobRequest
-  | UseBedRequest
+  | SleepInBedRequest
   | DyeItemRequest
   // Wearing an item out of the inventory / taking one off into it
   | EquipItemRequest

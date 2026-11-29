@@ -20,7 +20,7 @@ import type { TNpcLogEntry } from "./simulation/npcs/npc-log";
 import type { TEmoteLogEntry } from "./simulation/emotes/emote-log";
 import type { TSpawnPointLogEntry } from "./simulation/spawn-points/spawn-point-log";
 import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
-import type { UseBedRequest } from "@/SocketEvents/UseBedRequest";
+import type { SleepInBedRequest } from "@/SocketEvents/SleepInBedRequest";
 import type { DyeItemRequest } from "@/SocketEvents/DyeItemRequest";
 import type { PlayEmoteRequest } from "@/SocketEvents/PlayEmoteRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
@@ -131,7 +131,7 @@ export interface IGameStateBuilder {
   /** Shear a woolly animal with the held shears (see simulation/apply-shear-mob.ts). */
   applyShearMob(request: ShearMobRequest): void;
   /** Make a bed the player's spawn point here (see simulation/spawn-points/). */
-  applyUseBed(request: UseBedRequest): void;
+  applySleepInBed(request: SleepInBedRequest): void;
   /** Players' spawn points changed or to be told, since the last drain. */
   drainSpawnPointLog(): readonly TSpawnPointLogEntry[];
   /** Lay a dye on a garment (see simulation/apply-dye-item.ts). */

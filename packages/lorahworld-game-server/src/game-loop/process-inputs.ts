@@ -253,8 +253,8 @@ export default function processInputs({
         continue;
 
       // Making a bed one's spawn point in this world
-      case "useBed":
-        state.applyUseBed(input);
+      case "sleepInBed":
+        state.applySleepInBed(input);
         continue;
 
       // Laying a dye on a garment (see @lorahworld/common/Dyes)

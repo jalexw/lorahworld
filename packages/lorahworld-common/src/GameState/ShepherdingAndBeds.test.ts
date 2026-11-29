@@ -7,7 +7,7 @@ import type { ILorahworldServerGameState } from "./game-state-schema";
 import { isValidGameState } from "./is-valid-game-state";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
-import type { UseBedRequest } from "@/SocketEvents/UseBedRequest";
+import type { SleepInBedRequest } from "@/SocketEvents/SleepInBedRequest";
 import type { DyeItemRequest } from "@/SocketEvents/DyeItemRequest";
 import { DefaultCharacterAppearance } from "@/player";
 import { createWorldBlock, type BlockCellPosition } from "@/Blocks/Block";
@@ -213,8 +213,8 @@ function placeBed(state: ILorahworldServerGameState, cell: BlockCellPosition = B
   setWorldBlock(state.blocks, { ...createWorldBlock("BED", cell), facing: "east" }, config.chunk_size);
 }
 
-const useBed = (position: BlockCellPosition = BED_CELL): UseBedRequest => ({
-  type: "useBed",
+const sleepInBed = (position: BlockCellPosition = BED_CELL): SleepInBedRequest => ({
+  type: "sleepInBed",
   uid: UID,
   position,
   timestamp: Date.now(),
@@ -224,7 +224,7 @@ describe("beds", () => {
   test("using a bed makes it the player's spawn point here, and they are told", () => {
     const { builder, state } = playerInWorld();
     placeBed(state());
-    builder.applyUseBed(useBed());
+    builder.applySleepInBed(sleepInBed());
     expect(state().player_spawn_points?.[UID]).toEqual([{ world_id: "example", cell: BED_CELL }]);
     expect(builder.drainSpawnPointLog()).toEqual([
       { kind: "spawnPointUpdated", uid: UID, position: BED_CELL, reason: "set" },
@@ -234,10 +234,10 @@ describe("beds", () => {
 
   test("a cell without a bed, or out of reach, sets nothing", () => {
     const { builder, state } = playerInWorld();
-    builder.applyUseBed(useBed());
+    builder.applySleepInBed(sleepInBed());
     const far: BlockCellPosition = [40, 0, 0];
     placeBed(state(), far);
-    builder.applyUseBed(useBed(far));
+    builder.applySleepInBed(sleepInBed(far));
     expect(state().player_spawn_points?.[UID]).toBeUndefined();
     expect(builder.drainSpawnPointLog()).toEqual([]);
   });
@@ -245,7 +245,7 @@ describe("beds", () => {
   test("a respawn wakes the player beside their bed — at its foot", () => {
     const { builder, state } = playerInWorld();
     placeBed(state());
-    builder.applyUseBed(useBed());
+    builder.applySleepInBed(sleepInBed());
     builder.schedulePlayerSpawn(UID, 0);
     // The bed faces east, so its foot is the cell east of it
     expect(state().player_spawn_locations[UID]).toEqual([3.5, 0, 0.5]);
@@ -254,7 +254,7 @@ describe("beds", () => {
   test("a foot against a wall wakes them at the bed's side instead", () => {
     const { builder, state } = playerInWorld();
     placeBed(state());
-    builder.applyUseBed(useBed());
+    builder.applySleepInBed(sleepInBed());
     for (const y of [0, 1]) {
       setWorldBlock(state().blocks, createWorldBlock("STONE", [3, y, 0]), config.chunk_size);
     }
@@ -267,7 +267,7 @@ describe("beds", () => {
   test("a bed broken since is forgotten: the world's spawn, and the player is told why", () => {
     const { builder, state } = playerInWorld();
     placeBed(state());
-    builder.applyUseBed(useBed());
+    builder.applySleepInBed(sleepInBed());
     builder.drainSpawnPointLog();
     removeWorldBlock(state().blocks, BED_CELL, config.chunk_size);
     builder.schedulePlayerSpawn(UID, 0);
@@ -284,7 +284,7 @@ describe("beds", () => {
       [UID]: [{ world_id: "elsewhere", cell: [9, 4, 9] }],
     };
     placeBed(state());
-    builder.applyUseBed(useBed());
+    builder.applySleepInBed(sleepInBed());
     const snapshot = snapshotPlayerState(state(), UID)!;
     expect(snapshot.state.spawn_points).toEqual([
       { world_id: "elsewhere", cell: [9, 4, 9] },

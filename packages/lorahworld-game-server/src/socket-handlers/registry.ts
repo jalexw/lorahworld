@@ -33,7 +33,7 @@ import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
 import craftItem from "./world-inputs/craftItem";
 import talkToNpc from "./world-inputs/talkToNpc";
 import shearMob from "./world-inputs/shearMob";
-import useBed from "./world-inputs/useBed";
+import sleepInBed from "./world-inputs/sleepInBed";
 import dyeItem from "./world-inputs/dyeItem";
 import chooseDialogOption from "./world-inputs/chooseDialogOption";
 import equipItem from "./world-inputs/equipItem";
@@ -100,7 +100,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   craftItem,
   talkToNpc,
   shearMob,
-  useBed,
+  sleepInBed,
   dyeItem,
   chooseDialogOption,
   equipItem,

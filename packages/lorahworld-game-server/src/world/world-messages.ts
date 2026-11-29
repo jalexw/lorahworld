@@ -48,7 +48,7 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
-  UseBedRequest,
+  SleepInBedRequest,
   DyeItemRequest,
   AnnounceSpawnPointUpdatedEvent,
   ChooseDialogOptionRequest,
@@ -193,7 +193,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "craftItem"; request: CraftItemRequest }
   | { type: "input"; kind: "talkToNpc"; request: TalkToNpcRequest }
   | { type: "input"; kind: "shearMob"; request: ShearMobRequest }
-  | { type: "input"; kind: "useBed"; request: UseBedRequest }
+  | { type: "input"; kind: "sleepInBed"; request: SleepInBedRequest }
   | { type: "input"; kind: "dyeItem"; request: DyeItemRequest }
   | { type: "input"; kind: "chooseDialogOption"; request: ChooseDialogOptionRequest }
   | { type: "input"; kind: "equipItem"; request: EquipItemRequest }

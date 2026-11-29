@@ -338,8 +338,8 @@ export type { AnnounceDroppedItemRemovedEvent } from './AnnounceDroppedItemRemov
 export { createShearMobRequestSchema } from './ShearMobRequest';
 export type { ShearMobRequest } from './ShearMobRequest';
 
-export { createUseBedRequestSchema } from './UseBedRequest';
-export type { UseBedRequest } from './UseBedRequest';
+export { createSleepInBedRequestSchema } from './SleepInBedRequest';
+export type { SleepInBedRequest } from './SleepInBedRequest';
 
 export { createDyeItemRequestSchema } from './DyeItemRequest';
 export type { DyeItemRequest } from './DyeItemRequest';

@@ -14,7 +14,7 @@ import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
 import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
-import type { UseBedRequest } from "@/SocketEvents/UseBedRequest";
+import type { SleepInBedRequest } from "@/SocketEvents/SleepInBedRequest";
 import type { DyeItemRequest } from "@/SocketEvents/DyeItemRequest";
 import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
@@ -169,7 +169,7 @@ import {
   type TEmoteLogEntry,
   resolveShearMob,
   resolveDyeItem,
-  resolveUseBed,
+  resolveSleepInBed,
   resolveBedSpawn,
   getPlayerSpawnCellInWorld,
   getPlayerSpawnPoints,
@@ -1283,9 +1283,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     resolveShearMob(this.droppedItemSimulationOpts(), request);
   }
 
-  /** See simulation/spawn-points/apply-use-bed.ts. */
-  public applyUseBed(request: UseBedRequest): void {
-    resolveUseBed(
+  /** See simulation/spawn-points/apply-sleep-in-bed.ts. */
+  public applySleepInBed(request: SleepInBedRequest): void {
+    resolveSleepInBed(
       {
         state: this._state,
         log: (entry: TSpawnPointLogEntry): void => {

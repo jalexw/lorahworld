@@ -20,7 +20,7 @@ import type {
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
   ShearMobRequest,
-  UseBedRequest,
+  SleepInBedRequest,
   DyeItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
@@ -343,8 +343,8 @@ class GameServerConnection {
   }
 
   /** Make the bed we aim at our spawn point in this world. */
-  public useBed(request: UseBedRequest): void {
-    this.io.emit("useBed", request);
+  public sleepInBed(request: SleepInBedRequest): void {
+    this.io.emit("sleepInBed", request);
     return;
   }
 

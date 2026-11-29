@@ -19,7 +19,7 @@ import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
 import type { ShearMobRequest } from "./ShearMobRequest";
-import type { UseBedRequest } from "./UseBedRequest";
+import type { SleepInBedRequest } from "./SleepInBedRequest";
 import type { DyeItemRequest } from "./DyeItemRequest";
 import type { CraftItemRequest } from "./CraftItemRequest";
 import type { TalkToNpcRequest } from "./TalkToNpcRequest";
@@ -140,7 +140,7 @@ export interface ClientToServerEvents {
    * next respawn there for as long as it stands. Ignored out of reach and
    * for a cell holding no bed.
    */
-  useBed: (request: UseBedRequest) => void;
+  sleepInBed: (request: SleepInBedRequest) => void;
   /**
    * Move items between the aimed-at chest and the player's inventory (the
    * chest dialog): take a chest slot's stack, store an inventory slot's, or

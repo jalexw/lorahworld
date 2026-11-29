@@ -2,7 +2,7 @@
 //
 // What a right click does to a bed (see @lorahworld/common/Blocks'
 // bed-block-types.ts) under the crosshair: it asks the server to make the
-// bed the player's spawn point in this world (`useBed`), whatever is held —
+// bed the player's spawn point in this world (`sleepInBed`), whatever is held —
 // like a chest opening. The aim is already clamped to the block reach (see
 // aimed-block-target.ts). Pure, from the aim and the blocks.
 

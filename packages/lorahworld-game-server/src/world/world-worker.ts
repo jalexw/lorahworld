@@ -488,8 +488,8 @@ export function startWorldWorker(
       case "shearMob":
         listeners.shearMob(msg.request);
         return;
-      case "useBed":
-        listeners.useBed(msg.request);
+      case "sleepInBed":
+        listeners.sleepInBed(msg.request);
         return;
       case "dyeItem":
         listeners.dyeItem(msg.request);

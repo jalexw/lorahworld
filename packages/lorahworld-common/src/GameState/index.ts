@@ -125,7 +125,7 @@ export {
   type TEmotePlayedLogEntry,
 } from "./simulation/emotes";
 export {
-  resolveUseBed,
+  resolveSleepInBed,
   resolveBedSpawn,
   bedsideCells,
   findBedsideSpawnPosition,
@@ -133,7 +133,7 @@ export {
   setPlayerSpawnPoints,
   getPlayerSpawnCellInWorld,
   setPlayerSpawnCellInWorld,
-  type IUseBedOpts,
+  type ISleepInBedOpts,
   type TBedSpawn,
   type TSpawnPointLogEntry,
 } from "./simulation/spawn-points";

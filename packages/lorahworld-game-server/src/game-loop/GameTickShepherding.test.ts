@@ -136,7 +136,7 @@ describe("Game tick shepherding", () => {
     const initial = stateWithSpawnedPlayer(uid);
     setWorldBlock(initial.blocks, createWorldBlock("BED", [2, 0, 0]), server_config.chunk_size);
     const run = ticker(initial);
-    run.tick([{ type: "useBed", uid, position: [2, 0, 0], timestamp: Date.now() }]);
+    run.tick([{ type: "sleepInBed", uid, position: [2, 0, 0], timestamp: Date.now() }]);
     expect(run.spawnPoints).toEqual([
       {
         to_uid: uid,

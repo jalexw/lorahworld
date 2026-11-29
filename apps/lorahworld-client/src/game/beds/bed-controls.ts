@@ -23,7 +23,7 @@ export function sleepInAimedBed(uid: string, connection: GameServerConnection | 
   if (!bed) {
     return false;
   }
-  connection?.useBed({ type: "useBed", uid, position: bed.cell, timestamp: Date.now() });
+  connection?.sleepInBed({ type: "sleepInBed", uid, position: bed.cell, timestamp: Date.now() });
   return true;
 }
 

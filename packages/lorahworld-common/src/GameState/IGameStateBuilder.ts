@@ -18,6 +18,10 @@ import type { TalkToNpcRequest } from "@/SocketEvents/TalkToNpcRequest";
 import type { ChooseDialogOptionRequest } from "@/SocketEvents/ChooseDialogOptionRequest";
 import type { TNpcLogEntry } from "./simulation/npcs/npc-log";
 import type { TEmoteLogEntry } from "./simulation/emotes/emote-log";
+import type { TSpawnPointLogEntry } from "./simulation/spawn-points/spawn-point-log";
+import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
+import type { UseBedRequest } from "@/SocketEvents/UseBedRequest";
+import type { DyeItemRequest } from "@/SocketEvents/DyeItemRequest";
 import type { PlayEmoteRequest } from "@/SocketEvents/PlayEmoteRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
@@ -124,6 +128,14 @@ export interface IGameStateBuilder {
   applyPlayEmote(request: PlayEmoteRequest): void;
   /** The emotes acted out since the last drain. */
   drainEmoteLog(): readonly TEmoteLogEntry[];
+  /** Shear a woolly animal with the held shears (see simulation/apply-shear-mob.ts). */
+  applyShearMob(request: ShearMobRequest): void;
+  /** Make a bed the player's spawn point here (see simulation/spawn-points/). */
+  applyUseBed(request: UseBedRequest): void;
+  /** Players' spawn points changed or to be told, since the last drain. */
+  drainSpawnPointLog(): readonly TSpawnPointLogEntry[];
+  /** Lay a dye on a garment (see simulation/apply-dye-item.ts). */
+  applyDyeItem(request: DyeItemRequest): void;
   applyEquipItem(request: EquipItemRequest): void;
   applyUnequipItem(request: UnequipItemRequest): void;
   /** The player holds another hotbar slot (see simulation/apply-held-items.ts). */

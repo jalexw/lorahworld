@@ -12,6 +12,7 @@ export const craftingRecipeIds = [
   "hoe",
   "arrows",
   "torches",
+  "shears",
   // Building
   "campfire",
   "oak_planks",
@@ -55,8 +56,21 @@ export const craftingRecipeIds = [
   "rose_trellis",
   "white_picket_fence",
   "weapon_rack",
+  "bed",
   // Clothing
   "flower_crown",
+  "knit_cap",
+  // Dyes
+  "red_dye",
+  "orange_dye",
+  "yellow_dye",
+  "green_dye",
+  "blue_dye",
+  "purple_dye",
+  "pink_dye",
+  "white_dye",
+  "brown_dye",
+  "black_dye",
   // Stations
   "workbench",
   "alchemy_table",

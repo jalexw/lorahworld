@@ -29,6 +29,8 @@ import type { TutorialProgress } from "@/Tutorial/TutorialProgress";
 import { tutorialProgressOf } from "./simulation/tutorial/tutorial-players";
 import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import { normalizeClearedDungeons } from "@/Dungeons/cleared-dungeons";
+import { normalizePlayerSpawnPoints, type IPlayerSpawnPoint } from "@/player/spawn-points";
+import { getPlayerSpawnPoints } from "./simulation/spawn-points/player-spawn-points";
 
 /** A player's persistable state, addressed to the character they play. */
 export interface IPlayerStateSnapshot {
@@ -66,6 +68,7 @@ export function snapshotPlayerState(
   const movement = state.player_positions[uid];
   const tutorial: TutorialProgress | null = tutorialProgressOf(state, uid);
   const dungeons_cleared: DungeonTypeId[] = [...(state.player_dungeons_cleared?.[uid] ?? [])];
+  const spawn_points: IPlayerSpawnPoint[] = normalizePlayerSpawnPoints(getPlayerSpawnPoints(state, uid));
   // Only there between a join and its first spawn
   const resume: PlayerResumeState | undefined = alive
     ? undefined
@@ -92,6 +95,7 @@ export function snapshotPlayerState(
             : null,
       ...(tutorial ? { tutorial } : {}),
       ...(dungeons_cleared.length > 0 ? { dungeons_cleared } : {}),
+      ...(spawn_points.length > 0 ? { spawn_points } : {}),
     },
   };
 }
@@ -124,6 +128,8 @@ export interface IRestoredJoinRecords {
   tutorial: TutorialProgress | null;
   /** The dungeon types they have cleared (none on a first visit). */
   dungeons_cleared: DungeonTypeId[];
+  /** The beds they have made their spawn point, one per world (none on a first visit). */
+  spawn_points: IPlayerSpawnPoint[];
 }
 
 /**
@@ -153,6 +159,7 @@ export function restoreJoinRecords(
       resume: null,
       tutorial: null,
       dungeons_cleared: [],
+      spawn_points: [],
     };
   }
   const position: [number, number, number] | undefined =
@@ -175,5 +182,6 @@ export function restoreJoinRecords(
       : null,
     tutorial: persisted.tutorial ? { ...persisted.tutorial } : null,
     dungeons_cleared: normalizeClearedDungeons(persisted.dungeons_cleared ?? []),
+    spawn_points: normalizePlayerSpawnPoints(persisted.spawn_points ?? []),
   };
 }

@@ -2,8 +2,8 @@
 //
 // The furnishings that make a house a home (see
 // `@/Blocks/cottage-block-types.ts`): a hay bale bundled by hand from the
-// wheat harvest, a bookshelf, a woven rug and a lantern put together at a
-// workbench, and a flower pot fired over a campfire's coals with a flower
+// wheat harvest, a bookshelf, a rug woven from sheared wool and a lantern
+// put together at a workbench, and a flower pot fired over a campfire's coals with a flower
 // planted in it.
 
 import type { ICraftingRecipeDefinition } from "../CraftingRecipeDefinition";
@@ -29,7 +29,7 @@ export const DECOR_RECIPES = {
     category: "decor",
     station: "workbench",
     ingredients: [
-      { item_type_id: "wheat", quantity: 3 },
+      { item_type_id: "wool", quantity: 3 },
       { group_id: "red_flowers", quantity: 1 },
     ],
     output: { item_type_id: "woven_rug", quantity: 2 },

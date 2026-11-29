@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Button } from "@schemavaults/ui";
 import { Loader2, RotateCcw } from "lucide-react";
-import type { MobTypeId } from "@lorahworld/common/Combat";
+import { getMobTypeDefinition, type MobTypeId } from "@lorahworld/common/Combat";
 import type { IMobPreviewVariantOption } from "./mob-variant-wiki-stats";
 import MobPreviewVariantPicker from "./mob-preview-variant-picker";
 
@@ -148,6 +148,9 @@ export default function MobPreview({
   const variantName: string | undefined = variants.find(
     (variant) => variant.variant_id === variantId,
   )?.display_name;
+  // A woolly animal (a sheep) can be shown shorn, as the shears leave it
+  const shearable: boolean = getMobTypeDefinition(mob_type_id).fleece !== undefined;
+  const [shorn, setShorn] = useState<boolean>(false);
 
   return (
     <div
@@ -159,6 +162,7 @@ export default function MobPreview({
           <DynamicMobPreviewScene
             mob_type_id={mob_type_id}
             variant_id={variantId}
+            shorn={shearable && shorn}
             autoRotate={autoRotate}
           />
         ) : (
@@ -167,7 +171,8 @@ export default function MobPreview({
       </MobPreviewErrorBoundary>
 
       <span className="sr-only">
-        3D preview of a {variantName ? `${variantName.toLowerCase()} ` : ""}
+        3D preview of a {shearable && shorn ? "shorn " : ""}
+        {variantName ? `${variantName.toLowerCase()} ` : ""}
         {display_name}.
       </span>
 
@@ -192,6 +197,21 @@ export default function MobPreview({
         <RotateCcw className="h-3.5 w-3.5" aria-hidden />
         {autoRotate ? "Stop" : "Rotate"}
       </Button>
+
+      {shearable && (
+        <Button
+          type="button"
+          size="sm"
+          variant={shorn ? "default" : "outline"}
+          aria-pressed={shorn}
+          className="absolute right-2 top-11 h-7 px-2 text-xs"
+          onClick={(): void => {
+            setShorn((wasShorn: boolean): boolean => !wasShorn);
+          }}
+        >
+          Shorn
+        </Button>
+      )}
 
       <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
         Drag to orbit, scroll to zoom

@@ -710,6 +710,9 @@ export class WorldHandle {
       case "npcDialog":
         room.emit("npcDialog", message.payload);
         return;
+      case "spawnPointUpdated":
+        room.emit("spawnPointUpdated", message.payload);
+        return;
       default: {
         const _exhaustive: never = message;
         void _exhaustive;

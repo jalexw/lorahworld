@@ -30,6 +30,7 @@ import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 import useNpcsStore from "@/stores/useNpcsStore";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 import usePlayerEmotesStore from "@/stores/usePlayerEmotesStore";
+import useSpawnPointStore from "@/stores/useSpawnPointStore";
 import { forgetLastLocalEmote } from "@/game/emotes/send-emote";
 import { forgetFight } from "@/game/audio/music/fight-memory";
 
@@ -68,6 +69,8 @@ export function clearWorldScopedStores(): void {
   // Whoever was dancing there dances there, and the world's emote cooldown
   // stays behind with it
   usePlayerEmotesStore.getState().clearEmotes();
+  // The bed names a cell in the old world
+  useSpawnPointStore.getState().clearSpawnPoint();
   forgetLastLocalEmote();
   // A fight the music remembers was in the old world
   forgetFight();

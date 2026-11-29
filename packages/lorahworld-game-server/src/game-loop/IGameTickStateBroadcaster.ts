@@ -36,6 +36,7 @@ import type {
   AnnounceTutorialStatusEvent,
   AnnounceNpcsInWorldEvent,
   AnnounceNpcDialogEvent,
+  AnnounceSpawnPointUpdatedEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
@@ -129,4 +130,6 @@ export interface IGameTickStateBroadcaster {
   npcsInWorld(e: AnnounceNpcsInWorldEvent, to_uid: string): void;
   /** Where a player's conversation with an NPC stands: only ever to that player. */
   npcDialog(e: AnnounceNpcDialogEvent, to_uid: string): void;
+  /** Where a player wakes in this world (their bed, or none): only ever to that player. */
+  spawnPointUpdated(e: AnnounceSpawnPointUpdatedEvent, to_uid: string): void;
 }

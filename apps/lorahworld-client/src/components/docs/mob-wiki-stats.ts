@@ -21,6 +21,7 @@ import {
   formatSpeed,
 } from "./stat-formatting";
 import { describeMobLoot } from "./mob-loot-wiki-stats";
+import { describeMobFleece } from "./shepherd-wiki-stats";
 import { describeMobVariants } from "./mob-variant-wiki-stats";
 import { describeMobSpawnGround } from "./mob-spawn-ground-wiki-stats";
 import { listDungeonsHolding } from "./dungeon-wiki-stats";
@@ -227,6 +228,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
     ...(dungeons ? [dungeons] : []),
     ...(variants ? [variants] : []),
     ...(loot ? [loot] : []),
+    ...describeMobFleece(definition),
   ];
 }
 

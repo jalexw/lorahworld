@@ -122,3 +122,13 @@ export type {
   PersistedCharacterLocation,
   PersistedCharacterVitals,
 } from "./persisted-character-state";
+
+export {
+  MAX_PLAYER_SPAWN_POINTS,
+  createPlayerSpawnPointSchema,
+  createPlayerSpawnPointsSchema,
+  findSpawnPointInWorld,
+  withSpawnPointInWorld,
+  normalizePlayerSpawnPoints,
+} from "./spawn-points";
+export type { IPlayerSpawnPoint } from "./spawn-points";

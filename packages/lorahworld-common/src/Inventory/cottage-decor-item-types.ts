@@ -62,7 +62,7 @@ export const COTTAGE_DECOR_ITEM_TYPES: Record<CottageDecorItemTypeId, ItemTypeDe
   patchwork_quilt: decorItem(
     "patchwork_quilt",
     "Patchwork Quilt",
-    "Rose, sage, butter and sky squares stitched round a heart. Lays flat on any floor.",
+    "Rose, sage, butter and sky squares of soft wool stitched round a heart. Lays flat on any floor.",
     "PATCHWORK_QUILT",
   ),
   picnic_blanket: decorItem(

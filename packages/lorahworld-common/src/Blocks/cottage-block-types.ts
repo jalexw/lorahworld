@@ -88,7 +88,7 @@ export const COTTAGE_BLOCK_TYPE_DEFINITIONS: Record<CottageBlockType, IBlockType
     block_type: "WOVEN_RUG",
     display_name: "Woven Rug",
     description:
-      "A soft rug woven from straw and dyed with flowers: rose and cream stripes inside a sage border. Lays flat on any floor.",
+      "A soft rug woven from wool and dyed with flowers: rose and cream stripes inside a sage border. Lays flat on any floor.",
     shape: "carpet",
     solid: false,
     material: "foliage",

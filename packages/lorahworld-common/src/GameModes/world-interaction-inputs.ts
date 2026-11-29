@@ -27,6 +27,8 @@ export const WORLD_INTERACTION_INPUT_TYPES = [
   "craftItem",
   "talkToNpc",
   "chooseDialogOption",
+  "shearMob",
+  "useBed",
 ] as const satisfies readonly string[];
 
 export type TWorldInteractionInputType = (typeof WORLD_INTERACTION_INPUT_TYPES)[number];

@@ -47,6 +47,10 @@ import type {
   ConsumeInventoryItemRequest,
   CraftItemRequest,
   TalkToNpcRequest,
+  ShearMobRequest,
+  UseBedRequest,
+  DyeItemRequest,
+  AnnounceSpawnPointUpdatedEvent,
   ChooseDialogOptionRequest,
   SuicideRequest,
   PlayEmoteRequest,
@@ -188,6 +192,9 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
   | { type: "input"; kind: "craftItem"; request: CraftItemRequest }
   | { type: "input"; kind: "talkToNpc"; request: TalkToNpcRequest }
+  | { type: "input"; kind: "shearMob"; request: ShearMobRequest }
+  | { type: "input"; kind: "useBed"; request: UseBedRequest }
+  | { type: "input"; kind: "dyeItem"; request: DyeItemRequest }
   | { type: "input"; kind: "chooseDialogOption"; request: ChooseDialogOptionRequest }
   | { type: "input"; kind: "equipItem"; request: EquipItemRequest }
   | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
@@ -371,6 +378,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "tutorialStatus"; payload: AnnounceTutorialStatusEvent }
   | { type: "broadcast"; event: "npcsInWorld"; payload: AnnounceNpcsInWorldEvent }
   | { type: "broadcast"; event: "npcDialog"; payload: AnnounceNpcDialogEvent }
+  | { type: "broadcast"; event: "spawnPointUpdated"; payload: AnnounceSpawnPointUpdatedEvent }
 );
 
 /**

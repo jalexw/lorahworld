@@ -151,6 +151,8 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
       return BANNER_BLOCK_WEATHER;
     case "carpet":
     case "basket":
+    // The bed's blanket and mattress soak like cloth (its oak frame with them)
+    case "bed":
       return CLOTH_BLOCK_WEATHER;
     case "wall_banner":
       // The cloth soaks like cloth; the rod wets like iron

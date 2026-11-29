@@ -152,6 +152,8 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   WEAPON_RACK: "#8E6038",
   IVY: "#3A7632",
   COBWEB: "#DCDCE2",
+  // The bed: its warm red blanket is what you notice across a room
+  BED: "#B8433A",
 };
 
 /**

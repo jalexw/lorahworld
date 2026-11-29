@@ -184,6 +184,9 @@ export * from "./dungeon";
 export * from "./tutorial";
 export * from "./npcs";
 export * from "./emotes";
+export * from "./spawn-points";
+export { resolveShearMob, type IShearMobOpts } from "./apply-shear-mob";
+export { resolveDyeItem } from "./apply-dye-item";
 export { topUpPlayerItems, type IToppedUpItem } from "./top-up-items";
 export {
   applyInventoryOnDeathSetting,

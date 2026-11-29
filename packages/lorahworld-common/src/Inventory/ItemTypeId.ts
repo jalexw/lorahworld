@@ -287,6 +287,22 @@ export const itemTypeIds = [
   "flower_crown",
   "tiara",
   "princess_crown",
+  // The shepherd's kit and what wool makes (see wool-item-types.ts): wool
+  // sheared from sheep, the shears, and the bed
+  "wool",
+  "shears",
+  "bed",
+  // The dyes (see dye-item-types.ts and @/Dyes)
+  "red_dye",
+  "orange_dye",
+  "yellow_dye",
+  "green_dye",
+  "blue_dye",
+  "purple_dye",
+  "pink_dye",
+  "white_dye",
+  "brown_dye",
+  "black_dye",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

@@ -4,7 +4,11 @@ import LorahworldServerGameStateBuilder, {
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
-import type { TDungeonLogEntry, TTutorialLogEntry } from "@lorahworld/common/GameState";
+import type {
+  TDungeonLogEntry,
+  TSpawnPointLogEntry,
+  TTutorialLogEntry,
+} from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import { measurePerfSpan } from "@lorahworld/common/Perf";
@@ -37,6 +41,11 @@ export interface ISimulateResult {
    * step, lines for their chat.
    */
   tutorialLog: readonly TTutorialLogEntry[];
+  /**
+   * Spawn point happenings from this tick's simulation: a respawn finding
+   * the player's bed gone.
+   */
+  spawnPointLog: readonly TSpawnPointLogEntry[];
 }
 
 function simulate(
@@ -169,6 +178,7 @@ function simulateWithCombatLog(
     blockEdits: newState.drainBlockEdits(),
     dungeonLog: newState.drainDungeonLog(),
     tutorialLog: newState.drainTutorialLog(),
+    spawnPointLog: newState.drainSpawnPointLog(),
   };
 }
 

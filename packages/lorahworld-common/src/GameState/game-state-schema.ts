@@ -38,6 +38,7 @@ import {
 } from "@/Dungeons/DungeonState";
 import { createTutorialStateSchema } from "@/Tutorial/TutorialState";
 import { createClearedDungeonsSchema } from "@/Dungeons/cleared-dungeons";
+import { createPlayerSpawnPointsSchema } from "@/player/spawn-points";
 import { createNpcConversationSchema } from "@/Npcs/NpcConversation";
 import { createNpcIdSchema, createServerNpcStateSchema } from "@/Npcs/ServerNpcState";
 
@@ -198,6 +199,11 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // with them in it, and read by the overworld's rifts (the Demon
       // King's Castle only opens to someone who has cleared the rest)
       player_dungeons_cleared: z.record(uuidSchema, createClearedDungeonsSchema(z)).optional(),
+      // uid => every world's bed the player has made their spawn point (see
+      // @/player/spawn-points): persisted with the character, set on join
+      // for a player who has any, and read (this world's entry) when they
+      // spawn here with nowhere else to be — dropped on leave
+      player_spawn_points: z.record(uuidSchema, createPlayerSpawnPointsSchema(z)).optional(),
     })
     .required({
       world: true,

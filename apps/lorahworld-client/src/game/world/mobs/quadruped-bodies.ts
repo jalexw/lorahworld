@@ -4,9 +4,15 @@
 // each body as the ellipsoid its legs hang into, and the hips the legs
 // swing from — sunk into the body's underside, with the top of each leg
 // inside it — so a leg always meets the body, however far it swings. Pure,
-// unit tested; SheepModel, MountainGoatModel and CamelModel draw from it.
+// unit tested; SheepModel (woolly and shorn), MountainGoatModel and
+// CamelModel draw from it.
 
-import { SHEEP_FLEECE_CENTER_Y, SHEEP_FLEECE_SEMI_AXES } from "./sheep-fleece";
+import {
+  SHEEP_FLEECE_CENTER_Y,
+  SHEEP_FLEECE_SEMI_AXES,
+  SHEEP_SHORN_COAT_CENTER_Y,
+  SHEEP_SHORN_COAT_SEMI_AXES,
+} from "./sheep-fleece";
 import {
   QUADRUPED_LEG_CORNERS,
   quadrupedLegPhaseOffset,
@@ -39,6 +45,19 @@ export const SHEEP_BODY: IQuadrupedBody = {
   legSpread: [0.14, 0.24],
   legTopRadius: 0.05,
   legSwing: 0.38,
+};
+
+/**
+ * A shorn sheep: the same legs hanging from the same height into its far
+ * slimmer barrel, set in a little closer beneath it so their tops stay
+ * hidden in it.
+ */
+export const SHEEP_SHORN_BODY: IQuadrupedBody = {
+  torso: { center: [0, SHEEP_SHORN_COAT_CENTER_Y, 0], semiAxes: SHEEP_SHORN_COAT_SEMI_AXES },
+  hipHeight: SHEEP_BODY.hipHeight,
+  legSpread: [0.11, 0.2],
+  legTopRadius: SHEEP_BODY.legTopRadius,
+  legSwing: SHEEP_BODY.legSwing,
 };
 
 /** The goat's stocky torso, its legs set in close beneath it. */

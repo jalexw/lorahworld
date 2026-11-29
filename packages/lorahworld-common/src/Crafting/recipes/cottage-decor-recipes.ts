@@ -2,8 +2,9 @@
 //
 // The cottagecore decorations (see `@/Blocks/cottage-decor-block-types.ts`)
 // and the white picket fence. By hand: candles rolled from honey's beeswax
-// round a straw wick, a picnic basket woven from wheat straw, and a
-// patchwork quilt and a picnic blanket from straw dyed with flowers. At a
+// round a straw wick, a picnic basket woven from wheat straw, a patchwork
+// quilt stitched from sheared wool and a picnic blanket from straw, both
+// dyed with flowers. At a
 // workbench: the pantry shelf (planks, flasks for jars and berries for the
 // jam), the crockery dresser (planks and clay fired for plates), the tea
 // table (planks, sticks and a little clay for the tea set), the rose
@@ -39,7 +40,7 @@ export const COTTAGE_DECOR_RECIPES = {
     category: "decor",
     station: null,
     ingredients: [
-      { item_type_id: "wheat", quantity: 4 },
+      { item_type_id: "wool", quantity: 4 },
       { group_id: "flowers", quantity: 2 },
     ],
     output: { item_type_id: "patchwork_quilt", quantity: 2 },

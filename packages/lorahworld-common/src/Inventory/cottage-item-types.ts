@@ -65,7 +65,7 @@ export const COTTAGE_ITEM_TYPES: Record<CottageItemTypeId, ItemTypeDefinition> =
     item_type_id: "woven_rug",
     display_name: "Woven Rug",
     description:
-      "A soft rug of woven straw dyed with flowers, rose and cream inside a sage border. Lays flat on any floor.",
+      "A soft rug of woven wool dyed with flowers, rose and cream inside a sage border. Lays flat on any floor.",
     icon_path: "/items/woven_rug.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "WOVEN_RUG" },

@@ -18,6 +18,9 @@ import type { StartBreakingBlockRequest } from "./StartBreakingBlockRequest";
 import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
+import type { ShearMobRequest } from "./ShearMobRequest";
+import type { UseBedRequest } from "./UseBedRequest";
+import type { DyeItemRequest } from "./DyeItemRequest";
 import type { CraftItemRequest } from "./CraftItemRequest";
 import type { TalkToNpcRequest } from "./TalkToNpcRequest";
 import type { ChooseDialogOptionRequest } from "./ChooseDialogOptionRequest";
@@ -124,6 +127,21 @@ export interface ClientToServerEvents {
    */
   harvestBlock: (request: HarvestBlockRequest) => void;
   /**
+   * Shear the aimed-at woolly animal (a sheep) with the shears in the named
+   * hotbar slot: its wool pops out beside it and it stays shorn — the
+   * mob's `mobStateUpdated` says `shorn` — until its fleece grows back
+   * (see `@/Combat/mob-fleece`). Ignored for anything but shears, a mob
+   * with no fleece or already shorn, and one out of reach.
+   */
+  shearMob: (request: ShearMobRequest) => void;
+  /**
+   * Make the aimed-at bed the player's spawn point in this world (whatever
+   * is held): they hear `spawnPointUpdated`, and wake beside it on their
+   * next respawn there for as long as it stands. Ignored out of reach and
+   * for a cell holding no bed.
+   */
+  useBed: (request: UseBedRequest) => void;
+  /**
    * Move items between the aimed-at chest and the player's inventory (the
    * chest dialog): take a chest slot's stack, store an inventory slot's, or
    * take everything that fits. Within reach only; the chest's new contents
@@ -133,6 +151,13 @@ export interface ClientToServerEvents {
   chestTransfer: (request: ChestTransferRequest) => void;
   /** Reorder the player's own inventory slots (inventory menu). */
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
+  /**
+   * Lay one dye from an inventory slot on a garment that takes a dye — a
+   * stack in the inventory or a worn piece (the inventory menu; see
+   * `@/Dyes`). The inventory goes out as inventoryUpdated, a worn piece's
+   * new colour as playerEquipmentUpdated. Ignored when nothing would change.
+   */
+  dyeItem: (request: DyeItemRequest) => void;
   /** Throw items out of an inventory slot onto the ground. */
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   /**

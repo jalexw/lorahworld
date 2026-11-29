@@ -30,6 +30,7 @@ import { buildGrowingBlockWikiStats } from "./farming-item-wiki-stats";
 import { buildWildInTreesWikiStats } from "./tree-dweller-wiki-stats";
 import { buildNestRoostWikiStats } from "./nest-wiki-stats";
 import { formatDistance, formatNumber, formatSeconds } from "./stat-formatting";
+import { describeBedBlock } from "./shepherd-wiki-stats";
 
 const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   cube: "Cube",
@@ -66,6 +67,7 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   armor_stand: "Armour stand",
   weapon_rack: "Weapon rack",
   ivy: "Ivy",
+  bed: "Bed",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -103,6 +105,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   armor_stand: "A suit of armour on a stand on the cell floor, drawn a knight's height, facing whoever placed it",
   weapon_rack: "An oak rack of weapons against the back of its cell, facing whoever placed it",
   ivy: "Climbing leaves lying flat against the back of its cell — on the wall it was set against — so a column of them runs up the wall",
+  bed: "A snug oak bed on the cell floor, its headboard at the back and its foot towards whoever placed it",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {
@@ -200,6 +203,7 @@ export function buildPlaceBlockWikiStats(block_type: BlockType): WikiStat[] {
     ...buildGrowingBlockWikiStats(block_type),
     ...buildWildInTreesWikiStats(block_type),
     ...buildNestRoostWikiStats(block_type),
+    ...describeBedBlock(block_type),
     ...(scale !== 1
       ? [
           {

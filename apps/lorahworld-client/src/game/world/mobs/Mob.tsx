@@ -42,6 +42,8 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
   );
   // Nor does its variant (the coat it spawned in)
   const variant_id = useMobsStore((state) => state.mobs[mob_id]?.variant_id);
+  // Shorn or woolly: a boolean, so the model re-renders only when it flips
+  const shorn: boolean = useMobsStore((state) => state.mobs[mob_id]?.shorn === true);
   const health = useMobsStore((state) => state.mobs[mob_id]?.health);
   const max_health = useMobsStore(
     (state) => state.mobs[mob_id]?.max_health,
@@ -123,6 +125,7 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
         bodyMaterialRef={bodyMaterialRef}
         movementRef={mobRef}
         variant_id={variant_id}
+        shorn={shorn}
       />
       <MobHealthBarIfKnown
         health={health}

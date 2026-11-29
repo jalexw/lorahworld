@@ -6,6 +6,7 @@ import { createWorldIdSchema } from "@/WorldDefinition";
 import { createEquipmentStateSchema } from "@/Equipment/EquipmentState";
 import { createPlayerSkillsSchema } from "@/SkillTrees/SkillTreeProgress";
 import { createTutorialProgressSchema } from "@/Tutorial/TutorialProgress";
+import { createPlayerSpawnPointsSchema } from "./spawn-points";
 
 /**
  * Where a character last stood: the world they were in and their position
@@ -38,7 +39,8 @@ export function createPersistedCharacterVitalsSchema(z: typeof zod) {
  * Everything about a character that survives leaving a game server and
  * joining again (or swapping worlds): their inventory, their stat block,
  * what they wear, their skill tree progress, their place in the tutorial
- * while they are still in it, the dungeons they have cleared, and — when they were alive on
+ * while they are still in it, the dungeons they have cleared, the beds they
+ * sleep in (their spawn points), and — when they were alive on
  * the way out — their vitals and where they stood. A character that was dead (or mid-respawn) on the way out keeps
  * their pockets and stats but rejoins as a fresh spawn: `vitals` and
  * `location` are null.
@@ -64,6 +66,9 @@ export function createPersistedCharacterStateSchema(z: typeof zod) {
       // The dungeon types they have cleared; absent for none (and for a
       // character saved before it was kept)
       dungeons_cleared: createClearedDungeonsSchema(z).optional(),
+      // The beds they have made their spawn point, one per world; absent
+      // for none (and for a character saved before beds existed)
+      spawn_points: createPlayerSpawnPointsSchema(z).optional(),
     })
     .required({
       inventory: true,

@@ -334,3 +334,15 @@ export type { AnnounceDroppedItemUpdatedEvent } from './AnnounceDroppedItemUpdat
 
 export { createAnnounceDroppedItemRemovedEventSchema } from './AnnounceDroppedItemRemovedEvent';
 export type { AnnounceDroppedItemRemovedEvent } from './AnnounceDroppedItemRemovedEvent';
+
+export { createShearMobRequestSchema } from './ShearMobRequest';
+export type { ShearMobRequest } from './ShearMobRequest';
+
+export { createUseBedRequestSchema } from './UseBedRequest';
+export type { UseBedRequest } from './UseBedRequest';
+
+export { createDyeItemRequestSchema } from './DyeItemRequest';
+export type { DyeItemRequest } from './DyeItemRequest';
+
+export { createAnnounceSpawnPointUpdatedEventSchema } from './AnnounceSpawnPointUpdatedEvent';
+export type { AnnounceSpawnPointUpdatedEvent } from './AnnounceSpawnPointUpdatedEvent';

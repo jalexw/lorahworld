@@ -17,6 +17,8 @@ import { VILLAGE_RECIPES } from "./recipes/village-recipes";
 import { COTTAGE_DECOR_RECIPES } from "./recipes/cottage-decor-recipes";
 import { FORTRESS_RECIPES } from "./recipes/fortress-recipes";
 import { CLOTHING_RECIPES } from "./recipes/clothing-recipes";
+import { WOOL_RECIPES } from "./recipes/wool-recipes";
+import { DYE_RECIPES } from "./recipes/dye-recipes";
 
 export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinition> = {
   ...MATERIAL_RECIPES,
@@ -27,6 +29,8 @@ export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinitio
   ...COTTAGE_DECOR_RECIPES,
   ...FORTRESS_RECIPES,
   ...CLOTHING_RECIPES,
+  ...WOOL_RECIPES,
+  ...DYE_RECIPES,
   ...STATION_RECIPES,
   ...COOKING_RECIPES,
   ...POTION_RECIPES,

@@ -74,7 +74,7 @@ export const ITEM_WIKI_CATEGORIES: Record<ItemWikiCategoryId, IItemWikiCategory>
   potions: { display_name: "Potions", matches: usedAs("drink") },
   tools: {
     display_name: "Tools and seeds",
-    matches: (item) => usedAs("till", "plant")(item) || item.held_light !== undefined,
+    matches: (item) => usedAs("till", "plant", "shear")(item) || item.held_light !== undefined,
   },
   earth_blocks: { display_name: "Earth blocks", matches: placesBlockOf("earth") },
   stone_blocks: { display_name: "Stone blocks", matches: placesBlockOf("stone") },

@@ -8,6 +8,7 @@ import {
   isValidInventorySlotIndex,
   type IInventoryItem,
 } from "@lorahworld/common/Inventory";
+import { resolveDyeOnto, type IInventoryDyeAction } from "./inventory-dyeing";
 
 /**
  * Drag and drop in the inventory menu (and the chest dialog), beside
@@ -27,6 +28,7 @@ export type TInventoryDropAction =
   | { kind: "move"; from_slot: number; to_slot: number }
   | { kind: "equip"; inventory_slot: number }
   | { kind: "unequip"; equipment_slot: EquipmentSlotId; to_slot: number }
+  | IInventoryDyeAction
   | null;
 
 /** How far (in CSS pixels) a press travels before it becomes a drag. */
@@ -107,7 +109,9 @@ function wearableSlotOf(item: IInventoryItem | null): EquipmentSlotId | null {
  * anything else — the server's `moveInventoryItem`); a wearable dropped on
  * its equipment slot is put on; a worn item dropped on an empty inventory
  * slot is taken off into it, and on a wearable for the same slot is swapped
- * for it (equipping that one puts the worn item where it lay). Anything
+ * for it (equipping that one puts the worn item where it lay). A dye
+ * dropped on a garment that takes it — carried or worn — dyes it instead
+ * (nothing, for one already that colour). Anything
  * else — an empty source, the slot it came from, a wrong slot — is nothing.
  */
 export function resolveInventoryDrop(
@@ -124,6 +128,15 @@ export function resolveInventoryDrop(
     return null; // the inventory menu shows no chest
   }
   if (source.kind === "inventory") {
+    const dyeing = resolveDyeOnto(
+      source.slot,
+      item,
+      target,
+      getInventoryDragEndpointItem(target, slots, equipment),
+    );
+    if (dyeing !== null) {
+      return dyeing === "keep" ? null : dyeing;
+    }
     if (target.kind === "inventory") {
       return { kind: "move", from_slot: source.slot, to_slot: target.slot };
     }

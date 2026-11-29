@@ -85,6 +85,13 @@ export const serverMobStateSchema = z
      * counts towards the training of the player who landed it.
      */
     tutorial_spawn_id: z.number().int().nonnegative().optional(),
+    /**
+     * For a woolly animal that has been sheared (see `mob-fleece.ts`): the
+     * server tick its fleece is grown back by. It is shorn — nothing more
+     * to shear, nothing to shed if slain — until then; absent for one never
+     * sheared.
+     */
+    shorn_until_tick: z.number().nonnegative().int().optional(),
   })
   .required({
     mob_id: true,

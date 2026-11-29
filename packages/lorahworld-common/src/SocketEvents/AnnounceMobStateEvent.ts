@@ -35,6 +35,11 @@ export function createAnnounceMobStateEventSchema(z: typeof zod) {
        * for clients to show; absent when none.
        */
       status_effects: z.array(z.enum(statusEffectIds)).max(MAX_STATUS_EFFECTS_PER_ENTITY).optional(),
+      /**
+       * Set while a woolly animal is shorn (see `@/Combat/mob-fleece`): the
+       * client draws it without its fleece. Absent otherwise.
+       */
+      shorn: z.literal(true).optional(),
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
     })

@@ -24,8 +24,10 @@ import semver from "semver";
  * (client-version-config.test.ts checks), or the newest client is refused.
  *
  * 0.0.39 is the first client that presents its version at all.
+ * 0.0.40: wool, shears, the dyes and the bed — items and a block older
+ * clients do not know, a sheep's `shorn` and the `spawnPointUpdated` event.
  */
-export const MINIMUM_CLIENT_VERSION = "0.0.39" as const satisfies string;
+export const MINIMUM_CLIENT_VERSION = "0.0.40" as const satisfies string;
 
 /** The range accepted when ACCEPTED_CLIENT_VERSIONS is unset or blank. */
 export const DEFAULT_ACCEPTED_CLIENT_VERSIONS: string = `>=${MINIMUM_CLIENT_VERSION}`;

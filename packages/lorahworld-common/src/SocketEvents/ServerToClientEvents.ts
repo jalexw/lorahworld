@@ -50,6 +50,7 @@ import type { AnnounceDungeonStatusEvent } from "./AnnounceDungeonStatusEvent";
 import type { AnnounceTutorialStatusEvent } from "./AnnounceTutorialStatusEvent";
 import type { AnnounceNpcsInWorldEvent } from "./AnnounceNpcsInWorldEvent";
 import type { AnnounceNpcDialogEvent } from "./AnnounceNpcDialogEvent";
+import type { AnnounceSpawnPointUpdatedEvent } from "./AnnounceSpawnPointUpdatedEvent";
 import type { IPackedMapEditedEvent } from "./AnnounceMapEditedEvent";
 
 export interface ServerToClientEvents {
@@ -183,6 +184,12 @@ export interface ServerToClientEvents {
    * the replies offered, or null once it is over): to that player only.
    */
   npcDialog: (event: AnnounceNpcDialogEvent) => void;
+  /**
+   * Where the player wakes in their world, to them alone: the bed that is
+   * their spawn point, or none — when they make a bed theirs, when a
+   * respawn finds it gone, and on joining a world where they have one.
+   */
+  spawnPointUpdated: (event: AnnounceSpawnPointUpdatedEvent) => void;
   /**
    * Sent to every socket in a world's room when an admin deletes that world.
    * The world no longer exists, so the client returns the player to the lobby.

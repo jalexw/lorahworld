@@ -80,6 +80,7 @@ import { createVillageShapeGeometry, createVillageShapeMaterial } from "./villag
 import { createFountainGeometry, createFountainMaterial } from "./fountain-block-appearance";
 import { createCottageDecorShapeGeometry, createCottageDecorShapeMaterial } from "./cottage-decor/cottage-decor-block-appearance";
 import { createFortressShapeGeometry, createFortressShapeMaterial } from "./fortress/fortress-block-appearance";
+import { createBedGeometry, createBedMaterial } from "./bed-block-appearance";
 import {
   createPicketFencePostGeometry,
   createPicketFenceRailGeometry,
@@ -400,6 +401,10 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "ivy":
         geometry = createFortressShapeGeometry(shape)!;
         break;
+      // The bed lives in bed-block-appearance.ts
+      case "bed":
+        geometry = createBedGeometry();
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -473,7 +478,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * the window's oak and clear glass and the table's and chair's oak from
  * village-block-appearance.ts, and the fountain's stone and glossy water
  * from fountain-block-appearance.ts, and the castle's portcullis, banner,
- * armour, weapon rack and ivy from fortress/.
+ * armour, weapon rack and ivy from fortress/, and the bed's oak and wool
+ * from bed-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -529,6 +535,9 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   const fortress = createFortressShapeMaterial(shape);
   if (fortress) {
     return fortress;
+  }
+  if (shape === "bed") {
+    return createBedMaterial();
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

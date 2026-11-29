@@ -25,8 +25,8 @@
 // pot, a lantern, candles, a basket — keep their size and turn by quarter
 // turns, so a row of them stands square; the furniture — a table, a chair,
 // a tea table, a trellis, a suit of armour (at its display scale, a
-// knight's height), a weapon rack — stands square at its size too, a chair
-// or a trellis turned by its facing like a stair, and so does what hangs on
+// knight's height), a weapon rack, a bed — stands square at its size too,
+// a chair, a trellis or a bed turned by its facing like a stair, and so does what hangs on
 // a wall (a banner, ivy), its back to the wall behind it.
 //
 // The solid shapes that are not cubes — stairs, battlements, chests — stand
@@ -120,7 +120,7 @@ function isOrnamentShape(shape: BlockShape): boolean {
 
 /**
  * The furniture — a table, a chair, a tea table, a trellis, a suit of
- * armour, a weapon rack — and what hangs on a wall — a banner, ivy — square
+ * armour, a weapon rack, a bed — and what hangs on a wall — a banner, ivy — square
  * on the floor, turned by its facing (see the header).
  */
 function isFurnitureShape(shape: BlockShape): boolean {
@@ -131,6 +131,7 @@ function isFurnitureShape(shape: BlockShape): boolean {
     shape === "trellis" ||
     shape === "armor_stand" ||
     shape === "weapon_rack" ||
+    shape === "bed" ||
     shape === "wall_banner" ||
     shape === "ivy"
   );

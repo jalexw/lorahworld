@@ -5,11 +5,14 @@
 // groves and the jungle), where it is as common as the rabbits. Placid and
 // forever grazing, it bolts like any animal when hurt, but slower than a
 // player walks, so it is the easiest meat there is to catch. Its fleece
-// comes in four colours. Spread into the `MOB_TYPES` registry by
+// comes in four colours, and is sheared for wool (`SHEEP_FLEECE`, see
+// `mob-fleece.ts`): it grows back in a few minutes, and a sheep slain
+// unshorn sheds a little of it. Spread into the `MOB_TYPES` registry by
 // `MobType.ts`.
 
 import type { TerrainType } from "@/Terrain";
 import { ANIMAL_BASE } from "./animal-base";
+import type { IMobFleeceDefinition } from "./mob-fleece";
 import type {
   IMobVariantDefinition,
   MobTypeDefinition,
@@ -20,6 +23,17 @@ export const SHEEP_MEAT_DROP_RANGE = [1, 2] as const satisfies readonly [
   number,
   number,
 ];
+
+/**
+ * A sheep's fleece: one shearing gives one to three wool and it grows back
+ * in four minutes; slain unshorn, a sheep sheds one or two.
+ */
+export const SHEEP_FLEECE = {
+  item_type_id: "wool",
+  shear_quantity: [1, 3],
+  slain_quantity: [1, 2],
+  regrow_seconds: 240,
+} as const satisfies IMobFleeceDefinition;
 
 /** The ground sheep graze: the green grass of the temperate lands. */
 export const SHEEP_SPAWN_TERRAIN = ["GRASS"] as const satisfies readonly TerrainType[];
@@ -56,5 +70,6 @@ export const SHEEP_MOB_TYPES = {
     spawn_terrain: SHEEP_SPAWN_TERRAIN,
     variants: SHEEP_VARIANTS,
     loot: [{ item_type_id: "meat", chance: 1, quantity: SHEEP_MEAT_DROP_RANGE }],
+    fleece: SHEEP_FLEECE,
   },
 } as const satisfies Record<string, MobTypeDefinition>;

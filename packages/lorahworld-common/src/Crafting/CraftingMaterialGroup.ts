@@ -1,7 +1,7 @@
 // CraftingMaterialGroup.ts
 //
 // Ingredients any of several items will do for: any log makes sticks, any
-// red flower a healing draught. A recipe asking for a group takes whichever
+// red flower a healing draught (or red dye), any planks a bed's frame. A recipe asking for a group takes whichever
 // of its items the crafter carries, in any mix.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
@@ -14,6 +14,10 @@ export const craftingMaterialGroupIds = [
   "red_flowers",
   "blue_flowers",
   "flowers",
+  "yellow_flowers",
+  "purple_flowers",
+  "white_flowers",
+  "planks",
 ] as const satisfies readonly string[];
 
 export type CraftingMaterialGroupId = (typeof craftingMaterialGroupIds)[number];
@@ -65,6 +69,26 @@ export const CRAFTING_MATERIAL_GROUPS: Record<CraftingMaterialGroupId, ICrafting
     group_id: "flowers",
     display_name: "Any flower",
     item_type_ids: FLOWER_ITEM_TYPE_IDS,
+  },
+  yellow_flowers: {
+    group_id: "yellow_flowers",
+    display_name: "A yellow flower (a dandelion or sunflower)",
+    item_type_ids: ["dandelion", "sunflower"],
+  },
+  purple_flowers: {
+    group_id: "purple_flowers",
+    display_name: "A purple flower (lavender or an orchid)",
+    item_type_ids: ["lavender", "orchid"],
+  },
+  white_flowers: {
+    group_id: "white_flowers",
+    display_name: "A white flower (a daisy, lily or edelweiss)",
+    item_type_ids: ["daisy", "lily", "edelweiss"],
+  },
+  planks: {
+    group_id: "planks",
+    display_name: "Any planks",
+    item_type_ids: ["oak_planks", "cherry_planks", "birch_planks", "pine_planks"],
   },
 };
 

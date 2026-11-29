@@ -109,13 +109,18 @@ describe("Biome animals", () => {
       ["camel", CAMEL_MEAT_DROP_RANGE],
     ] as const;
     for (const [mob_type_id, range] of ranges) {
-      expect(lootOf(mob_type_id, 0)).toEqual([
+      // A sheep slain unshorn sheds some of its fleece besides (see
+      // ShepherdingAndBeds.test.ts)
+      const meatOf = (roll: number) =>
+        lootOf(mob_type_id, roll).filter((item) => item.item_type_id === "meat");
+      expect(meatOf(0)).toEqual([
         expect.objectContaining({ item_type_id: "meat", quantity: range[0] }),
       ]);
-      expect(lootOf(mob_type_id, 0.999999)).toEqual([
+      expect(meatOf(0.999999)).toEqual([
         expect.objectContaining({ item_type_id: "meat", quantity: range[1] }),
       ]);
     }
+    expect(lootOf("sheep", 0).map((item) => item.item_type_id)).toEqual(["meat", "wool"]);
     expect(lootOf("penguin", 0)).toEqual([
       expect.objectContaining({ item_type_id: "meat", quantity: 1 }),
     ]);

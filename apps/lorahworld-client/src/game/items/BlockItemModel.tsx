@@ -11,7 +11,7 @@ import {
   type BlockMaterial,
 } from "@/game/world/blocks/block-appearance";
 
-import { heldBlockLift, heldBlockScale } from "./held-block-dimensions";
+import { heldBlockLift, heldBlockScale, heldBlockYaw } from "./held-block-dimensions";
 
 extend({ Mesh });
 
@@ -44,12 +44,13 @@ export default function BlockItemModel({
 
   // Cube geometry is centred on its origin; the other shapes stand on it
   // (see held-block-dimensions.ts — a lantern is carried at a hand
-  // lantern's size)
+  // lantern's size, a bed a little smaller and turned side-on)
   return (
     <mesh
       geometry={geometry}
       material={material}
       position={[0, heldBlockLift(shape), 0]}
+      rotation={[0, heldBlockYaw(shape), 0]}
       scale={heldBlockScale(shape)}
     />
   );

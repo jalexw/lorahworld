@@ -74,7 +74,7 @@ made), a held-model line in `HeldItemModel.tsx`, then re-run the icon script.
 | --- | --- |
 | `Blocks/bed-block-types.ts` | `BED` (shape `bed`, non-solid furniture, orientable — its foot towards the placer —, ground-hugging), `BED_BLOCK_TYPES`, `isBedBlockType`. Drops itself. |
 | `player/spawn-points.ts` | `IPlayerSpawnPoint { world_id, cell }`, one per world, at most `MAX_PLAYER_SPAWN_POINTS`; `findSpawnPointInWorld`, `withSpawnPointInWorld`, `normalizePlayerSpawnPoints`. Persisted as `PersistedCharacterState.spawn_points` (`character_states.spawn_points`, migration `00029`). |
-| `GameState/simulation/spawn-points/` | `player-spawn-points.ts` (`state.player_spawn_points[uid]` holds *every* world's list from the join to the leave; this world reads and writes only its own entry, so a dungeon trip keeps the overworld's bed), `apply-sleep-in-bed.ts` (`resolveSleepInBed`: alive, the cell within block reach, a bed there → this world's entry, logged `set`), `bed-spawn.ts` (`resolveBedSpawn`: the bed still standing → beside it; gone → forgotten and logged `bed_missing`), `bedside-spawn.ts` (`findBedsideSpawnPosition`: foot, then either side, then head — the first where the body stands lifted no more than a step — else on the bed), `spawn-point-log.ts`. |
+| `GameState/simulation/spawn-points/` | `player-spawn-points.ts` (`state.player_spawn_points[uid]` holds *every* world's list from the join to the leave; this world reads and writes only its own entry, so a dungeon trip keeps the overworld's bed), `apply-sleep-in-bed.ts` (`resolveSleepInBed`: alive, the cell within block reach, a bed there → this world's entry, logged `set`), `bed-spawn.ts` (`resolveBedSpawn`: the bed still standing → beside it; gone → forgotten and logged `bed_missing`), `bedside-spawn.ts` (`findBedsideSpawnPosition`: foot, then either side, then head — the first where the body stands no more than a step above the ground the bed itself stands on (not its cell's floor: on smooth ground a bed rests in the cell its ground rounds down into) — else on the bed), `spawn-point-log.ts`. |
 | `GameState/game-state-builder.ts` | `schedulePlayerSpawn`: a resume position first (a rejoin, a dungeon's way out), then the bed (`bedSpawnLocation`), then the world's spawn. The join restores the list and logs `restored` when there is a bed here. |
 | wire | `sleepInBed { position }` (world interaction); `spawnPointUpdated { world, position \| null, reason: set \| bed_missing \| restored }` to the player alone (the builder's spawn point log, drained after the inputs and after the simulation — `game-tick.ts`, `broadcast-spawn-points.ts`). |
 
@@ -90,7 +90,10 @@ is (`useSpawnPointStore`, cleared with the world session).
 `set`, toasts on `bed_missing`. The shape is
 `game/world/blocks/bed-block-appearance.ts` (an oak frame, a tall
 headboard to the north, a wool mattress and pillow, a red quilted blanket
-turned down at the foot), placed like the chair, wet like cloth.
+turned down at the foot), placed like the chair, wet like cloth; in the
+hand it is a little smaller than a block and turned side-on
+(`items/held-block-dimensions.ts`: `HELD_BED_SIZE`, `HELD_BED_LIFT`,
+`HELD_BED_YAW`).
 
 Tests: common `GameState/ShepherdingAndBeds.test.ts`, `Dyes/Dyes.test.ts`;
 game server `game-loop/GameTickShepherding.test.ts`; server

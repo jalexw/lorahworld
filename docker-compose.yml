@@ -109,10 +109,10 @@ services:
       # (the default) leaves the server open to any authenticated player.
       GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
 
-      # The client versions the server accepts, as a semver range over the
-      # version every client presents (e.g. ">=0.0.39"); older desktop apps
-      # and stale browser tabs are refused with a prompt to update. Blank (the
-      # default) accepts every client.
+      # Overrides the client versions the server accepts (a semver range over
+      # the version every client presents, e.g. ">=0.0.39"); older desktop
+      # apps and stale browser tabs are refused with a prompt to update. Blank
+      # (the default) keeps the minimum built into the server's code.
       ACCEPTED_CLIENT_VERSIONS: ${ACCEPTED_CLIENT_VERSIONS:-}
 
       # uids granted admin rights (privileged commands like setting the world
@@ -185,7 +185,8 @@ services:
       # type it into the /connect form. Blank by default.
       GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
 
-      # Same client version gate as the production service. Blank by default.
+      # Same client version override as the production service. Blank keeps
+      # the server's built-in minimum.
       ACCEPTED_CLIENT_VERSIONS: ${ACCEPTED_CLIENT_VERSIONS:-}
 
       # Same admin seeding as the production service: put the Player UID you

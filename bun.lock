@@ -11,7 +11,7 @@
     },
     "apps/lorahworld-client": {
       "name": "@lorahworld/client",
-      "version": "0.0.38",
+      "version": "0.0.39",
       "dependencies": {
         "@hookform/resolvers": "3.9.0",
         "@lorahworld/common": "workspace:*",
@@ -55,7 +55,7 @@
     },
     "apps/lorahworld-desktop": {
       "name": "@lorahworld/desktop",
-      "version": "0.0.1",
+      "version": "0.0.0",
       "devDependencies": {
         "@lorahworld/common": "workspace:*",
         "@schemavaults/auth-server-sdk": "0.42.0",

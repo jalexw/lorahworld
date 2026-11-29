@@ -95,13 +95,13 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    */
   game_server_password: string | null;
   /**
-   * The versions of the Lorahworld client this server accepts
-   * (`ACCEPTED_CLIENT_VERSIONS`), a semver range over the version each
-   * client presents in its handshake; `null` accepts every client. See
-   * ./client-version-config.ts. Server-only: a refused client is told the
+   * The versions of the Lorahworld client this server accepts, a semver
+   * range over the version each client presents in its handshake:
+   * `ACCEPTED_CLIENT_VERSIONS`, else the code's built-in minimum (see
+   * ./client-version-config.ts). Server-only: a refused client is told the
    * range in its refusal.
    */
-  accepted_client_versions: string | null;
+  accepted_client_versions: string;
   /**
    * uids granted admin rights on boot (`ADMIN_UIDS`). They are inserted into
    * the admins table, which stays the source of truth — removing a uid from
@@ -698,7 +698,8 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     game_server_password: parseGameServerPassword(
       process.env.GAME_SERVER_PASSWORD,
     ),
-    // Throws (refusing to boot) on a value that is not a semver range
+    // The built-in minimum unless set; throws (refusing to boot) on a value
+    // that is not a semver range
     accepted_client_versions: parseAcceptedClientVersions(
       process.env.ACCEPTED_CLIENT_VERSIONS,
     ),

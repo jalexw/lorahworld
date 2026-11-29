@@ -149,9 +149,9 @@ export default async function main(): Promise<void> {
   });
 
   // The client version gate, first of all: a client this server does not
-  // accept (ACCEPTED_CLIENT_VERSIONS) is told so — and told which versions
-  // it does accept — before its password or token is looked at. Unset, it
-  // only logs each socket's version.
+  // accept (the built-in MINIMUM_CLIENT_VERSION on, or ACCEPTED_CLIENT_VERSIONS)
+  // is told so — and told which versions it does accept — before its
+  // password or token is looked at.
   setupClientVersionMiddleware({
     server,
     accepted_client_versions: config.accepted_client_versions,

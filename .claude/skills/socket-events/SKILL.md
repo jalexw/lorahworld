@@ -78,11 +78,13 @@ Client files (`apps/lorahworld-client/src/`):
 4. Write the handler module under `socket-handlers/<group>/` (parse, gate, forward — use `createWorldInputHandler` for a plain world input, `createAdminCommandHandler` for an acknowledged admin command) and add it to `socket-handlers/registry.ts`; the registry's type will not compile until you do.
 5. Emit from the client (usually a `game/controls/*` or HUD hook) through the typed socket.
 6. Tests: a `GameTick*.test.ts` in `packages/lorahworld-game-server/src/game-loop/` for the loop behaviour, `setup-connection-handlers.test.ts` for socket gating (it drives the real registry through fake sockets), and a common-package test for the simulation function.
+7. A brand-new event is additive (older clients never send it), but changing an existing request — a field removed, renamed, retyped or made required — strands older clients: raise the server's minimum client version with it (the `client-versions` skill).
 
 ## Adding a server→client event
 
 1. Create `SocketEvents/Announce<Name>Event.ts` (type + schema), export it, add it to `ServerToClientEvents.ts`.
 2. Add a variant to `TWorldBroadcastMessage` in `world/world-messages.ts` (the relay is an exhaustive switch — the compiler will point at it), and emit it from `post-tick-broadcast.ts` (or the main thread for lobby/admin events), choosing world room vs. per-player room.
 3. Handle it on the client in a `game/hooks/useHandle*Event.ts` hook mounted by `GameLogicProvider`, writing to a store; frame-loop consumers read stores through ref subscriptions rather than React re-renders.
+4. A new event older clients can do without is additive (Socket.IO drops events nothing listens for). Changing an existing event's payload — or sending ids from a registry entry older clients do not have — strands them: raise the server's minimum client version with it (the `client-versions` skill).
 
 After editing the common package, rebuild it (`cd packages/lorahworld-common && bun run build`) before typechecking the apps.

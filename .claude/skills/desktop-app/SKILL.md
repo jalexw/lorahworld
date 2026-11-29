@@ -209,8 +209,9 @@ bun run package                                          # this platform's insta
   bumping the client's version and merging it to main. Main's runs are never
   cancelled, and the release job checks again before creating, so a queued
   run cannot publish twice. Nothing is published from other branches.
-- **Refusing old apps**: a game server's `ACCEPTED_CLIENT_VERSIONS` (see
-  `game-server`) refuses versions outside a semver range. The app shows the
+- **Refusing old apps**: a game server refuses client versions older than
+  its built-in minimum (or outside its `ACCEPTED_CLIENT_VERSIONS`); when to
+  raise that minimum is the `client-versions` skill. The app shows the
   refusal with a **Download** button (`DESKTOP_APP_DOWNLOAD_URL` in
   `lib/desktop-app.ts` — the latest release unless the build sets
   `LORAHWORLD_DESKTOP_DOWNLOAD_URL`), which the navigation guard opens in

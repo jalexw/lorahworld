@@ -317,29 +317,39 @@ sudo systemctl restart lorahworld-server
 
 Every client presents its version in the Socket.IO handshake — the client's
 app version, `apps/lorahworld-client/package.json`, which is also the
-desktop app's release version. `ACCEPTED_CLIENT_VERSIONS` makes the server
-refuse the versions outside a semver range: the desktop app updates only when
+desktop app's release version — and the server refuses clients older than
+the oldest one its code still works with. The desktop app updates only when
 its player downloads a new release, and a browser tab (or the installed web
-app's cached build) can be behind a deploy, so a server that changed in a way
-older clients cannot follow should refuse them rather than let them fail
-part-way.
+app's cached build) can be behind a deploy, so an outdated client is told to
+update rather than left to fail part-way into a game.
+
+**By default** the server accepts the versions from the minimum built into
+its code on (`MINIMUM_CLIENT_VERSION` in
+`apps/lorahworld-server/src/utils/client-version-config.ts`). Developers
+raise it in the same change as anything older clients cannot follow — new
+content, changed socket events, changed physics; the `client-versions` skill
+(`.claude/skills/client-versions/SKILL.md`) has the rules. A deploy of such
+a change refuses the older clients from then on, with no operator action.
+
+**`ACCEPTED_CLIENT_VERSIONS`** replaces that default on one deployment, with
+any semver range — for instance to keep accepting the previous version for a
+while after a deploy, or to demand a newer one than the code does:
 
 ```bash
 # .env, next to docker-compose.yml
 ACCEPTED_CLIENT_VERSIONS=">=0.0.39"
 ```
 
+It replaces the code's minimum entirely, so remove it once it is no longer
+needed — otherwise later raises of the minimum never take effect. Blank or
+unset means the built-in default. The server refuses to boot on a value that
+is not a semver range.
+
 A refused player is told which versions the server accepts and which they
 have, with a button to fix it: **Download** in the desktop app (the latest
 release), **Reload** in a browser. The check runs first, before the password
 and the access token. Clients from before versions were sent (0.0.38 and
-older) present none, and are refused whenever a range is set. The server
-refuses to boot on a value that is not a semver range. Blank or unset (the
-default) accepts every client; each socket's version is logged either way,
-so the server's log shows what is connecting before you choose a range.
-Releasing a client that changes what it sends the server, then raising the
-range once that release is out, keeps players able to update before they are
-locked out.
+older) present none and are always refused. Each socket's version is logged.
 
 New characters start in a short tutorial: the **Tutorial Vale**, one shared
 world (id `tutorial`, reserved) the server creates at boot: a village in a

@@ -3,10 +3,10 @@
 // Refuses clients whose version this game server does not accept. Every
 // client presents its app version (apps/lorahworld-client/package.json) in
 // the handshake `auth` payload (`@lorahworld/common/ClientVersion`); the
-// server accepts the versions in ACCEPTED_CLIENT_VERSIONS, a semver range
-// (see utils/client-version-config.ts). Unset, every client is accepted and
-// the version is only logged — which also tells an operator what is
-// connecting before they set a range.
+// server accepts a semver range of them — the code's built-in minimum
+// (MINIMUM_CLIENT_VERSION), or ACCEPTED_CLIENT_VERSIONS where a deployment
+// sets one (see utils/client-version-config.ts and the `client-versions`
+// skill). Every socket's version is logged.
 //
 // Registered first (see main.ts), ahead of the password and the token: a
 // client that cannot play here should be told so before anything else, and
@@ -26,7 +26,11 @@ import type LorahworldServer from "@/lorahworld-server";
 
 export interface ISetupClientVersionMiddlewareOpts {
   server: LorahworldServer;
-  /** The accepted semver range, or `null` to accept every client. */
+  /**
+   * The accepted semver range (the dedicated server always has one), or
+   * `null` to accept every client — for a host that cannot be out of step
+   * with its clients.
+   */
   accepted_client_versions: string | null;
 }
 
@@ -71,7 +75,7 @@ export default function setupClientVersionMiddleware({
 }: ISetupClientVersionMiddlewareOpts): void {
   verbose(
     accepted_client_versions === null
-      ? "No ACCEPTED_CLIENT_VERSIONS configured; every client version is accepted (and logged)."
+      ? "No client version range; every client version is accepted (and logged)."
       : `Setting up the client version middleware; accepting client versions ${accepted_client_versions}.`,
   );
 

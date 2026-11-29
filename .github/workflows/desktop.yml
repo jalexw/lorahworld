@@ -222,7 +222,9 @@ jobs:
           retention-days: 30
 
   release:
-    name: Release ${{ needs.build.outputs.tag }}
+    # A fixed name: a skipped job's name is not evaluated, and would show
+    # the expression itself in the checks list
+    name: Publish the release
     needs: [build, package]
     # Every platform packaged and started: nothing is released half-built
     if: needs.build.outputs.publish == 'true'

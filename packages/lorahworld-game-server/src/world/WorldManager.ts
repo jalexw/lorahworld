@@ -30,6 +30,8 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
+  CastFishingLineRequest,
+  ReelFishingLineRequest,
   SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
@@ -898,6 +900,32 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "shearMob",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a cast of a fishing line into the socket's world (uid stamped, as above). */
+  public castFishingLine(socketId: string, request: CastFishingLineRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "castFishingLine",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward reeling a fishing line in into the socket's world (uid stamped, as above). */
+  public reelFishingLine(socketId: string, request: ReelFishingLineRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "reelFishingLine",
       request: { ...request, uid: association.uid },
     });
   }

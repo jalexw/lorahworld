@@ -252,6 +252,15 @@ export default function processInputs({
         state.applyShearMob(input);
         continue;
 
+      // Fishing: casting a line, reeling it in (see @lorahworld/common/Fishing)
+      case "castFishingLine":
+        state.applyCastFishingLine(input);
+        continue;
+
+      case "reelFishingLine":
+        state.applyReelFishingLine(input);
+        continue;
+
       // Making a bed one's spawn point in this world
       case "sleepInBed":
         state.applySleepInBed(input);

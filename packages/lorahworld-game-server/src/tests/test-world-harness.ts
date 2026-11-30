@@ -24,6 +24,7 @@ import {
 } from "@lorahworld/common/player";
 import type { ITestWorldDefinition } from "@lorahworld/common/TestWorlds";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import type { IGameTickStateBroadcaster } from "@/game-loop/IGameTickStateBroadcaster";
 
 export const server_config = ServerConfigLoader.load();
 
@@ -49,12 +50,20 @@ export interface ITestWorldHarness {
 /** Boot an in-process game loop serving the given test world. */
 export function makeTestWorldHarness(
   world: ITestWorldDefinition,
-  opts: { appearance?: PlayerAppearanceDefinition } = {},
+  opts: {
+    appearance?: PlayerAppearanceDefinition;
+    /** Broadcasts a test listens to (the rest go nowhere). */
+    listeners?: Partial<IGameTickStateBroadcaster>;
+  } = {},
 ): ITestWorldHarness {
   const uid = crypto.randomUUID();
   const brokenEvents: AnnounceBlockBrokenEvent[] = [];
   const broadcaster = createNoOpGameTickStateBroadcaster({
-    blockBroken: (event) => brokenEvents.push(event),
+    ...opts.listeners,
+    blockBroken: (event) => {
+      brokenEvents.push(event);
+      opts.listeners?.blockBroken?.(event);
+    },
   });
   const joinRequest: WorldJoinRequest = {
     type: "join",

@@ -77,6 +77,21 @@ export { FORTRESS_ITEM_TYPE_IDS, FORTRESS_ITEM_TYPES } from "./fortress-item-typ
 export type { FortressItemTypeId } from "./fortress-item-types";
 export { WOOL_ITEM_TYPE_IDS, WOOL_ITEM_TYPES, SHEARS_MINING_SPEED } from "./wool-item-types";
 export type { WoolItemTypeId } from "./wool-item-types";
+export {
+  FISHING_ITEM_TYPE_IDS,
+  FISHING_ITEM_TYPES,
+  RAW_FISH_ITEM_TYPE_IDS,
+  PERCH_HEAL_AMOUNT,
+  TROUT_HEAL_AMOUNT,
+  BASS_HEAL_AMOUNT,
+  SALMON_HEAL_AMOUNT,
+  RAW_FISH_HEAL_DURATION_SECONDS,
+  MOONFISH_HEAL_AMOUNT,
+  MOONFISH_HEAL_DURATION_SECONDS,
+  GOLDEN_CARP_HEAL_AMOUNT,
+  GOLDEN_CARP_HEAL_DURATION_SECONDS,
+} from "./fishing-item-types";
+export type { FishingItemTypeId } from "./fishing-item-types";
 export { DYE_ITEM_TYPE_IDS, DYE_ITEM_TYPES, createDyeItemType, isDyeItemType } from "./dye-item-types";
 export type { DyeItemTypeId } from "./dye-item-types";
 export type { CottageDecorItemTypeId } from "./cottage-decor-item-types";
@@ -95,6 +110,8 @@ export {
   MUSHROOM_STEW_HEAL_DURATION_SECONDS,
   PUMPKIN_PIE_HEAL_AMOUNT,
   PUMPKIN_PIE_HEAL_DURATION_SECONDS,
+  GRILLED_FISH_HEAL_AMOUNT,
+  GRILLED_FISH_HEAL_DURATION_SECONDS,
 } from "./cooking-item-types";
 export type { CookingItemTypeId } from "./cooking-item-types";
 export {

@@ -3,6 +3,7 @@ import {
   CRAFTING_MATERIAL_GROUPS,
   CRAFTING_STATIONS,
   craftRecipe,
+  getCraftingMaterialGroup,
   getCraftingRecipe,
   listCraftingRecipesInCategory,
   listRecipesUsing,
@@ -55,10 +56,16 @@ describe("home cooking", () => {
       const dish: number = healOf(recipe.output.item_type_id).amount * recipe.output.quantity;
       let raw = 0;
       for (const ingredient of recipe.ingredients) {
-        if ("item_type_id" in ingredient) {
-          const action = getItemTypeDefinition(ingredient.item_type_id).use_action;
-          raw += action?.kind === "consume" ? action.heal_amount * ingredient.quantity : 0;
-        }
+        // A group ingredient counts as its most mending item
+        const item_type_ids =
+          "item_type_id" in ingredient
+            ? [ingredient.item_type_id]
+            : getCraftingMaterialGroup(ingredient.group_id).item_type_ids;
+        const heals = item_type_ids.map((item_type_id) => {
+          const action = getItemTypeDefinition(item_type_id).use_action;
+          return action?.kind === "consume" ? action.heal_amount : 0;
+        });
+        raw += Math.max(0, ...heals) * ingredient.quantity;
       }
       expect(dish).toBeGreaterThan(raw);
     }

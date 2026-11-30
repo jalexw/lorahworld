@@ -73,6 +73,7 @@ describe("createInventoryItem", () => {
         definition.use_action?.kind === "equip" ||
         definition.use_action?.kind === "till" ||
         definition.use_action?.kind === "shear" ||
+        definition.use_action?.kind === "fish" ||
         definition.use_action?.kind === "study"
       ) {
         expect(definition.max_stack_size).toBe(1);

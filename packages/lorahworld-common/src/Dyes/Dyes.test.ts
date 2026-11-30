@@ -60,9 +60,9 @@ describe("the dyes", () => {
 });
 
 describe("wool", () => {
-  test("knits caps, stitches quilts and rugs, and stuffs beds", () => {
+  test("knits caps, stitches quilts and rugs, stuffs beds and strings fishing rods", () => {
     const uses = listRecipesUsing("wool").map((recipe) => recipe.recipe_id).sort();
-    expect(uses).toEqual(["bed", "knit_cap", "patchwork_quilt", "woven_rug"]);
+    expect(uses).toEqual(["bed", "fishing_rod", "knit_cap", "patchwork_quilt", "woven_rug"]);
   });
 
   test("a bed is wool over any planks, at a workbench", () => {

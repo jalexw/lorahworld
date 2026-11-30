@@ -19,6 +19,8 @@ import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
 import type { ShearMobRequest } from "./ShearMobRequest";
+import type { CastFishingLineRequest } from "./CastFishingLineRequest";
+import type { ReelFishingLineRequest } from "./ReelFishingLineRequest";
 import type { SleepInBedRequest } from "./SleepInBedRequest";
 import type { DyeItemRequest } from "./DyeItemRequest";
 import type { CraftItemRequest } from "./CraftItemRequest";
@@ -134,6 +136,21 @@ export interface ClientToServerEvents {
    * with no fleece or already shorn, and one out of reach.
    */
   shearMob: (request: ShearMobRequest) => void;
+  /**
+   * Cast a fishing line with the rod in the named hotbar slot at the aimed
+   * point on open water (see `@/Fishing`): everyone in the world hears
+   * `fishingLineUpdated` as the float flies out, and again when a fish
+   * bites or gets away. Ignored for anything but a rod, a swimmer, and a
+   * target that is not open water deep enough within reach with nothing in
+   * the way.
+   */
+  castFishingLine: (request: CastFishingLineRequest) => void;
+  /**
+   * Reel the player's line in: a fish biting is landed — into their
+   * pockets, `fishingLineUpdated` saying what (`catch`) — and anything
+   * else brings the line back empty. Ignored with no line out.
+   */
+  reelFishingLine: (request: ReelFishingLineRequest) => void;
   /**
    * Make the aimed-at bed the player's spawn point in this world (whatever
    * is held): they hear `spawnPointUpdated`, and wake beside it on their

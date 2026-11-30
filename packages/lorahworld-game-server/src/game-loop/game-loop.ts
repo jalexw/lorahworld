@@ -23,6 +23,8 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
+  CastFishingLineRequest,
+  ReelFishingLineRequest,
   SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
@@ -112,6 +114,8 @@ export class GameLoop implements IGameLoop {
     | CraftItemRequest
     | TalkToNpcRequest
     | ShearMobRequest
+    | CastFishingLineRequest
+    | ReelFishingLineRequest
     | SleepInBedRequest
     | DyeItemRequest
     | ChooseDialogOptionRequest
@@ -244,6 +248,14 @@ export class GameLoop implements IGameLoop {
         return;
       },
       shearMob: (request: ShearMobRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      castFishingLine: (request: CastFishingLineRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      reelFishingLine: (request: ReelFishingLineRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

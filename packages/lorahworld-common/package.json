@@ -106,6 +106,16 @@
       "import": "./dist/Terrain/ChunkTerrainGenerator/index.js",
       "require": "./dist/Terrain/ChunkTerrainGenerator/index.js"
     },
+    "./Fishing": {
+      "types": "./dist/Fishing/index.d.ts",
+      "import": "./dist/Fishing/index.js",
+      "require": "./dist/Fishing/index.js"
+    },
+    "./Fishing/*": {
+      "types": "./dist/Fishing/*.d.ts",
+      "import": "./dist/Fishing/*.js",
+      "require": "./dist/Fishing/*.js"
+    },
     "./Farming": {
       "types": "./dist/Farming/index.d.ts",
       "import": "./dist/Farming/index.js",

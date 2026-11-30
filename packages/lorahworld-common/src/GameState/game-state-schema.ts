@@ -39,6 +39,7 @@ import {
 import { createTutorialStateSchema } from "@/Tutorial/TutorialState";
 import { createClearedDungeonsSchema } from "@/Dungeons/cleared-dungeons";
 import { createPlayerSpawnPointsSchema } from "@/player/spawn-points";
+import { createFishingLineStateSchema } from "@/Fishing/FishingLineState";
 import { createNpcConversationSchema } from "@/Npcs/NpcConversation";
 import { createNpcIdSchema, createServerNpcStateSchema } from "@/Npcs/ServerNpcState";
 
@@ -204,6 +205,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // for a player who has any, and read (this world's entry) when they
       // spawn here with nowhere else to be — dropped on leave
       player_spawn_points: z.record(uuidSchema, createPlayerSpawnPointsSchema(z)).optional(),
+      // uid => the player's fishing line out (see @/Fishing and
+      // simulation/fishing): cast, its float landing, its next bite;
+      // dropped with the rod, on leave, or when reeled in
+      fishing_lines: z.record(uuidSchema, createFishingLineStateSchema(z)).optional(),
     })
     .required({
       world: true,

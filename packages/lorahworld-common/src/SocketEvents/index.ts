@@ -337,6 +337,12 @@ export type { AnnounceDroppedItemRemovedEvent } from './AnnounceDroppedItemRemov
 
 export { createShearMobRequestSchema } from './ShearMobRequest';
 export type { ShearMobRequest } from './ShearMobRequest';
+export { createCastFishingLineRequestSchema } from './CastFishingLineRequest';
+export type { CastFishingLineRequest } from './CastFishingLineRequest';
+export { createReelFishingLineRequestSchema } from './ReelFishingLineRequest';
+export type { ReelFishingLineRequest } from './ReelFishingLineRequest';
+export { createAnnounceFishingLineUpdatedEventSchema } from './AnnounceFishingLineUpdatedEvent';
+export type { AnnounceFishingLineUpdatedEvent } from './AnnounceFishingLineUpdatedEvent';
 
 export { createSleepInBedRequestSchema } from './SleepInBedRequest';
 export type { SleepInBedRequest } from './SleepInBedRequest';

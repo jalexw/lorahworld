@@ -303,6 +303,16 @@ export const itemTypeIds = [
   "white_dye",
   "brown_dye",
   "black_dye",
+  // The angler's kit and catch (see fishing-item-types.ts and @/Fishing)
+  "fishing_rod",
+  "perch",
+  "trout",
+  "bass",
+  "salmon",
+  "pufferfish",
+  "moonfish",
+  "golden_carp",
+  "grilled_fish",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

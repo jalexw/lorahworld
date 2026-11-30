@@ -7,6 +7,7 @@ import InsecureDevConnectLink from "./InsecureDevConnectLink";
 import OfflineCharacterAppearanceEditorLink from "./OfflineCharacterAppearanceEditorLink";
 import PlayOfflineLink from "./PlayOfflineLink";
 import DocsLink from "./DocsLink";
+import DesktopAppLink from "./DesktopAppLink";
 import LogoutLink from "./LogoutLink";
 import QuitGameButton from "./QuitGameButton";
 import TitleScreen from "@/components/title-screen/TitleScreen";
@@ -60,12 +61,14 @@ export default function IndexPageView(): ReactElement {
 
         <PlayOfflineLink />
 
-        {/* A static export leaves these pages out (lib/static-export) */}
+        {/* A static export (the desktop app) leaves these pages out (lib/static-export) */}
         {isRouteInBuild("/offline-character-appearance-editor") && (
           <OfflineCharacterAppearanceEditorLink />
         )}
 
         {isRouteInBuild("/docs") && <DocsLink />}
+
+        {isRouteInBuild("/downloads") && <DesktopAppLink />}
       </nav>
     </TitleScreen>
   )

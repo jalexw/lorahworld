@@ -5,8 +5,9 @@ description: Lorahworld's client versions and the minimum client version the gam
 
 # Client versions and the minimum the server requires
 
-A player can be on an older client than the server: the desktop app updates
-only when its player downloads a new release, and a page left open across a
+A player can be on an older client than the server: the desktop app installs
+a new release only when its player quits (and a portable copy only when its
+player downloads one), and a page left open across a
 deploy keeps its build (the service worker serves the cached one until every
 Lorahworld tab closes), even when the server's restart reloads it. The server
 refuses clients older than the oldest one its code still works with, so an
@@ -24,8 +25,8 @@ change leaves older clients behind** — which is what this skill is for.
 | A deployment's override | `ACCEPTED_CLIENT_VERSIONS` (any semver range) replaces the default; blank counts as unset; an invalid range refuses to boot |
 | The check | `apps/lorahworld-server/src/setup-client-version-middleware.ts`, the first Socket.IO middleware (before the password and the token); `decideClientVersion` is the pure part |
 | Shared names | `@lorahworld/common/ClientVersion`: the handshake field, the refusal's code and schema, `describeClientVersionRefusal` |
-| What the player sees | `components/game-server-connect-error/`: "Update Lorahworld to join this server", with **Download** in the desktop app (`DESKTOP_APP_DOWNLOAD_URL`, the latest release) or **Reload** in a browser |
-| Releases | each client version merged to main is published as the desktop app's GitHub Release `v<version>` (`.github/workflows/desktop.yml`; see `desktop-app`) |
+| What the player sees | `components/game-server-connect-error/`: "Update Lorahworld to join this server", with **Update** in the desktop app (a link to `/downloads`, `DESKTOP_APP_DOWNLOAD_URL`, which the app answers with its updater — a restart into the downloaded update, or the site's downloads page) or **Reload** in a browser |
+| Releases | each client version merged to main is published as the desktop app's GitHub Release `v<version>` (`.github/workflows/desktop.yml`), which installed apps update to by themselves and the site's `/downloads` lists (see `desktop-app`) |
 
 A client that presents no version (0.0.38 and older) is refused under any
 range; a version that is not semver is refused, never compared loosely. The
@@ -102,8 +103,9 @@ reloads their page once the server is back, and a client still older than
 the minimum is refused then — the site's client deploys, and the Desktop
 app workflow publishes
 the release `v<version>` once all three platforms have packaged — **several
-minutes later**. Until then a refused desktop player's Download link
-(`releases/latest`) still finds the previous release. When that gap matters
+minutes later** (and installed apps find it at their next look, at start or
+every four hours). Until then a refused desktop player's Update finds
+nothing newer, and the site's `/downloads` still lists the previous release. When that gap matters
 and the server change can stay compatible for a while, split it: ship the
 client release first with the minimum unchanged, then raise the minimum in a
 follow-up change once the release is out.
@@ -129,7 +131,7 @@ client versions"), `.env.example` and `docker-compose.yml`.
 - In a browser: run the local stack in insecure dev mode (CLAUDE.md) with
   `ACCEPTED_CLIENT_VERSIONS=">=99.0.0"` on the server and connect — the
   refusal toast offers Reload. In the desktop app (`desktop-app`'s dev server
-  mode, `LORAHWORLD_DESKTOP_DEV_SERVER_URL`) it offers Download.
+  mode, `LORAHWORLD_DESKTOP_DEV_SERVER_URL`) it offers Update.
 - The server logs every socket's version (`verbose`), and each refusal
   (`warn`) with the range it applied.
 - Tests: `client-version-config.test.ts`, `setup-client-version-middleware.test.ts`

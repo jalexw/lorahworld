@@ -52,22 +52,54 @@ worker, web app manifest, search engine files) are left out — the list is
 for the wiki in the app). Offline play is always part of it.
 
 The **Desktop app** workflow (`.github/workflows/desktop.yml`) does all of
-this in CI for the three platforms, smoke-tests each packaged app, and keeps
-the packages as workflow artifacts.
+this in CI for the three platforms, signs the packages (when the signing
+credentials below are set), smoke-tests each packaged app, and keeps the
+packages as workflow artifacts.
 
 **Releases.** The app's version is the client's — `version` in
 `apps/lorahworld-client/package.json`, the version every client presents to
 game servers. When main has a client version that has no GitHub Release yet,
 the workflow publishes one once all three platforms have packaged: tag
-`v<version>` on that commit, with the installers attached. So to release,
-bump the client's version in a pull request and merge it; merges that leave
-the version alone publish nothing. (Running the workflow by hand on main does
-the same.) The packages are **unsigned**: Windows SmartScreen and macOS
-Gatekeeper will warn until signing certificates are added to the workflow.
-While the repository is private, only people with access to it can download
-the releases — the link a refused desktop app shows (below) points there, so
-set the `LORAHWORLD_DESKTOP_DOWNLOAD_URL` repository variable to a public page
-if players without access need it.
+`v<version>`, with the installers and the update metadata attached. So to
+release, bump the client's version in a pull request and merge it; merges
+that leave the version alone publish nothing. (Running the workflow by hand
+on main does the same.)
+
+**Downloads and updates.** Players download the app from the site's
+**`/downloads`** page, which lists the latest release's packages (asked of
+GitHub's API, cached ten minutes; the desktop app's own build leaves the page
+out). Installed apps keep themselves up to date from the same releases: they
+look shortly after starting and every four hours, download a new version in
+the background, and install it when the player quits — or at once, if they
+choose to restart when asked (never in the middle of play). That covers the
+Windows installer, the Linux AppImage and a *signed* macOS app; the portable
+Windows `.zip` and an unsigned macOS app only say a new version is out, and
+the Linux `.tar.gz` does not look. A game server's refusal of an outdated app
+offers **Update**, which restarts into the downloaded update.
+
+Both need the releases to be **public** — players download without a GitHub
+account, and the API the page asks answers only for public repositories. No
+bucket or CDN is involved: GitHub serves the files. Either make this
+repository public, or keep it private and publish to a public repository
+that holds only the releases: set the `LORAHWORLD_DESKTOP_RELEASES_REPOSITORY`
+repository variable (`owner/repo`) and a `LORAHWORLD_DESKTOP_RELEASES_TOKEN`
+secret that can write to it, and the same variable on the site's deployment.
+While the releases stay private, `/downloads` says there is nothing to
+download and installed apps find no updates.
+
+**Signing.** Each platform is signed when its credentials are set as
+repository secrets / variables, and built unsigned (with a warning) otherwise;
+set the variable `LORAHWORLD_DESKTOP_REQUIRE_SIGNING=true` to fail instead
+once signing is set up.
+
+| Platform | What it takes | Secrets / variables |
+| --- | --- | --- |
+| macOS | A Developer ID Application certificate (Apple Developer Program), and notarization. macOS only installs updates over a signed app. | `MACOS_CERTIFICATE` (the `.p12`, base64), `MACOS_CERTIFICATE_PASSWORD`; notarizing with an App Store Connect API key: `APPLE_API_KEY` (the `.p8`'s text), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` — or with an Apple ID: `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` |
+| Windows | Azure Trusted Signing (or a code signing certificate file). Without it SmartScreen warns on every new version. | Variables `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_TRUSTED_SIGNING_ACCOUNT`, `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE`, `AZURE_TRUSTED_SIGNING_PUBLISHER_NAME`; secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` — or secrets `WINDOWS_CERTIFICATE` (base64) and `WINDOWS_CERTIFICATE_PASSWORD` |
+| Linux | Nothing: the AppImage and the `.tar.gz` are not signed; the updater checks each download's SHA-512 against the release's metadata. | — |
+
+Once a signed Windows version is installed, its updater accepts only
+installers signed by the same publisher, so keep the publisher name stable.
 
 Two things to know as an operator:
 
@@ -318,8 +350,8 @@ sudo systemctl restart lorahworld-server
 Every client presents its version in the Socket.IO handshake — the client's
 app version, `apps/lorahworld-client/package.json`, which is also the
 desktop app's release version — and the server refuses clients older than
-the oldest one its code still works with. The desktop app updates only when
-its player downloads a new release, and a browser tab (or the installed web
+the oldest one its code still works with. The desktop app installs a new
+release only when its player quits, and a browser tab (or the installed web
 app's cached build) can be behind a deploy, so an outdated client is told to
 update rather than left to fail part-way into a game.
 
@@ -346,8 +378,9 @@ unset means the built-in default. The server refuses to boot on a value that
 is not a semver range.
 
 A refused player is told which versions the server accepts and which they
-have, with a button to fix it: **Download** in the desktop app (the latest
-release), **Reload** in a browser. The check runs first, before the password
+have, with a button to fix it: **Update** in the desktop app (a restart into
+the update it has downloaded, or the site's `/downloads` page), **Reload** in
+a browser. The check runs first, before the password
 and the access token. Clients from before versions were sent (0.0.38 and
 older) present none and are always refused. Each socket's version is logged.
 

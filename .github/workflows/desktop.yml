@@ -9,19 +9,54 @@ name: Desktop app
 #
 # The export and the shell's main process are plain files and JavaScript, so
 # they are built once, on Linux. Each platform's job then only packages them
-# with that platform's Electron and starts the packaged app to see that it
-# comes up (`bun run smoke`: the title screen, served under the site's
-# origin, with offline play on offer and no network needed). The installers
-# are kept as workflow artifacts.
+# with that platform's Electron (signing them, when the credentials below are
+# set) and starts the packaged app to see that it comes up (`bun run smoke`:
+# the title screen, served under the site's origin, with offline play on
+# offer and no network needed). The installers are kept as workflow
+# artifacts.
 #
 # Releases: the app's version is the client's (apps/lorahworld-client/
 # package.json — the version it presents to game servers, which may refuse
 # the versions they do not accept). When main has a client version with no
-# release yet, the last job publishes one: tag `v<version>` on that commit,
-# with every platform's installers attached, once all three have packaged
-# and started. So releasing is bumping the client's version and merging it
-# to main; a push that leaves the version alone publishes nothing. The
-# installers are unsigned.
+# release yet, the last job publishes one: tag `v<version>`, with every
+# platform's installers attached, once all three have packaged and started.
+# So releasing is bumping the client's version and merging it to main; a
+# push that leaves the version alone publishes nothing.
+#
+# Updates: beside the installers, each release carries the update metadata
+# electron-builder writes (latest.yml, latest-mac.yml, latest-linux.yml and
+# the .blockmap files). Installed apps read it from the release marked
+# latest, download the new version and install it when the player quits
+# (apps/lorahworld-desktop/src/updates); the site's /downloads page lists
+# the same release. Both need the releases to be public: players download
+# without a GitHub account.
+#
+# Where releases go: this repository, unless the repository variable
+# LORAHWORLD_DESKTOP_RELEASES_REPOSITORY names another (`owner/repo` — e.g. a
+# public repository holding only the releases, while this one stays private;
+# the secret LORAHWORLD_DESKTOP_RELEASES_TOKEN then needs contents: write
+# there). The site reads the same variable, at runtime, for /downloads.
+#
+# Signing — each platform signs when its credentials are set, and builds
+# unsigned otherwise (set the variable LORAHWORLD_DESKTOP_REQUIRE_SIGNING to
+# "true" to fail instead, once signing is set up):
+#
+#   macOS (a Developer ID Application certificate, Apple Developer Program):
+#     secrets MACOS_CERTIFICATE (the .p12, base64) and
+#     MACOS_CERTIFICATE_PASSWORD; and to notarize, either the App Store
+#     Connect API key — secrets APPLE_API_KEY (the .p8's text),
+#     APPLE_API_KEY_ID, APPLE_API_ISSUER — or secrets APPLE_ID,
+#     APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID. A signed app is also
+#     what lets macOS install updates.
+#   Windows, with Azure Trusted Signing: variables
+#     AZURE_TRUSTED_SIGNING_ENDPOINT, AZURE_TRUSTED_SIGNING_ACCOUNT,
+#     AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE and
+#     AZURE_TRUSTED_SIGNING_PUBLISHER_NAME (the certificate's subject CN), and
+#     the Entra app's secrets AZURE_TENANT_ID, AZURE_CLIENT_ID,
+#     AZURE_CLIENT_SECRET. Or a certificate file: secrets
+#     WINDOWS_CERTIFICATE (base64) and WINDOWS_CERTIFICATE_PASSWORD.
+#   Linux packages are not signed; the updater checks their SHA-512 against
+#   the release's metadata.
 #
 # It runs when something that can break the desktop build changes — the
 # shell, the client's pages, the export tooling, the client's version, the
@@ -32,7 +67,8 @@ name: Desktop app
 # say otherwise: its pages are rendered once, here, so these cannot be
 # changed where the app is installed. SITE_URL names the origin the auth
 # server has registered for the client app (the sign-in's callback is
-# <SITE_URL>/auth/authorize); the app serves its pages under it.
+# <SITE_URL>/auth/authorize); the app serves its pages under it, and sends
+# its players to <SITE_URL>/downloads for what it cannot update itself.
 
 on:
   push:
@@ -49,6 +85,7 @@ on:
       - "apps/lorahworld-client/package.json"
       - "packages/lorahworld-common/src/StaticExport/**"
       - "packages/lorahworld-common/src/ClientVersion/**"
+      - "packages/lorahworld-common/src/DesktopRelease/**"
       - "bun.lock"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
@@ -64,6 +101,8 @@ permissions:
 
 env:
   BUN_VERSION: 1.4.4
+  # Where releases are published and installed apps look for updates
+  RELEASES_REPOSITORY: ${{ vars.LORAHWORLD_DESKTOP_RELEASES_REPOSITORY || github.repository }}
 
 jobs:
   build:
@@ -80,9 +119,6 @@ jobs:
       # Pruned pages to keep after all, e.g. "src/app/docs" for the wiki
       # in the app (empty: none)
       LORAHWORLD_STATIC_EXPORT_KEEP: ${{ vars.LORAHWORLD_STATIC_EXPORT_KEEP }}
-      # Where a refused desktop app sends its player for a newer version
-      # (empty: this repository's latest release)
-      LORAHWORLD_DESKTOP_DOWNLOAD_URL: ${{ vars.LORAHWORLD_DESKTOP_DOWNLOAD_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -92,8 +128,8 @@ jobs:
       - name: Read the client's version
         id: version
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.LORAHWORLD_DESKTOP_RELEASES_TOKEN || github.token }}
+          GH_REPO: ${{ env.RELEASES_REPOSITORY }}
         run: |
           version="$(jq -r .version apps/lorahworld-client/package.json)"
           tag="v${version}"
@@ -188,12 +224,98 @@ jobs:
           name: desktop-main-process
           path: apps/lorahworld-desktop/dist
 
-      # Unsigned: without this electron-builder would go looking for a
-      # signing identity in the macOS runner's keychain.
+      # Hands electron-builder the credentials this platform has — only the
+      # ones that are set: it takes an empty CSC_LINK for a certificate. With
+      # none, it builds unsigned (and must not go looking for an identity in
+      # the macOS runner's keychain).
+      - name: Configure signing
+        id: signing
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          REQUIRE_SIGNING: ${{ vars.LORAHWORLD_DESKTOP_REQUIRE_SIGNING }}
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_TEXT: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE }}
+          AZURE_TRUSTED_SIGNING_PUBLISHER_NAME: ${{ vars.AZURE_TRUSTED_SIGNING_PUBLISHER_NAME }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          # name=value into the following steps' environment, when value is set
+          export_set() {
+            if [ -n "$2" ]; then
+              delimiter="EOF_${RANDOM}${RANDOM}${RANDOM}"
+              printf '%s<<%s\n%s\n%s\n' "$1" "$delimiter" "$2" "$delimiter" >> "$GITHUB_ENV"
+            fi
+          }
+          signed=false
+          case "$PLATFORM" in
+            macos)
+              if [ -n "$MACOS_CERTIFICATE" ]; then
+                signed=true
+                export_set CSC_LINK "$MACOS_CERTIFICATE"
+                export_set CSC_KEY_PASSWORD "$MACOS_CERTIFICATE_PASSWORD"
+                if [ -n "$APPLE_API_KEY_TEXT" ]; then
+                  key_file="$RUNNER_TEMP/apple-api-key.p8"
+                  printf '%s\n' "$APPLE_API_KEY_TEXT" > "$key_file"
+                  export_set APPLE_API_KEY "$key_file"
+                  export_set APPLE_API_KEY_ID "$APPLE_API_KEY_ID"
+                  export_set APPLE_API_ISSUER "$APPLE_API_ISSUER"
+                elif [ -n "$APPLE_ID" ]; then
+                  export_set APPLE_ID "$APPLE_ID"
+                  export_set APPLE_APP_SPECIFIC_PASSWORD "$APPLE_APP_SPECIFIC_PASSWORD"
+                  export_set APPLE_TEAM_ID "$APPLE_TEAM_ID"
+                else
+                  echo "::warning::macOS is signed but not notarized: Gatekeeper will still warn. Set APPLE_API_KEY (or APPLE_ID) secrets."
+                fi
+              fi
+              ;;
+            windows)
+              if [ -n "$AZURE_TRUSTED_SIGNING_ENDPOINT" ]; then
+                signed=true
+                for name in AZURE_TRUSTED_SIGNING_ENDPOINT AZURE_TRUSTED_SIGNING_ACCOUNT \
+                  AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE AZURE_TRUSTED_SIGNING_PUBLISHER_NAME \
+                  AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET; do
+                  export_set "$name" "${!name}"
+                done
+              elif [ -n "$WINDOWS_CERTIFICATE" ]; then
+                signed=true
+                export_set WIN_CSC_LINK "$WINDOWS_CERTIFICATE"
+                export_set WIN_CSC_KEY_PASSWORD "$WINDOWS_CERTIFICATE_PASSWORD"
+              fi
+              ;;
+          esac
+          if [ "$signed" != "true" ]; then
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            if [ "$PLATFORM" != "linux" ]; then
+              if [ "$REQUIRE_SIGNING" = "true" ]; then
+                echo "::error::No signing credentials for ${PLATFORM}, and LORAHWORLD_DESKTOP_REQUIRE_SIGNING is set."
+                exit 1
+              fi
+              echo "::warning::No signing credentials for ${PLATFORM}: building it unsigned."
+            fi
+          fi
+          echo "signed=${signed}" >> "$GITHUB_OUTPUT"
+
+      # `publish` in electron-builder.cjs names the releases repository: it
+      # is written into the app as its update feed. Nothing is uploaded from
+      # here; the release job attaches everything.
       - name: Package
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: bunx electron-builder --publish never
+          LORAHWORLD_DESKTOP_RELEASES_REPOSITORY: ${{ env.RELEASES_REPOSITORY }}
+        run: |
+          bunx electron-builder --publish never
+          echo "${{ steps.signing.outputs.signed }}" > "release/signed-${{ matrix.platform }}.txt"
 
       # Starts the packaged app itself. Linux has no display on a runner, and
       # its unprivileged user namespaces cannot host Chromium's sandbox.
@@ -217,6 +339,9 @@ jobs:
             apps/lorahworld-desktop/release/*.exe
             apps/lorahworld-desktop/release/*.zip
             apps/lorahworld-desktop/release/*.dmg
+            apps/lorahworld-desktop/release/*.blockmap
+            apps/lorahworld-desktop/release/latest*.yml
+            apps/lorahworld-desktop/release/signed-*.txt
             apps/lorahworld-desktop/release/title-screen.png
           if-no-files-found: error
           retention-days: 30
@@ -240,8 +365,10 @@ jobs:
 
       - name: Publish the release
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.LORAHWORLD_DESKTOP_RELEASES_TOKEN || github.token }}
+          GH_REPO: ${{ env.RELEASES_REPOSITORY }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://lorahworld.jalexw.ca' }}
           TAG: ${{ needs.build.outputs.tag }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
@@ -251,31 +378,55 @@ jobs:
             echo "::notice::${TAG} was released meanwhile; nothing to publish."
             exit 0
           fi
-          # The installers (not the smoke test's screenshots)
-          mapfile -t assets < <(find packages -type f \( -name '*.AppImage' -o -name '*.tar.gz' -o -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) | sort)
+          # The installers, and the update metadata installed apps read (not
+          # the smoke test's screenshots or the signing markers)
+          mapfile -t assets < <(find packages -type f \( -name '*.AppImage' -o -name '*.tar.gz' -o -name '*.exe' -o -name '*.zip' -o -name '*.dmg' -o -name '*.blockmap' -o -name 'latest*.yml' \) | sort)
           if [ "${#assets[@]}" -eq 0 ]; then
             echo "::error::No installers to release."
             exit 1
           fi
+          # Without its feed, a platform's installed apps would never see this release
+          for feed in latest.yml latest-mac.yml latest-linux.yml; do
+            if ! printf '%s\n' "${assets[@]}" | grep -q "/${feed}\$"; then
+              echo "::error::No ${feed} to release: that platform's installed apps could not update to ${TAG}."
+              exit 1
+            fi
+          done
           printf '%s\n' "${assets[@]}"
+          is_signed() {
+            [ "$(cat "packages/lorahworld-desktop-$1/signed-$1.txt" 2>/dev/null)" = "true" ]
+          }
+          signing_notes=""
+          if ! is_signed windows; then
+            signing_notes+="The Windows packages are not signed: SmartScreen asks to confirm (More info → Run anyway). "
+          fi
+          if ! is_signed macos; then
+            signing_notes+="The macOS app is not signed: it needs a right click → Open the first time, and cannot install updates itself (it says when one is out). "
+          fi
           notes="$(cat <<NOTES
-          Lorahworld ${VERSION} for Windows, macOS and Linux — the game client as a desktop app, built from ${GITHUB_SHA}.
+          Lorahworld ${VERSION} for Windows, macOS and Linux — the game client as a desktop app, built from ${SOURCE_REPOSITORY}@${GITHUB_SHA}.
+
+          Download it from ${SITE_URL}/downloads, or here:
 
           | Platform | Download |
           | --- | --- |
-          | Windows | \`Lorahworld-${VERSION}-windows-x64-setup.exe\` (installer) or the \`.zip\` |
+          | Windows | \`Lorahworld-${VERSION}-windows-x64-setup.exe\` (installer) or the \`.zip\` (portable) |
           | macOS | \`Lorahworld-${VERSION}-macos-arm64.dmg\` or the \`.zip\` |
           | Linux | \`Lorahworld-${VERSION}-linux-x86_64.AppImage\` (also runs on a Steam Deck) or the \`.tar.gz\` |
 
-          The installers are not signed yet: Windows SmartScreen asks to confirm (More info → Run anyway), and macOS needs a right click → Open the first time.
+          Installed apps update to this version by themselves: they download it in the background and install it when the player quits. The portable \`.zip\` on Windows and the \`.tar.gz\` on Linux do not: download those again. ${signing_notes}
 
-          Game servers may refuse client versions they do not accept (their \`ACCEPTED_CLIENT_VERSIONS\`); a refused app links here for the latest version.
+          Game servers may refuse client versions they do not accept (their \`ACCEPTED_CLIENT_VERSIONS\`); a refused app offers to update.
           NOTES
           )"
+          # GitHub's generated notes and the tag's commit only mean something
+          # in the repository the app is built from
+          extra=()
+          if [ "$GH_REPO" = "$SOURCE_REPOSITORY" ]; then
+            extra+=(--target "$GITHUB_SHA" --generate-notes)
+          fi
           gh release create "$TAG" "${assets[@]}" \
-            --target "$GITHUB_SHA" \
             --title "Lorahworld ${VERSION}" \
             --notes "$notes" \
-            --generate-notes \
-            --latest
-
+            --latest \
+            "${extra[@]}"

@@ -1,6 +1,6 @@
 ---
 name: desktop-app
-description: Lorahworld as a desktop app — the client's static export (`bun run build:static`: a pruned copy of the source built with `output: "export"`, the plan of what is pruned, `renderAtRequestTime()` in place of `connection()`, `isRouteInBuild()` for links to pages a build may not have, the export's manifest) and the Electron shell around it (`apps/lorahworld-desktop`: the pages served under the site's own HTTPS origin by a protocol handler, the auth session routes answered by the main process with the refresh token in the session's cookie store, the sign-in window and the navigation policy, the content security policy, permissions and fuses, fullscreen and the remembered window state, the Quit button), running it against an export or a dev server, packaging with electron-builder, the smoke test, the Desktop app workflow, and what a games console would need instead. Use when the user mentions Electron, the desktop app, a native or packaged client, an installer, AppImage / dmg / exe, a static build or static export, `output: export`, pruning routes from a build, `connection()` in a page, Steam Deck, consoles or a PlayStation / Xbox / Switch build, signing in inside the app, or CI building the app.
+description: Lorahworld as a desktop app — the client's static export (`bun run build:static`: a pruned copy of the source built with `output: "export"`, the plan of what is pruned, `renderAtRequestTime()` in place of `connection()`, `isRouteInBuild()` for links to pages a build may not have, the export's manifest) and the Electron shell around it (`apps/lorahworld-desktop`: the pages served under the site's own HTTPS origin by a protocol handler, the auth session routes answered by the main process with the refresh token in the session's cookie store, the sign-in window and the navigation policy, the content security policy, permissions and fuses, fullscreen and the remembered window state, the Quit button), auto-updates (electron-updater reading the GitHub Releases, install / notify / off by how the copy was installed, the restart prompt held back during play, the app's own /downloads link as its "Update"), code signing and notarization in CI, the releases repository, the site's /downloads page, running it against an export or a dev server, packaging with electron-builder, the smoke test, the Desktop app workflow, and what a games console would need instead. Use when the user mentions Electron, the desktop app, a native or packaged client, an installer, AppImage / dmg / exe, auto-update or updating the app, code signing, notarization, SmartScreen or Gatekeeper, releases, the downloads page, a static build or static export, `output: export`, pruning routes from a build, `connection()` in a page, Steam Deck, consoles or a PlayStation / Xbox / Switch build, signing in inside the app, or CI building the app.
 ---
 
 # The desktop app (`apps/lorahworld-desktop`) and the static export
@@ -22,7 +22,8 @@ IPC. The page finds out it is in the app only from its user agent
 (`lib/desktop-app.ts`, `useIsDesktopApp()`), and all it does with that is
 offer **Quit** on the title screen (`app/(index)/QuitGameButton.tsx` —
 `window.close()` quits; a fullscreen window has no title bar and a gamepad
-has no Alt+F4).
+has no Alt+F4) and **Update** on a game server's refusal — a link to the
+site's `/downloads`, which the shell answers with its updater (below).
 
 ## The static export (client)
 
@@ -46,8 +47,12 @@ Rules that keep the client exportable:
   exist in an export at all: put them in a route the plan prunes, or do not
   add them.
 - **Link to a prunable route only where `isRouteInBuild(href)` says it is
-  there** (the title screen's wiki and offline editor links, the lobby
-  sidebar's wiki item — `buildGameDashboardSidebarItems`).
+  there** (the title screen's wiki, offline editor and Desktop App links,
+  the lobby sidebar's wiki item — `buildGameDashboardSidebarItems`).
+- **`/downloads` is the site's only**: it asks GitHub for the latest release
+  at request time, and in the app a link to it means "update" (the
+  navigation guard hands it to the updater). The plan prunes it for good
+  (`keepable: false`), and the smoke test checks it is a 404 in the app.
 - **Offline play is never pruned.** `/play-offline` and `src/offline/` are
   part of every export — the game server it boots in a Web Worker is plain
   files too — so the app plays single-player with no account and no
@@ -84,7 +89,8 @@ it (`bun test` cannot import `electron`); the Electron-facing files are thin.
 | `auth/sign-in-window.ts`, `navigation/navigation-policy.ts`, `navigation/guard-main-window.ts` | Where each window may go (below). |
 | `security/` | `content-security-policy.ts`, `permissions.ts` (pointer lock, fullscreen, clipboard write — nothing else), `harden-session.ts`. |
 | `window/` | `main-window.ts`, `fullscreen-shortcut.ts` (F11, Alt+Enter, Ctrl+Cmd+F), `window-state.ts` (fullscreen remembered in `userData/window-state.json`), `application-menu.ts` (none on Windows / Linux: the default menu binds Ctrl+W and Ctrl+R). |
-| `config/desktop-options.ts` | `--windowed` / `--fullscreen`; and, **only when not packaged**, `--devtools`, `LORAHWORLD_DESKTOP_WEB_DIR`, `LORAHWORLD_DESKTOP_DEV_SERVER_URL`. |
+| `config/desktop-options.ts` | `--windowed` / `--fullscreen`, `--no-updates` (honoured packaged too: it only takes something away); and, **only when not packaged**, `--devtools`, `LORAHWORLD_DESKTOP_WEB_DIR`, `LORAHWORLD_DESKTOP_DEV_SERVER_URL`. |
+| `updates/` | Keeping up with the releases (below): `update-mode.ts` (install / notify / off), `build-facts.ts` (what `electron-builder.cjs` wrote into the package), `update-status.ts` (when to ask, what `/downloads` does), `update-dialogs.ts` (the words), `detect-update-mode.ts` and `start-auto-updates.ts` (electron-updater, the Electron side), `release-feed.test.ts` (the config's feed and package names against `@lorahworld/common/DesktopRelease`). |
 
 ### Why the pages are served under the site's origin
 
@@ -120,8 +126,10 @@ host name need not resolve.
 4. Signing out also clears the sign-in session, so the next sign-in asks who
    is playing instead of resuming the auth server's own session.
 
-Any other link (`https:` only) opens in the player's browser; nothing else
-opens at all. Sign-in pages of identity providers that refuse embedded
+A link to the app's own origin's `/downloads` (the site's downloads page,
+not in the export) goes to the updater (`navigation-policy.ts`'s
+`"downloads"`). Any other link (`https:` only) opens in the player's browser;
+nothing else opens at all. Sign-in pages of identity providers that refuse embedded
 browsers would need a system-browser flow with a redirect of its own.
 
 ### Pitfalls found the hard way
@@ -146,10 +154,23 @@ browsers would need a system-browser flow with a redirect of its own.
   root user or a CI runner needs; every window sets `sandbox: true` itself.
 - **Bun's `Request` does not model `credentials`**: pass it to
   `session.fetch`'s init, do not test it on the `Request`.
-- `electron-builder` needs `publish: null` here (the workflow publishes,
-  not electron-builder; without it, it fails writing update metadata). Its
-  config is `electron-builder.cjs`, not YAML, so it can read the client's
-  version; electron-builder finds that file name on its own.
+- `electron-builder.cjs` has a `publish` provider (GitHub) so it writes the
+  update feed (`resources/app-update.yml`) and the metadata
+  (`latest*.yml`, `.blockmap`s); every script and the workflow pass
+  `--publish never`, so it never uploads (the workflow does). Its config is
+  `electron-builder.cjs`, not YAML, so it can read the client's version and
+  the signing settings; electron-builder finds that file name on its own.
+- **electron-builder takes an empty `CSC_LINK` (or `WIN_CSC_LINK`) for a
+  certificate**, and **`CSC_IDENTITY_AUTO_DISCOVERY=false` stops signing
+  even with one** (no identity is looked up in the keychain it makes). So the
+  workflow's "Configure signing" step exports only the credentials that are
+  set, and turns discovery off only when it signs nothing.
+- electron-builder skips signing in a build it detects as a pull request's;
+  the workflow runs on pushes.
+- electron-updater bundles into `dist/main.cjs` like everything else (only
+  `electron` and Node's own modules stay external), so it is a
+  devDependency: a `dependencies` entry would make electron-builder collect
+  `node_modules`.
 
 ## Running, packaging, CI
 
@@ -182,14 +203,16 @@ bun run package                                          # this platform's insta
   line. The callback's parameters are `authorization_code`,
   `challenge_time`, `state`, `iss`; `whoami` answers `{ success, user }`.
 - `.github/workflows/desktop.yml`: one Linux job builds the export and the
-  main process bundle (both platform-independent); a job per platform
-  packages them with `electron-builder` and runs the smoke test on the
-  packaged app. Triggered by changes to the shell, the client's pages, the
-  export tooling or the client's version, and by hand. Unsigned.
-  Repository variables `SITE_URL`, `DEFAULT_GAME_SERVER_URL` and
-  `SCHEMAVAULTS_CLIENT_APP_ID` override what the export is built for,
-  `LORAHWORLD_STATIC_EXPORT_KEEP` what it keeps, and
-  `LORAHWORLD_DESKTOP_DOWNLOAD_URL` where a refused app sends its player.
+  main process bundle (both platform-independent); a job per platform signs
+  (when its credentials are set), packages them with `electron-builder` and
+  runs the smoke test (`--no-updates`) on the packaged app. Triggered by
+  changes to the shell, the client's pages, the export tooling or the
+  client's version, and by hand. Repository variables `SITE_URL`,
+  `DEFAULT_GAME_SERVER_URL` and `SCHEMAVAULTS_CLIENT_APP_ID` override what
+  the export is built for, `LORAHWORLD_STATIC_EXPORT_KEEP` what it keeps,
+  and `LORAHWORLD_DESKTOP_RELEASES_REPOSITORY` where releases go. The
+  signing secrets and variables are listed at the top of the workflow and in
+  README.md ("Signing").
 
 ## Versions and releases
 
@@ -201,25 +224,73 @@ bun run package                                          # this platform's insta
   inlined by `next.config.ts`). `src/app/release-version.test.ts` keeps the
   two the same.
 - **Publishing**: the workflow's build job reads the version and, on main,
-  checks for a release tagged `v<version>`; if there is none, the `release`
-  job — after all three platforms packaged and started — runs
-  `gh release create v<version>` on that commit with the installers
-  (`.AppImage`, `.tar.gz`, `.exe`, `.zip`, `.dmg`; not the smoke
-  screenshots), short notes and GitHub's generated ones. Releasing is
+  checks the releases repository for a release tagged `v<version>`; if
+  there is none, the `release` job — after all three platforms packaged and
+  started — runs `gh release create v<version>` (on that commit, with
+  GitHub's generated notes, when the releases repository is this one) with
+  the installers and the update metadata (not the smoke screenshots or the
+  signing markers), and notes saying which platforms are signed. `gh`
+  uploads the files to a draft and publishes it after, so an installed app
+  never sees a release without its feed. Releasing is
   bumping the client's version and merging it to main. Main's runs are never
   cancelled, and the release job checks again before creating, so a queued
   run cannot publish twice. Nothing is published from other branches.
+- **The releases repository** (`@lorahworld/common/DesktopRelease`):
+  this one, or `LORAHWORLD_DESKTOP_RELEASES_REPOSITORY` (`owner/repo`) —
+  read by the workflow (where to publish), `electron-builder.cjs` (the
+  app's update feed) and the site (what `/downloads` lists). It must be
+  **public**: players download without a GitHub account, electron-updater's
+  GitHub provider reads public releases without a token, and the page asks
+  GitHub's API without one. A private source repository can publish to a
+  public releases-only repository (the workflow then needs
+  `LORAHWORLD_DESKTOP_RELEASES_TOKEN`). No bucket or CDN: GitHub serves the
+  files.
+- **The release's files**: the installers, plus the update metadata
+  (`latest.yml` — Windows, `latest-mac.yml`, `latest-linux.yml`) and the
+  `.blockmap`s for differential downloads. The release job refuses to
+  publish without all three feeds. Package names are
+  `Lorahworld-<version>-<platform>-<arch><suffix>`; the formats are a
+  registry, `DESKTOP_DOWNLOAD_FORMATS` in `@lorahworld/common/DesktopRelease`
+  (label, description, whether it updates itself, the one offered first),
+  and `release-feed.test.ts` fails if a package the config names is not in
+  it.
+- **Updates** (`src/updates/`): `update-mode.ts` decides once at start —
+  **install** for the Windows installer's copy (its uninstaller is beside
+  the executable), the AppImage (`$APPIMAGE`) and a signed macOS app (the
+  package's `lorahworld.signed`, written by `electron-builder.cjs` from the
+  credentials it was given — macOS installs updates only over a signed app);
+  **notify** for the portable Windows `.zip` and an unsigned macOS app (a
+  dialog offering the site's `/downloads`); **off** from source, for the
+  `.tar.gz` (electron-updater reads the feed only as an AppImage), without
+  a feed, or with `--no-updates`. A look 15 s after start and every 4 hours;
+  in install mode the download runs in the background and installs on quit
+  (`autoInstallOnAppQuit`), and once it is downloaded the player is asked
+  "Restart now / Later" — once per version, and not while the window is on
+  `/game/play` or `/play-offline` (asked when it navigates away).
 - **Refusing old apps**: a game server refuses client versions older than
   its built-in minimum (or outside its `ACCEPTED_CLIENT_VERSIONS`); when to
   raise that minimum is the `client-versions` skill. The app shows the
-  refusal with a **Download** button (`DESKTOP_APP_DOWNLOAD_URL` in
-  `lib/desktop-app.ts` — the latest release unless the build sets
-  `LORAHWORLD_DESKTOP_DOWNLOAD_URL`), which the navigation guard opens in
-  the player's browser. The repository is private, so its releases are only
-  downloadable by people with access to it.
-- There is no auto-update: electron-builder's `publish: null` writes no
-  update metadata. Adding `electron-updater` would need a `publish` provider
-  (and, on macOS, a signed app).
+  refusal with an **Update** button: a link to `/downloads`
+  (`DESKTOP_APP_DOWNLOAD_URL` in `lib/desktop-app.ts`), which the guard
+  hands to the updater — restart into a downloaded update, say a download is
+  under way, or open the site's `/downloads` in the player's browser (and
+  look again).
+- **The site's `/downloads`** (`app/downloads/`,
+  `lib/desktop-downloads/`): the latest release from GitHub's API, cached
+  ten minutes (`fetch`'s `revalidate`), each platform's packages through the
+  format registry, the reader's platform first (`detect-desktop-platform.ts`
+  — none on a phone, a tablet or a Chromebook). It says there is nothing to
+  download when the API has no release for it (none yet, or the repository
+  is private). Linked from the site's title screen, listed in the sitemap.
+- **Signing**: when the credentials are set (the workflow's header, and
+  README.md "Signing"): macOS with a Developer ID certificate and
+  notarization (electron-builder's default hardened-runtime entitlements);
+  Windows with Azure Trusted Signing (`win.azureSignOptions`, from the
+  `AZURE_TRUSTED_SIGNING_*` variables) or a certificate file. Once a signed
+  Windows version is installed, electron-updater accepts only installers
+  signed by the same publisher (`publisherName` in its `app-update.yml`).
+  `LORAHWORLD_DESKTOP_REQUIRE_SIGNING=true` makes an unsigned macOS or
+  Windows build fail.
 
 ## Consoles
 

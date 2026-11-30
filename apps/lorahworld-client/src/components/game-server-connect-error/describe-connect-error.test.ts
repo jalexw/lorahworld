@@ -7,7 +7,7 @@ import {
 
 const BROWSER: ConnectErrorContext = {
   isDesktopApp: false,
-  desktopDownloadUrl: "https://example.test/releases/latest",
+  desktopDownloadUrl: "/downloads",
 };
 const DESKTOP: ConnectErrorContext = { ...BROWSER, isDesktopApp: true };
 
@@ -31,12 +31,13 @@ describe("describeGameServerConnectError", () => {
     expect(describeGameServerConnectError(other, BROWSER).remedy).toBeNull();
   });
 
-  test("a refused version in the desktop app offers the download", () => {
+  test("a refused version in the desktop app offers to update it", () => {
     const notice = describeGameServerConnectError(refused("0.0.39"), DESKTOP);
     expect(notice.title).toBe("Update Lorahworld to join this server");
     expect(notice.description).toContain(">=0.0.40");
     expect(notice.description).toContain("version 0.0.39");
-    expect(notice.remedy).toEqual({ kind: "download", url: "https://example.test/releases/latest" });
+    expect(notice.description).toContain("Update the app");
+    expect(notice.remedy).toEqual({ kind: "update-app", url: "/downloads" });
   });
 
   test("a refused version in a browser offers a reload", () => {

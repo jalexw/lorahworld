@@ -46,6 +46,13 @@ export const STATIC_EXPORT_PRUNED_PATHS: readonly StaticExportPrunedPath[] = [
     reason: "The standalone editor sandbox: the lobby's character editor is the one a player uses.",
   },
   {
+    path: "src/app/downloads",
+    routes: ["/downloads"],
+    keepable: false,
+    reason:
+      "The site's downloads page asks GitHub for the latest release at request time; in the desktop app a link to it is the updater's (apps/lorahworld-desktop/src/updates).",
+  },
+  {
     path: "src/app/auth/session",
     routes: [],
     keepable: false,

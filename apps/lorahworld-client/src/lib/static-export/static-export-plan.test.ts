@@ -44,6 +44,12 @@ describe("STATIC_EXPORT_PRUNED_PATHS", () => {
     expect(STATIC_EXPORT_KEEPABLE_PATHS).toContain("src/app/docs");
   });
 
+  // In the desktop app, a link to /downloads is the updater's
+  test("the downloads page is never part of an export", () => {
+    expect(STATIC_EXPORT_KEEPABLE_PATHS).not.toContain("src/app/downloads");
+    expect(isRoutePrunedFromStaticExport("/downloads", [])).toBe(true);
+  });
+
   test("offline play is part of every export: the packaged game plays with no server", () => {
     for (const entry of STATIC_EXPORT_PRUNED_PATHS) {
       expect(entry.path.startsWith("src/app/play-offline")).toBe(false);

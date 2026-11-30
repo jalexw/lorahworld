@@ -1,8 +1,9 @@
 // guard-main-window.ts
 //
 // Keeps the game's window on the app's own pages (see navigation-policy.ts):
-// the auth server opens in the sign-in window, any other web link in the
-// player's browser, and nothing else at all.
+// the auth server opens in the sign-in window, the site's downloads page goes
+// to the updater, any other web link to the player's browser, and nothing
+// else at all.
 
 import { shell, type BrowserWindow, type Session } from "electron";
 import { openSignInWindow } from "../auth/sign-in-window";
@@ -13,9 +14,16 @@ export interface MainWindowGuardOptions {
   origins: NavigationOrigins;
   /** The browser session the sign-in pages get. */
   signInSession: Session;
+  /** A link to the site's downloads page: the updater's to answer. */
+  onDownloadsRequested: () => void;
 }
 
-export function guardMainWindow({ window, origins, signInSession }: MainWindowGuardOptions): void {
+export function guardMainWindow({
+  window,
+  origins,
+  signInSession,
+  onDownloadsRequested,
+}: MainWindowGuardOptions): void {
   let signInWindow: BrowserWindow | null = null;
 
   const signIn = (url: string): void => {
@@ -55,6 +63,9 @@ export function guardMainWindow({ window, origins, signInSession }: MainWindowGu
         return true;
       case "sign-in":
         signIn(url);
+        return false;
+      case "downloads":
+        onDownloadsRequested();
         return false;
       case "external":
         void shell.openExternal(url);

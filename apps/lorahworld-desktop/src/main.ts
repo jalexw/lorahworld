@@ -3,13 +3,15 @@
 // The desktop app's main process: Lorahworld's client in a window of its
 // own. It shows the client's static export (apps/lorahworld-client,
 // `bun run build:static`) — see app/start-static-export-app.ts for how the
-// pages are served and how signing in works without the site's server.
+// pages are served and how signing in works without the site's server, and
+// updates/ for how it keeps itself up to date.
 
 import path from "node:path";
 import { app, dialog, type BrowserWindow } from "electron";
 import { startDevServerApp } from "./app/start-dev-server-app";
 import { startStaticExportApp } from "./app/start-static-export-app";
 import { parseDesktopOptions, type DesktopOptions } from "./config/desktop-options";
+import { detectUpdateMode } from "./updates/detect-update-mode";
 import { installApplicationMenu } from "./window/application-menu";
 import {
   loadWindowState,
@@ -47,6 +49,7 @@ async function start(): Promise<BrowserWindow> {
   return await startStaticExportApp({
     ...windowOptions,
     webDirectory: options.webDirectory ?? defaultWebDirectory(),
+    updateMode: detectUpdateMode(options.updates),
   });
 }
 

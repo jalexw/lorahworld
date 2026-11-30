@@ -2,7 +2,8 @@
 //
 // How the app was asked to start: its command line and environment, read
 // once into one value. Everything a developer can override is refused in a
-// packaged app, which only ever shows the export it was packaged with.
+// packaged app, which only ever shows the export it was packaged with —
+// except what only takes something away (`--no-updates`).
 
 export interface DesktopOptions {
   /**
@@ -20,6 +21,11 @@ export interface DesktopOptions {
   devTools: boolean;
   /** `--fullscreen` / `--windowed`: how to open this once, whatever was remembered. */
   fullscreen: boolean | null;
+  /**
+   * Whether to look for new releases and install them (updates/). Off with
+   * `--no-updates`: the smoke test, a copy managed some other way.
+   */
+  updates: boolean;
 }
 
 export interface DesktopOptionsInput {
@@ -55,13 +61,15 @@ export function parseDesktopOptions({ argv, env, isPackaged }: DesktopOptionsInp
       fullscreen = false;
     }
   }
+  const updates: boolean = !argv.includes("--no-updates");
   if (isPackaged) {
-    return { webDirectory: null, devServerUrl: null, devTools: false, fullscreen };
+    return { webDirectory: null, devServerUrl: null, devTools: false, fullscreen, updates };
   }
   return {
     webDirectory: env.LORAHWORLD_DESKTOP_WEB_DIR || null,
     devServerUrl: parseDevServerUrl(env.LORAHWORLD_DESKTOP_DEV_SERVER_URL),
     devTools: argv.includes("--devtools"),
     fullscreen,
+    updates,
   };
 }

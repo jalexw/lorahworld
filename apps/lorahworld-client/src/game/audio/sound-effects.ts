@@ -51,6 +51,7 @@ export type SoundEffectId =
   | "harvest"
   | "splash"
   | "wade"
+  | "swim_stroke"
   | CraftingSoundEffectId
   | StrikeSoundEffectId
   | SpellSoundEffectId

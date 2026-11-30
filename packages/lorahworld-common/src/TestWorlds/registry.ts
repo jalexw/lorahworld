@@ -20,12 +20,13 @@ import FlatTestWorld from "./flat-test-world";
 import BridgeTestWorld from "./bridge-test-world";
 import ParkourTestWorld from "./parkour-test-world";
 import FarmTestWorld from "./farm-test-world";
+import LakeTestWorld from "./lake-test-world";
 
 const TEST_WORLDS: ReadonlyMap<WorldId, ITestWorldDefinition> = new Map<
   WorldId,
   ITestWorldDefinition
 >(
-  [FlatTestWorld, BridgeTestWorld, ParkourTestWorld, FarmTestWorld].map(
+  [FlatTestWorld, BridgeTestWorld, ParkourTestWorld, FarmTestWorld, LakeTestWorld].map(
     (world): [WorldId, ITestWorldDefinition] => [world.world_id, world],
   ),
 );

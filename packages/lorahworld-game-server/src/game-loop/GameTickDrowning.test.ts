@@ -14,6 +14,9 @@ import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { createHeightfieldTerrain } from "@lorahworld/common/Terrain";
 import { BREATH_MAX_SECONDS, DROWNING_HIT_FRACTION } from "@lorahworld/common/physics/water/breath";
+import { SWIM_FLOAT_SUBMERSION } from "@lorahworld/common/physics/water/swimming";
+import { getPlayerCollisionBody } from "@lorahworld/common/player";
+import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 
 const server_config = ServerConfigLoader.load();
 
@@ -70,10 +73,30 @@ function stateWithPlayerUnderTheSea(uid: string): ILorahworldServerGameState {
   return spawned;
 }
 
+/** Holding crouch: a swimmer dives (and keeps to the bottom). */
+function diveInput(uid: string, sequence: number): ClientControlsInput {
+  return {
+    type: "input",
+    uid,
+    socket_id: "sock",
+    sequence,
+    timestamp: Date.now(),
+    moveForward: false,
+    moveBackward: false,
+    moveLeft: false,
+    moveRight: false,
+    jump: false,
+    crouch: true,
+    sprint: false,
+    cameraYaw: Math.PI,
+  };
+}
+
 describe("Game tick drowning", () => {
-  test("a player under the sea is told their breath running out, then drowns", () => {
+  test("a player diving under the sea is told their breath running out, then drowns", () => {
     const uid = crypto.randomUUID();
     let state = stateWithPlayerUnderTheSea(uid);
+    let sequence = 0;
     expect(state.player_positions[uid]!.position[1]).toBeCloseTo(-6, 6);
     const max_health = state.player_states[uid]!.max_health;
     const updates: PlayerStateUpdatedEvent[] = [];
@@ -85,7 +108,7 @@ describe("Game tick drowning", () => {
     const tick = (): void => {
       state = gameTick({
         state,
-        inputs: [],
+        inputs: [diveInput(uid, sequence++)],
         server_config,
         world_id: DEFAULT_WORLD_ID,
         world_time_epoch_ms: Date.now(),
@@ -99,10 +122,38 @@ describe("Game tick drowning", () => {
     for (let i = 0; i < server_config.tickrate * (BREATH_MAX_SECONDS + 1.5); i++) {
       tick();
     }
-    // Still on the bottom: nothing holds a body up in deep water
+    // Still on the bottom, diving
     expect(state.player_positions[uid]!.position[1]).toBeCloseTo(-6, 6);
+    expect(state.player_positions[uid]!.swimming).toBe(true);
     const last = updates.at(-1)!;
     expect(last.breath).toBe(0);
     expect(last.health).toBeCloseTo(max_health * (1 - DROWNING_HIT_FRACTION), 6);
+  });
+
+  test("a player who lets go floats up from the bottom, swimming, and breathes again", () => {
+    const uid = crypto.randomUUID();
+    let state = stateWithPlayerUnderTheSea(uid);
+    const updates: PlayerStateUpdatedEvent[] = [];
+    const broadcaster = createNoOpGameTickStateBroadcaster({
+      playerStateUpdated: (event: PlayerStateUpdatedEvent) => {
+        updates.push(event);
+      },
+    });
+    for (let i = 0; i < server_config.tickrate * 8; i++) {
+      state = gameTick({
+        state,
+        inputs: [],
+        server_config,
+        world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
+        broadcaster,
+        logger,
+      }).state;
+    }
+    const float_y = -SWIM_FLOAT_SUBMERSION * getPlayerCollisionBody(DefaultCharacterAppearance).height;
+    expect(state.player_positions[uid]!.position[1]).toBeCloseTo(float_y, 2);
+    expect(state.player_positions[uid]!.swimming).toBe(true);
+    expect(state.player_states[uid]!.breath).toBeUndefined();
+    expect(state.player_states[uid]!.health).toBe(state.player_states[uid]!.max_health);
   });
 });

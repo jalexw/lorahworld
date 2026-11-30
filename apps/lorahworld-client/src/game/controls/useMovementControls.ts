@@ -10,6 +10,7 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
+import useLocalPlayerSwimStore from "@/stores/useLocalPlayerSwimStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 
 export function useMovementControls() {
@@ -51,9 +52,12 @@ export function useMovementControls() {
       useLocalPlayerCrouchStore
         .getState()
         .setCrouching(
-          intent.crouch ||
-            (physicsEngine.hasPlayer(uid) &&
-              physicsEngine.isPlayerCrouching(uid)),
+          physicsEngine.hasPlayer(uid)
+            ? physicsEngine.isPlayerCrouching(uid) ||
+                // Holding the key crouches at once — unless swimming, when
+                // it dives instead
+                (intent.crouch && !physicsEngine.isPlayerSwimming(uid))
+            : intent.crouch,
         );
 
       // ...and runs for as long as the predicted sprint does: holding Shift
@@ -62,6 +66,14 @@ export function useMovementControls() {
         .getState()
         .setSprinting(
           physicsEngine.hasPlayer(uid) && physicsEngine.isPlayerSprinting(uid),
+        );
+
+      // ...and swims for as long as the prediction does: afloat in water too
+      // deep to stand in, where the crouch key dives rather than crouches
+      useLocalPlayerSwimStore
+        .getState()
+        .setSwimming(
+          physicsEngine.hasPlayer(uid) && physicsEngine.isPlayerSwimming(uid),
         );
     },
     [sendMovement, loading, uid, physicsEngine],

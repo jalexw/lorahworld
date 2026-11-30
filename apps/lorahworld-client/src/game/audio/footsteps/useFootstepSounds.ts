@@ -88,6 +88,12 @@ export default function useFootstepSounds(): void {
     ) {
       return;
     }
+    if (physicsEngine.isPlayerSwimming(uid)) {
+      // Afloat there are no footfalls (the strokes splash instead, see
+      // `world/water/WaterEffects`); the stride starts afresh ashore
+      stateRef.current = createFootstepState();
+      return;
+    }
     const kind = advanceFootsteps(
       stateRef.current,
       physicsEngine.getVelocity(uid),

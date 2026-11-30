@@ -38,6 +38,7 @@ export interface PlayerMovementsStoreActions {
     crouching?: boolean,
     sprinting?: boolean,
     stamina?: PlayerMovementStamina,
+    swimming?: boolean,
   ) => void;
 
   clearPlayerMovement: (uid: string) => void;
@@ -68,6 +69,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
       crouching?: boolean,
       sprinting?: boolean,
       stamina?: PlayerMovementStamina,
+      swimming?: boolean,
     ) => {
       if (!isValidUuid(uid)) {
         throw new TypeError(
@@ -89,6 +91,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
             last_input_sequence: last_input_sequence ?? 0,
             crouching: crouching ?? false,
             sprinting: sprinting ?? false,
+            swimming: swimming ?? false,
             stamina: stamina?.stamina,
             max_stamina: stamina?.max_stamina,
             stamina_exhausted: stamina?.stamina_exhausted,

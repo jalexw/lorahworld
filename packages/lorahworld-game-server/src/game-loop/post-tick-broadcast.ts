@@ -256,6 +256,7 @@ export default function postTickBroadcast({
       server_timestamp: timestamp,
       last_input_sequence: movementData.last_input_sequence ?? 0,
       crouching: movementData.crouching ?? false,
+      swimming: movementData.swimming ?? false,
       sprinting: movementData.sprinting ?? false,
       // As of the acknowledged input, for the client to reconcile its
       // predicted stamina to (and for the HUD's stamina bar)

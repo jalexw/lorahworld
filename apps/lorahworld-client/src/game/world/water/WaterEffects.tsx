@@ -27,13 +27,20 @@ import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId"
 import usePlayerMovementsStore from "@/game/stores/usePlayerMovementsStore";
 import useMobsStore from "@/game/stores/useMobsStore";
 import useUnderwaterStore from "@/game/stores/useUnderwaterStore";
+import useLocalPlayerSwimStore from "@/game/stores/useLocalPlayerSwimStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
+import type { SoundEffectId } from "@/game/audio/sound-effects";
 import { terrainWaterSampler } from "../terrain/terrain-only-sampler";
 import { sceneLighting } from "../atmosphere/scene-lighting";
 import { atmosphereFrame } from "../atmosphere/atmosphere-frame-instance";
 import { getWaterMaterial } from "./water-material";
 import { WATER_FOAM_COLOR } from "./water-shader";
-import { createSplashTracker, trackSplashes, type ISplashBody } from "./splashes";
+import {
+  createSplashTracker,
+  trackSplashes,
+  type ISplashBody,
+  type SplashKind,
+} from "./splashes";
 import {
   MAX_SPLASH_DROPLETS,
   spawnSplashDroplets,
@@ -52,6 +59,20 @@ import RainSplashes from "./RainSplashes";
 const MAX_EFFECTS_STEP_SECONDS = 0.1 as const satisfies number;
 
 const _matrix = new Matrix4();
+
+/** How strongly each kind of splash rings the water. */
+const SPLASH_RIPPLE_STRENGTH: Readonly<Record<SplashKind, number>> = {
+  plunge: 1,
+  wade: 0.55,
+  stroke: 0.65,
+};
+
+/** The sound the player's own splashes make. */
+const SPLASH_SOUNDS: Readonly<Record<SplashKind, SoundEffectId>> = {
+  plunge: "splash",
+  wade: "wade",
+  stroke: "swim_stroke",
+};
 
 export default function WaterEffects(): ReactElement {
   const physicsEngine = usePhysicsEngine();
@@ -89,11 +110,12 @@ export default function WaterEffects(): ReactElement {
       if (movement.world !== world) {
         continue; // in another world, over other water
       }
-      const position =
-        uid === localUid && physicsEngine.hasPlayer(uid)
-          ? physicsEngine.getRenderPosition(uid)
-          : movement.position;
-      bodies.push({ id: uid, position });
+      const local: boolean = uid === localUid && physicsEngine.hasPlayer(uid);
+      const position = local ? physicsEngine.getRenderPosition(uid) : movement.position;
+      const swimming: boolean = local
+        ? useLocalPlayerSwimStore.getState().swimming
+        : (movement.swimming ?? false);
+      bodies.push({ id: uid, position, swimming });
     }
     for (const mob of Object.values(useMobsStore.getState().mobs)) {
       bodies.push({ id: `mob:${mob.mob_id}`, position: mob.position });
@@ -104,10 +126,10 @@ export default function WaterEffects(): ReactElement {
         x: splash.x,
         z: splash.z,
         start: now,
-        strength: splash.kind === "plunge" ? 1 : 0.55,
+        strength: SPLASH_RIPPLE_STRENGTH[splash.kind],
       });
       if (splash.id === localUid) {
-        playSoundEffect(splash.kind === "plunge" ? "splash" : "wade");
+        playSoundEffect(SPLASH_SOUNDS[splash.kind]);
       }
     }
     writeWaterRippleUniform(ripplesRef.current, now, uniforms.uRipples.value);

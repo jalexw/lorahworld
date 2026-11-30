@@ -2,7 +2,8 @@
 //
 // Where bodies break the water's surface, frame by frame: a *plunge* when
 // one drops in from above fast enough, a *wade* every so often while one
-// moves through water shallow enough that it is not wholly under. The
+// moves through water shallow enough that it is not wholly under, and a
+// *stroke* every so often while a swimmer swims along at the surface. The
 // splash effects (spray, ripples, the sound) are spawned from what this
 // reports. Pure: the caller hands in each body's position this frame and
 // the water sampler, and keeps the tracker between frames.
@@ -21,7 +22,16 @@ export const SPLASH_WADE_MIN_SPEED = 1.2 as const satisfies number;
 /** Water deeper than this over a body's feet hides its wading (it is under, not wading). */
 export const SPLASH_WADE_MAX_DEPTH = 2 as const satisfies number;
 
-export type SplashKind = "plunge" | "wade";
+/** A swimmer swimming along strokes this often (about twice a breaststroke). */
+export const SPLASH_STROKE_INTERVAL_SECONDS = 0.55 as const satisfies number;
+
+/** How fast a swimmer must move to splash with its strokes. */
+export const SPLASH_STROKE_MIN_SPEED = 0.8 as const satisfies number;
+
+/** A swimmer whose feet are deeper than this under the surface is diving: no strokes break it. */
+export const SPLASH_STROKE_MAX_DEPTH = 2.6 as const satisfies number;
+
+export type SplashKind = "plunge" | "wade" | "stroke";
 
 export interface ISplash {
   /** Which body made it (the caller's id). */
@@ -38,6 +48,8 @@ export interface ISplash {
 export interface ISplashBody {
   id: string;
   position: readonly [number, number, number];
+  /** Whether the body swims (a player afloat): its strokes splash, it never wades. */
+  swimming?: boolean;
 }
 
 interface ITrackedBody {
@@ -68,7 +80,7 @@ export function trackSplashes(
   const splashes: ISplash[] = [];
   const seen = new Set<string>();
   const dt = Math.max(delta_seconds, 1e-3);
-  for (const { id, position } of bodies) {
+  for (const { id, position, swimming } of bodies) {
     const [x, y, z] = position;
     seen.add(id);
     const previous = tracker.get(id);
@@ -94,6 +106,17 @@ export function trackSplashes(
       continue;
     }
     const speed = Math.hypot(x - previous.x, z - previous.z) / dt;
+    if (swimming) {
+      if (
+        level - y <= SPLASH_STROKE_MAX_DEPTH &&
+        speed >= SPLASH_STROKE_MIN_SPEED &&
+        now - previous.last_wade >= SPLASH_STROKE_INTERVAL_SECONDS
+      ) {
+        splashes.push({ id, kind: "stroke", x, z, level, strength: Math.min(1, speed / 6) * 0.7 });
+        tracker.get(id)!.last_wade = now;
+      }
+      continue;
+    }
     if (
       level - y <= SPLASH_WADE_MAX_DEPTH &&
       speed >= SPLASH_WADE_MIN_SPEED &&

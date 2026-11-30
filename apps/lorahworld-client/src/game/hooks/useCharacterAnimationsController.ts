@@ -19,6 +19,7 @@ import useLocalPlayerCombatStore, {
 } from "@/stores/useLocalPlayerCombatStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
+import useLocalPlayerSwimStore from "@/stores/useLocalPlayerSwimStore";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import { readActiveEmoteClip } from "@/game/emotes/active-emote";
 import type { CharacterAnimationClipId } from "@/game/character/CharacterAnimations/CharacterAnimationClipLoaders";
@@ -34,6 +35,8 @@ export interface ICharacterMovementSnapshot {
   readonly crouching?: boolean;
   /** Absent for characters that cannot sprint (mobs). */
   readonly sprinting?: boolean;
+  /** Absent for characters that cannot swim (mobs). */
+  readonly swimming?: boolean;
 }
 
 export interface IUseCharacterAnimationsControllerInputs {
@@ -136,6 +139,9 @@ export function useCharacterAnimationsController(
     const sprinting: boolean = opts.isLocalPlayer
       ? useLocalPlayerSprintStore.getState().sprinting
       : (opts.movementRef.current?.sprinting ?? false);
+    const swimming: boolean = opts.isLocalPlayer
+      ? useLocalPlayerSwimStore.getState().swimming
+      : (opts.movementRef.current?.swimming ?? false);
 
     const last = lastAppliedRef.current;
 
@@ -147,6 +153,7 @@ export function useCharacterAnimationsController(
       last?.movement,
       crouching,
       sprinting,
+      swimming,
     );
     const combatAction = getActiveCombatAction(opts.isLocalPlayer);
     // An emote plays while no combat action does — and a combat action

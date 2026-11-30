@@ -36,6 +36,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     tutorialStatus: () => {},
     npcsInWorld: () => {},
     npcDialog: () => {},
+    spawnPointUpdated: () => {},
   };
 
   return {

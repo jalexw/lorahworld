@@ -29,6 +29,10 @@ import {
   SOCIAL_SOUND_EFFECTS,
   type SocialSoundEffectId,
 } from "./social-sound-effects";
+import {
+  SHEPHERD_SOUND_EFFECTS,
+  type ShepherdSoundEffectId,
+} from "./shepherd-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -53,7 +57,8 @@ export type SoundEffectId =
   | LeapSpellSoundEffectId
   | FieldSpellSoundEffectId
   | ArrivalSoundEffectId
-  | SocialSoundEffectId;
+  | SocialSoundEffectId
+  | ShepherdSoundEffectId;
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -82,6 +87,9 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   ...ARRIVAL_SOUND_EFFECTS,
   // ... and a whisper arriving, in social-sound-effects.ts
   ...SOCIAL_SOUND_EFFECTS,
+  // Shearing, dyeing and a bed made one's spawn point live in
+  // shepherd-sound-effects.ts
+  ...SHEPHERD_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

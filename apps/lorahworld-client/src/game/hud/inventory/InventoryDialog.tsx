@@ -26,6 +26,7 @@ import {
 import type { SkillId } from "@lorahworld/common/SkillTrees";
 import { nextInventoryMenuSelection } from "./inventory-menu-selection";
 import { nextEquipmentMenuAction } from "./equipment-menu-selection";
+import { isDyeStack } from "./inventory-dyeing";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import type { EquipmentSlotId } from "@lorahworld/common/Equipment";
 import useInventoryMenuCommands from "./useInventoryMenuCommands";
@@ -68,7 +69,7 @@ export default function InventoryDialog(): ReactElement {
 
   const onSlotClick = useCallback(
     (index: number): void => {
-      const { picked, move } = nextInventoryMenuSelection(
+      const { picked, move, dye } = nextInventoryMenuSelection(
         pickedSlot,
         index,
         useInventoryStore.getState().slots,
@@ -76,6 +77,9 @@ export default function InventoryDialog(): ReactElement {
       setPickedSlot(picked);
       if (move) {
         commands.moveItem(move.from_slot, move.to_slot);
+      }
+      if (dye) {
+        commands.dyeItem(dye.dye_slot, dye.target);
       }
     },
     [pickedSlot, commands],
@@ -109,6 +113,8 @@ export default function InventoryDialog(): ReactElement {
         setPickedSlot(null);
       } else if (action?.kind === "unequip") {
         commands.unequipItem(action.equipment_slot);
+      } else if (action?.kind === "dye") {
+        commands.dyeItem(action.dye_slot, { kind: "equipment", slot: action.equipment_slot });
       }
     },
     [pickedSlot, pickedItem, equipment, commands],
@@ -149,7 +155,8 @@ export default function InventoryDialog(): ReactElement {
             Drag a stack onto another slot to move or swap it — or onto an
             equipment slot to wear it — or click it, then click where it goes.
             Pick up (or hold) a staff or a sword to bind your learned abilities
-            to it. Press I or Esc to close.
+            to it; pick up a dye and click a garment to dye it. Press I or Esc
+            to close.
           </DialogDescription>
         </DialogHeader>
         {/* One panel per section (see InventoryMenuPanel): the character
@@ -180,7 +187,9 @@ export default function InventoryDialog(): ReactElement {
                   : dragName
                     ? `Moving ${dragName} — let go over a slot to put it there`
                     : pickedName
-                      ? `Holding ${pickedName} — click a slot to put it down`
+                      ? isDyeStack(pickedItem)
+                        ? `Holding ${pickedName} — click a garment (carried or worn) to dye it, or a slot to put it down`
+                        : `Holding ${pickedName} — click a slot to put it down`
                       : "Backpack above, hotbar below"
               }
             >

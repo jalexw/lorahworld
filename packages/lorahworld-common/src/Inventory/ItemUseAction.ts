@@ -95,4 +95,12 @@ export type ItemUseAction =
    * nothing (healing at full health) is kept. Left click mines, like any
    * non-weapon.
    */
-  | { readonly kind: "drink"; readonly potion_id: PotionId };
+  | { readonly kind: "drink"; readonly potion_id: PotionId }
+  /**
+   * Shears: right click on a woolly animal within reach (a sheep — any mob
+   * type with a `fleece`, see `@/Combat/mob-fleece.ts`) shears it, its
+   * wool popping out beside it; the fleece grows back over a few minutes.
+   * Left click mines, like any non-weapon (the shears' `mining_speed`
+   * clips foliage quickly).
+   */
+  | { readonly kind: "shear" };

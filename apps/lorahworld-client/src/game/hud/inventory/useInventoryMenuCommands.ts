@@ -7,6 +7,7 @@ import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import type { TInventoryDropAction } from "./inventory-drag";
+import type { TDyeTarget } from "@lorahworld/common/Dyes";
 
 export interface IInventoryMenuCommands {
   moveItem: (from_slot: number, to_slot: number) => void;
@@ -19,6 +20,8 @@ export interface IInventoryMenuCommands {
     ability_slot: number,
     skill_id: SkillId | null,
   ) => void;
+  /** Lays the dye in `dye_slot` on a carried or worn garment. */
+  dyeItem: (dye_slot: number, target: TDyeTarget) => void;
   /** Sends whatever a drag and drop resolved to (nothing for null). */
   applyDropAction: (action: TInventoryDropAction) => void;
 }
@@ -27,7 +30,7 @@ export interface IInventoryMenuCommands {
  * The requests the inventory menu sends. Nothing is applied locally: the
  * server's `inventoryUpdated` / `playerEquipmentUpdated` snapshots are what
  * the menu re-renders from. Changing what is worn or bound plays the
- * `equip_swap` sound.
+ * `equip_swap` sound, laying a dye the `dye_cloth` one.
  */
 export default function useInventoryMenuCommands(uid: string): IInventoryMenuCommands {
   const connectionRef = useGameServerConnectionRef();
@@ -60,10 +63,21 @@ export default function useInventoryMenuCommands(uid: string): IInventoryMenuCom
         timestamp: Date.now(),
       });
     };
+    const dyeItem = (dye_slot: number, target: TDyeTarget): void => {
+      playSoundEffect("dye_cloth");
+      connectionRef.current?.dyeItem({
+        type: "dyeItem",
+        uid,
+        dye_slot,
+        target,
+        timestamp: Date.now(),
+      });
+    };
     return {
       moveItem,
       equipItem,
       unequipItem,
+      dyeItem,
       dropItem: (slot, quantity): void => {
         connectionRef.current?.dropInventoryItem({
           type: "dropInventoryItem",
@@ -92,6 +106,8 @@ export default function useInventoryMenuCommands(uid: string): IInventoryMenuCom
           equipItem(action.inventory_slot);
         } else if (action?.kind === "unequip") {
           unequipItem(action.equipment_slot, action.to_slot);
+        } else if (action?.kind === "dye") {
+          dyeItem(action.dye_slot, action.target);
         }
       },
     };

@@ -11,6 +11,7 @@ import {
 import { getItemTypeDefinition, type IInventoryItem } from "@lorahworld/common/Inventory";
 import InventoryMenuPanel from "./InventoryMenuPanel";
 import ItemSlotContents from "./ItemSlotContents";
+import { canDyeItem, findDyeForItemType } from "@lorahworld/common/Dyes";
 
 export interface InventoryEquipmentPanelProps {
   /** What the player wears; undefined until the server has said. */
@@ -104,6 +105,10 @@ export default function InventoryEquipmentPanel({
   const heldWearableSlot: EquipmentSlotId | null = heldItem
     ? (getItemTypeDefinition(heldItem.item_type_id).wearable?.slot ?? null)
     : null;
+  // A dye in hand highlights every worn garment it would colour
+  const heldDye = heldItem ? findDyeForItemType(heldItem.item_type_id) : null;
+  const canDyeWorn = (slot: EquipmentSlotId): boolean =>
+    heldDye !== null && canDyeItem(equipment?.[slot] ?? null, heldDye);
   return (
     <InventoryMenuPanel
       title="Equipment"
@@ -112,7 +117,11 @@ export default function InventoryEquipmentPanel({
           ? dragging
             ? "Drop it on the highlighted slot to wear it"
             : "Click the highlighted slot to wear the picked item"
-          : "Drag or click a worn item to take it off"
+          : heldDye
+            ? dragging
+              ? "Drop it on a highlighted garment to dye it"
+              : "Click a highlighted garment to dye it"
+            : "Drag or click a worn item to take it off"
       }
     >
       <div className="flex flex-col gap-2">
@@ -121,7 +130,7 @@ export default function InventoryEquipmentPanel({
             key={definition.slot_id}
             definition={definition}
             worn={equipment?.[definition.slot_id] ?? null}
-            canReceivePicked={heldWearableSlot === definition.slot_id}
+            canReceivePicked={heldWearableSlot === definition.slot_id || canDyeWorn(definition.slot_id)}
             dragSource={dragSourceSlot === definition.slot_id}
             onClick={(): void => {
               onSlotClick(definition.slot_id);

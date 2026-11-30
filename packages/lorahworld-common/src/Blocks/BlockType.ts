@@ -15,6 +15,7 @@ import { VILLAGE_BLOCK_TYPE_DEFINITIONS } from "./village-block-types";
 import { FOUNTAIN_BLOCK_TYPE_DEFINITIONS } from "./fountain-block-types";
 import { COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS } from "./cottage-decor-block-types";
 import { FORTRESS_BLOCK_TYPE_DEFINITIONS } from "./fortress-block-types";
+import { BED_BLOCK_TYPE_DEFINITIONS } from "./bed-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -224,6 +225,8 @@ export const BLOCK_TYPES = [
   "WEAPON_RACK",
   "IVY",
   "COBWEB",
+  // The bed that sets a player's spawn point (see bed-block-types.ts)
+  "BED",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -309,6 +312,8 @@ export function isValidBlockType(value: unknown): value is BlockType {
  *   back of the cell, facing the way the block faces.
  * - `ivy`: climbing leaves lying flat against the back of the cell — on the
  *   wall behind — their face on the side the block faces.
+ * - `bed`: an oak bed on the cell floor, its headboard at the back of the
+ *   cell and its foot on the side the block faces.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -354,6 +359,7 @@ export const BLOCK_SHAPES = [
   "armor_stand",
   "weapon_rack",
   "ivy",
+  "bed",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
@@ -532,6 +538,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // WHITE_PICKET_FENCE with the fences, above).
   ...COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS,
   ...FORTRESS_BLOCK_TYPE_DEFINITIONS,
+  // The BED in bed-block-types.ts.
+  ...BED_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

@@ -11,7 +11,7 @@ import {
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
 describe("SOUND_EFFECTS registry", () => {
-  test("covers the combat sounds, the strikes, the spell effects, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming, crafting and potions, the water, arriving in a world, and a whisper arriving", () => {
+  test("covers the combat sounds, the strikes, the spell effects, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming, crafting and potions, the water, arriving in a world, a whisper arriving, and the shepherd's shearing, dyeing and bed", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "axe_cleave",
     "blink_pop",
@@ -24,6 +24,7 @@ describe("SOUND_EFFECTS registry", () => {
       "craft_item",
       "crushing_blow",
       "drink_potion",
+      "dye_cloth",
       "earthshaker",
       "eat_food",
       "equip_swap",
@@ -40,6 +41,8 @@ describe("SOUND_EFFECTS registry", () => {
       "plant_seed",
       "reaping_sweep",
       "roots_creak",
+      "shear_wool",
+      "spawn_point_set",
       "splash",
       "star_shower",
       "sunder",

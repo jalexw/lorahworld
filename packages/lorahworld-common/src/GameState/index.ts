@@ -125,6 +125,21 @@ export {
   type TEmotePlayedLogEntry,
 } from "./simulation/emotes";
 export {
+  resolveSleepInBed,
+  resolveBedSpawn,
+  bedsideCells,
+  findBedsideSpawnPosition,
+  getPlayerSpawnPoints,
+  setPlayerSpawnPoints,
+  getPlayerSpawnCellInWorld,
+  setPlayerSpawnCellInWorld,
+  type ISleepInBedOpts,
+  type TBedSpawn,
+  type TSpawnPointLogEntry,
+} from "./simulation/spawn-points";
+export { resolveShearMob, type IShearMobOpts } from "./simulation/apply-shear-mob";
+export { resolveDyeItem } from "./simulation/apply-dye-item";
+export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
 } from "./simulation/apply-set-inventory-on-death";

@@ -68,10 +68,12 @@ function measureModelBounds(group: Group): IMobModelBounds | null {
 function MobPreviewModel({
   mob_type_id,
   variant_id,
+  shorn,
   onMeasured,
 }: {
   mob_type_id: MobTypeId;
   variant_id?: string;
+  shorn?: boolean;
   onMeasured: (bounds: IMobModelBounds) => void;
 }): ReactElement {
   const groupRef = useRef<Group | null>(null);
@@ -90,7 +92,7 @@ function MobPreviewModel({
 
   return (
     <group ref={groupRef}>
-      <Model variant_id={variant_id} />
+      <Model variant_id={variant_id} shorn={shorn} />
     </group>
   );
 }
@@ -122,6 +124,7 @@ function ProceduralStudioEnvironment(): null {
 function MobPreviewScene({
   mob_type_id,
   variant_id,
+  shorn,
   autoRotate,
 }: MobPreviewSceneProps): ReactElement {
   const [bounds, setBounds] = useState<IMobModelBounds | null>(null);
@@ -161,6 +164,7 @@ function MobPreviewScene({
       <MobPreviewModel
         mob_type_id={mob_type_id}
         variant_id={variant_id}
+        shorn={shorn}
         onMeasured={onMeasured}
       />
       <OrbitControls
@@ -183,6 +187,11 @@ export interface MobPreviewSceneProps {
    * omitted). Variants only recolour a model, so the framing stays put.
    */
   variant_id?: string;
+  /**
+   * For a woolly animal (a sheep): draw it freshly shorn. The framing stays
+   * put — the fleece is the larger of the two.
+   */
+  shorn?: boolean;
   /** Whether the camera slowly orbits the mob on its own. */
   autoRotate: boolean;
 }

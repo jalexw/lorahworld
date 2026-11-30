@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, ReactElement } from "react";
-import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import { DYE_ITEM_TYPE_IDS, type DyeItemTypeId, type ItemTypeId } from "@lorahworld/common/Inventory";
 import TreeStickModel from "./TreeStickModel";
 import StoneAxeModel from "./StoneAxeModel";
 import StonePickaxeModel from "./StonePickaxeModel";
@@ -34,6 +34,9 @@ import {
 } from "./cooking/CookingModels";
 import { HoneyCakeModel, RoastMeatModel } from "./cooking/HearthDishModels";
 import { FLASK_ITEM_TYPE_IDS, type FlaskItemTypeId } from "./potion-palettes";
+import WoolModel from "./wool/WoolModel";
+import ShearsModel from "./wool/ShearsModel";
+import DyePouchModel from "./wool/DyePouchModel";
 
 /** The glass flask and every potion: one flask, filled with its potion. */
 const FLASK_HELD_ITEM_MODELS = Object.fromEntries(
@@ -42,6 +45,14 @@ const FLASK_HELD_ITEM_MODELS = Object.fromEntries(
     (): ReactElement => <PotionModel item_type_id={item_type_id} />,
   ]),
 ) as Record<FlaskItemTypeId, ComponentType>;
+
+/** Every dye: one linen pouch, its powder in the dye's colour. */
+const DYE_HELD_ITEM_MODELS = Object.fromEntries(
+  DYE_ITEM_TYPE_IDS.map((item_type_id): [DyeItemTypeId, ComponentType] => [
+    item_type_id,
+    (): ReactElement => <DyePouchModel item_type_id={item_type_id} />,
+  ]),
+) as Record<DyeItemTypeId, ComponentType>;
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -269,6 +280,12 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   weapon_rack: () => <BlockItemModel block_type="WEAPON_RACK" />,
   ivy: () => <BlockItemModel block_type="IVY" />,
   cobweb: () => <BlockItemModel block_type="COBWEB" />,
+  // The shepherd's kit: a tuft of wool, the shears and (a miniature of its
+  // block) the bed — and the dyes, each a pouch of its powder
+  wool: WoolModel,
+  shears: ShearsModel,
+  bed: () => <BlockItemModel block_type="BED" />,
+  ...DYE_HELD_ITEM_MODELS,
 };
 
 export interface HeldItemModelProps {

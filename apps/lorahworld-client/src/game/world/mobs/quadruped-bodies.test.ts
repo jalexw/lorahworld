@@ -3,6 +3,7 @@ import {
   CAMEL_BODY,
   MOUNTAIN_GOAT_BODY,
   SHEEP_BODY,
+  SHEEP_SHORN_BODY,
   ellipsoidLevel,
   ellipsoidUndersideAt,
   layQuadrupedLegs,
@@ -12,6 +13,7 @@ import { QUADRUPED_GAITS } from "./quadruped-gait";
 
 const BODIES: [string, IQuadrupedBody][] = [
   ["sheep", SHEEP_BODY],
+  ["shorn sheep", SHEEP_SHORN_BODY],
   ["mountain goat", MOUNTAIN_GOAT_BODY],
   ["camel", CAMEL_BODY],
 ];

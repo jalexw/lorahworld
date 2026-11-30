@@ -11,6 +11,9 @@ import type {
   ConsumeInventoryItemRequest,
   CraftItemRequest,
   TalkToNpcRequest,
+  ShearMobRequest,
+  SleepInBedRequest,
+  DyeItemRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
   PlayEmoteRequest,
@@ -56,6 +59,12 @@ export interface ISetupGameLoopEventListeners {
   /** Queue a player talking to an NPC, and picking a reply (see @lorahworld/common/Npcs). */
   talkToNpc: (request: TalkToNpcRequest) => void;
   chooseDialogOption: (request: ChooseDialogOptionRequest) => void;
+  /** Queue a player shearing a woolly animal (see @lorahworld/common/Combat/mob-fleece). */
+  shearMob: (request: ShearMobRequest) => void;
+  /** Queue a player making a bed their spawn point here. */
+  sleepInBed: (request: SleepInBedRequest) => void;
+  /** Queue a player laying a dye on a garment (see @lorahworld/common/Dyes). */
+  dyeItem: (request: DyeItemRequest) => void;
   equipItem: (request: EquipItemRequest) => void;
   unequipItem: (request: UnequipItemRequest) => void;
   /** Queue a player holding another hotbar slot (what the world sees in their hand). */

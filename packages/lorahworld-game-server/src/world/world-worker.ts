@@ -485,6 +485,15 @@ export function startWorldWorker(
       case "talkToNpc":
         listeners.talkToNpc(msg.request);
         return;
+      case "shearMob":
+        listeners.shearMob(msg.request);
+        return;
+      case "sleepInBed":
+        listeners.sleepInBed(msg.request);
+        return;
+      case "dyeItem":
+        listeners.dyeItem(msg.request);
+        return;
       case "chooseDialogOption":
         listeners.chooseDialogOption(msg.request);
         return;

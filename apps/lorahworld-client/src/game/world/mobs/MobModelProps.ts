@@ -31,6 +31,12 @@ export interface MobModelProps {
    * drawing the default for a missing or unknown id; the rest ignore it.
    */
   variant_id?: string;
+  /**
+   * Whether a woolly animal (a sheep) is shorn — `shorn` on its
+   * `mobStateUpdated`, until its fleece grows back: its model draws it
+   * close-cropped. Every other model ignores it.
+   */
+  shorn?: boolean;
 }
 
 export default MobModelProps;

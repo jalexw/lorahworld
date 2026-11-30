@@ -13,6 +13,9 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
+import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
+import type { SleepInBedRequest } from "@/SocketEvents/SleepInBedRequest";
+import type { DyeItemRequest } from "@/SocketEvents/DyeItemRequest";
 import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
@@ -164,6 +167,14 @@ import {
   resolvePlayEmote,
   forgetPlayerEmote,
   type TEmoteLogEntry,
+  resolveShearMob,
+  resolveDyeItem,
+  resolveSleepInBed,
+  resolveBedSpawn,
+  getPlayerSpawnCellInWorld,
+  getPlayerSpawnPoints,
+  setPlayerSpawnPoints,
+  type TSpawnPointLogEntry,
   type ICombatSimulationOpts,
   type IArcherySimulationOpts,
   type IBlockEditSimulationOpts,
@@ -279,6 +290,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private npcLog: TNpcLogEntry[] = [];
   /** Emotes players acted out (see simulation/emotes/); drained per tick for the broadcast. */
   private emoteLog: TEmoteLogEntry[] = [];
+  // Spawn points made, lost or to be told since the last drain
+  private spawnPointLog: TSpawnPointLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -463,6 +476,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     startPlayerTutorial(this.state, uid, restored.tutorial);
     // The dungeons they have cleared, which the overworld's rifts ask after
     setPlayerDungeonsCleared(this.state, uid, restored.dungeons_cleared);
+    // The beds they sleep in — and, if one of them is here, they hear so
+    setPlayerSpawnPoints(this.state, uid, restored.spawn_points);
+    const bed = getPlayerSpawnCellInWorld(this.state, uid);
+    if (bed) {
+      this.spawnPointLog.push({ kind: "spawnPointUpdated", uid, position: bed, reason: "restored" });
+    }
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -521,6 +540,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     forgetNpcConversation(this._state, uid);
     forgetPlayerEmote(this._state, uid);
     setPlayerDungeonsCleared(this._state, uid, []);
+    setPlayerSpawnPoints(this._state, uid, []);
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }
@@ -653,6 +673,23 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return;
   }
 
+  /** Beside the player's bed here, or null for none (a gone bed is forgotten). */
+  private bedSpawnLocation(uid: string): [number, number, number] | null {
+    if (getPlayerSpawnPoints(this._state, uid).length === 0) {
+      return null;
+    }
+    const bed = resolveBedSpawn(
+      this._state,
+      worldCollisionForGameState(this._state, this.config.chunk_size),
+      uid,
+      getPlayerCollisionBody(this._state.player_appearances[uid]),
+      (entry: TSpawnPointLogEntry): void => {
+        this.spawnPointLog.push(entry);
+      },
+    );
+    return bed?.kind === "bed" ? bed.position : null;
+  }
+
   public get respawn_time(): number {
     return this.config.respawn_time;
   }
@@ -677,10 +714,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
 
     // A rejoining character comes back where they stood (see
-    // player_resume_states); anyone else gets the world's spawn — a
-    // dungeon's entry hall, or a random spot near the overworld's origin
+    // player_resume_states); anyone else wakes by their bed here if they
+    // have one (see simulation/spawn-points/), or gets the world's spawn —
+    // a dungeon's entry hall, or a random spot near the overworld's origin
     const spawn_location: [number, number, number] =
-      state.player_resume_states[uid]?.position ?? generateSpawnLocationForWorld(state);
+      state.player_resume_states[uid]?.position ??
+      this.bedSpawnLocation(uid) ??
+      generateSpawnLocationForWorld(state);
 
     this.logger.verbose(
       `Generated spawn location for player '${uid}':` +
@@ -1236,6 +1276,35 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const entries: TEmoteLogEntry[] = this.emoteLog;
     this.emoteLog = [];
     return entries;
+  }
+
+  /** See simulation/apply-shear-mob.ts. */
+  public applyShearMob(request: ShearMobRequest): void {
+    resolveShearMob(this.droppedItemSimulationOpts(), request);
+  }
+
+  /** See simulation/spawn-points/apply-sleep-in-bed.ts. */
+  public applySleepInBed(request: SleepInBedRequest): void {
+    resolveSleepInBed(
+      {
+        state: this._state,
+        log: (entry: TSpawnPointLogEntry): void => {
+          this.spawnPointLog.push(entry);
+        },
+      },
+      request,
+    );
+  }
+
+  public drainSpawnPointLog(): readonly TSpawnPointLogEntry[] {
+    const entries: TSpawnPointLogEntry[] = this.spawnPointLog;
+    this.spawnPointLog = [];
+    return entries;
+  }
+
+  /** See simulation/apply-dye-item.ts. */
+  public applyDyeItem(request: DyeItemRequest): void {
+    resolveDyeItem(this.droppedItemSimulationOpts(), request);
   }
 
   /** Fly / land dropped items, then hand collectable ones to nearby players. */

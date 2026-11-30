@@ -72,8 +72,17 @@ export {
   SHEEP_MEAT_DROP_RANGE,
   SHEEP_SPAWN_TERRAIN,
   SHEEP_VARIANTS,
+  SHEEP_FLEECE,
 } from "./sheep-mob-type";
 export type { SheepVariantId } from "./sheep-mob-type";
+export {
+  SHEARING_REACH,
+  SHEARING_VERTICAL_REACH,
+  isWithinShearingReach,
+  isMobShorn,
+  fleeceRegrownTick,
+} from "./mob-fleece";
+export type { IMobFleeceDefinition } from "./mob-fleece";
 export {
   MOUNTAIN_GOAT_MEAT_DROP_RANGE,
   MOUNTAIN_GOAT_SPAWN_TERRAIN,

@@ -64,6 +64,8 @@ export const useMobsStore = create<MobsStore>()(
                         : event.status_effects,
                   }
                 : {}),
+              // A woolly animal shorn of its fleece (until it grows back)
+              ...(event.shorn === true ? { shorn: true as const } : {}),
               server_tick: event.server_tick,
               server_timestamp: event.server_timestamp,
               last_damaged_at_ms: existing?.last_damaged_at_ms ?? null,

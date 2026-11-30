@@ -4,6 +4,7 @@
 // itself, `animal-mob-types.ts` and its neighbours the animals): the mob type ids, the
 // temperaments and spawn lights, and every stat a mob type carries.
 
+import type { IMobFleeceDefinition } from "./mob-fleece";
 import type { SpellId } from "./Spell";
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { PlayerAppearanceDefinition } from "@/player/player-appearance-definition";
@@ -198,4 +199,10 @@ export interface MobTypeDefinition {
    * see `@/Inventory/item-drops`); omitted for mobs that drop nothing.
    */
   readonly loot?: readonly IItemDropEntry[];
+  /**
+   * For a woolly animal (the sheep): its fleece — sheared with shears for
+   * wool that grows back, and partly shed when it is slain unshorn (see
+   * `mob-fleece.ts`). Omitted for every mob with nothing to shear.
+   */
+  readonly fleece?: IMobFleeceDefinition;
 }

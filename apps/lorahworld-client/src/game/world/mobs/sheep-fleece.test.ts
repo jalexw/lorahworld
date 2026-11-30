@@ -3,9 +3,14 @@ import { Box3, Color } from "three";
 import { getMobTypeDefinition } from "@lorahworld/common/Combat";
 import {
   SHEEP_FLEECE_CENTER_Y,
+  SHEEP_SHORN_COAT_CENTER_Y,
   createSheepFleeceGeometry,
+  createSheepShornCoatGeometry,
   getSheepFleeceGeometry,
+  getSheepShornCoatGeometry,
   listSheepFleecePuffs,
+  listSheepShornStubble,
+  sheepShornTailTuftPosition,
 } from "./sheep-fleece";
 import { SHEEP_PALETTES } from "./animal-palettes";
 
@@ -54,5 +59,56 @@ describe("sheep fleece", () => {
     );
     expect(getSheepFleeceGeometry(palette)).toBe(getSheepFleeceGeometry(palette));
     expect(getSheepFleeceGeometry(palette)).not.toBe(getSheepFleeceGeometry(SHEEP_PALETTES.black));
+  });
+
+  test("shorn, it is a much slimmer barrel cropped to a stubble, a pompom left on its rump", () => {
+    const fleece = new Box3().setFromBufferAttribute(
+      createSheepFleeceGeometry(SHEEP_PALETTES.white).getAttribute("position") as never,
+    );
+    const shorn = new Box3().setFromBufferAttribute(
+      createSheepShornCoatGeometry(SHEEP_PALETTES.white).getAttribute("position") as never,
+    );
+    expect(shorn.max.x).toBeCloseTo(-shorn.min.x, 6);
+    // Visibly thinner, lower on its back and shorter
+    expect(shorn.max.x - shorn.min.x).toBeLessThan((fleece.max.x - fleece.min.x) * 0.8);
+    expect(shorn.max.y).toBeLessThan(fleece.max.y - 0.08);
+    expect(shorn.max.z - shorn.min.z).toBeLessThan(fleece.max.z - fleece.min.z);
+    // Still clear of the ground, the legs showing beneath
+    expect(shorn.min.y).toBeGreaterThan(0.3);
+    // The tuft the shears missed sits at the very back
+    expect(sheepShornTailTuftPosition()[2]).toBeLessThan(0);
+    expect(shorn.min.z).toBeLessThanOrEqual(sheepShornTailTuftPosition()[2]);
+  });
+
+  test("the stubble is small, tight and mirror-symmetric", () => {
+    const bumps = listSheepShornStubble();
+    expect(bumps.length).toBeGreaterThan(40);
+    const positions = new Set(bumps.map((bump) => key(...bump.position)));
+    for (const bump of bumps) {
+      const [x, y, z] = bump.position;
+      expect(positions.has(key(-x, y, z))).toBeTrue();
+      expect(bump.radius).toBeLessThan(0.05);
+    }
+    for (const bump of bumps.filter((b) => b.shaded)) {
+      expect(bump.position[1]).toBeLessThan(SHEEP_SHORN_COAT_CENTER_Y);
+    }
+    // Every puff of the fleece is far bigger than the stubble
+    for (const puff of listSheepFleecePuffs()) {
+      expect(puff.radius).toBeGreaterThan(bumps[0]!.radius * 3);
+    }
+  });
+
+  test("a shorn coat wears its fleece's colours, and is shared per palette apart from the fleece", () => {
+    const palette = SHEEP_PALETTES.black;
+    const colors = createSheepShornCoatGeometry(palette).getAttribute("color");
+    const seen = new Set<string>();
+    for (let i = 0; i < colors.count; i++) {
+      seen.add(new Color(colors.getX(i), colors.getY(i), colors.getZ(i)).getHexString());
+    }
+    expect([...seen].sort()).toEqual(
+      [new Color(palette.wool).getHexString(), new Color(palette.woolShade).getHexString()].sort(),
+    );
+    expect(getSheepShornCoatGeometry(palette)).toBe(getSheepShornCoatGeometry(palette));
+    expect(getSheepShornCoatGeometry(palette)).not.toBe(getSheepFleeceGeometry(palette));
   });
 });

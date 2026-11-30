@@ -19,6 +19,9 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
+  ShearMobRequest,
+  SleepInBedRequest,
+  DyeItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
   SelectHeldItemRequest,
@@ -330,6 +333,24 @@ class GameServerConnection {
   /** Talk to an NPC within reach (the server answers with an npcDialog). */
   public talkToNpc(request: TalkToNpcRequest): void {
     this.io.emit("talkToNpc", request);
+    return;
+  }
+
+  /** Shear the woolly animal we aim at with the held shears. */
+  public shearMob(request: ShearMobRequest): void {
+    this.io.emit("shearMob", request);
+    return;
+  }
+
+  /** Make the bed we aim at our spawn point in this world. */
+  public sleepInBed(request: SleepInBedRequest): void {
+    this.io.emit("sleepInBed", request);
+    return;
+  }
+
+  /** Lay a dye on a garment we carry or wear. */
+  public dyeItem(request: DyeItemRequest): void {
+    this.io.emit("dyeItem", request);
     return;
   }
 

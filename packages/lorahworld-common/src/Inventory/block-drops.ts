@@ -224,6 +224,9 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   WEAPON_RACK: [{ item_type_id: "weapon_rack", chance: 1 }],
   IVY: [{ item_type_id: "ivy", chance: 1 }],
   COBWEB: [{ item_type_id: "cobweb", chance: 1 }],
+  // A bed comes away whole (and whoever slept in it wakes at the world's
+  // spawn until they make another theirs)
+  BED: [{ item_type_id: "bed", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

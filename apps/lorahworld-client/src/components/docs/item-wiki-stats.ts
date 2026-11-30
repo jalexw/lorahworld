@@ -18,6 +18,7 @@ import type { ItemTypeDefinition, ItemUseAction } from "@lorahworld/common/Inven
 import { getFarmBlockDefinition } from "@lorahworld/common/Farming";
 import type { WikiStat } from "./wiki-stat-list";
 import { describeItemMobSources } from "./mob-loot-wiki-stats";
+import { describeItemDye, describeItemFleeceSources } from "./shepherd-wiki-stats";
 import { describeItemHarvestSources } from "./farm-harvest-wiki-stats";
 import {
   describeBlockDropSource,
@@ -76,6 +77,8 @@ export function describeItemUseAction(
       return "Grimoire";
     case "drink":
       return "Potion";
+    case "shear":
+      return "Shears";
   }
 }
 
@@ -114,6 +117,8 @@ function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
     });
   }
   for (const source of [
+    describeItemDye(definition.item_type_id),
+    describeItemFleeceSources(definition.item_type_id),
     describeItemMobSources(definition.item_type_id),
     describeItemHarvestSources(definition.item_type_id),
     describeItemLootSources(definition.item_type_id),

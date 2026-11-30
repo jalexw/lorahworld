@@ -75,6 +75,10 @@ export type { FountainItemTypeId } from "./fountain-item-types";
 export { COTTAGE_DECOR_ITEM_TYPE_IDS, COTTAGE_DECOR_ITEM_TYPES } from "./cottage-decor-item-types";
 export { FORTRESS_ITEM_TYPE_IDS, FORTRESS_ITEM_TYPES } from "./fortress-item-types";
 export type { FortressItemTypeId } from "./fortress-item-types";
+export { WOOL_ITEM_TYPE_IDS, WOOL_ITEM_TYPES, SHEARS_MINING_SPEED } from "./wool-item-types";
+export type { WoolItemTypeId } from "./wool-item-types";
+export { DYE_ITEM_TYPE_IDS, DYE_ITEM_TYPES, createDyeItemType, isDyeItemType } from "./dye-item-types";
+export type { DyeItemTypeId } from "./dye-item-types";
 export type { CottageDecorItemTypeId } from "./cottage-decor-item-types";
 export {
   BERRY_TART_HEAL_AMOUNT,

@@ -161,6 +161,16 @@
       "import": "./dist/Potions/*.js",
       "require": "./dist/Potions/*.js"
     },
+    "./Dyes": {
+      "types": "./dist/Dyes/index.d.ts",
+      "import": "./dist/Dyes/index.js",
+      "require": "./dist/Dyes/index.js"
+    },
+    "./Dyes/*": {
+      "types": "./dist/Dyes/*.d.ts",
+      "import": "./dist/Dyes/*.js",
+      "require": "./dist/Dyes/*.js"
+    },
     "./StatusEffects": {
       "types": "./dist/StatusEffects/index.d.ts",
       "import": "./dist/StatusEffects/index.js",

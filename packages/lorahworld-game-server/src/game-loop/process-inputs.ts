@@ -247,6 +247,21 @@ export default function processInputs({
         state.applyChooseDialogOption(input);
         continue;
 
+      // Shearing a woolly animal (see @lorahworld/common/Combat/mob-fleece)
+      case "shearMob":
+        state.applyShearMob(input);
+        continue;
+
+      // Making a bed one's spawn point in this world
+      case "sleepInBed":
+        state.applySleepInBed(input);
+        continue;
+
+      // Laying a dye on a garment (see @lorahworld/common/Dyes)
+      case "dyeItem":
+        state.applyDyeItem(input);
+        continue;
+
       // Wearing an item out of the inventory, and taking one off into it
       case "equipItem":
         state.applyEquipItem(input);

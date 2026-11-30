@@ -27,6 +27,7 @@ export default async function getCharacterState(
       "position",
       "tutorial",
       "dungeons_cleared",
+      "spawn_points",
     ])
     .where("character_id", "=", character_id)
     .executeTakeFirst();

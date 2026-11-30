@@ -64,9 +64,9 @@ describe("home cooking", () => {
     }
   });
 
-  test("wheat finally feeds someone: bread is baked from it, and it goes into pies, tarts, rugs and hay", () => {
+  test("wheat finally feeds someone: bread is baked from it, and it goes into pies, tarts and hay", () => {
     const uses = listRecipesUsing("wheat").map((recipe) => recipe.recipe_id);
-    for (const recipe_id of ["bread", "berry_tart", "pumpkin_pie", "woven_rug", "hay_bale"] as const) {
+    for (const recipe_id of ["bread", "berry_tart", "pumpkin_pie", "hay_bale"] as const) {
       expect(uses).toContain(recipe_id);
     }
     const crafted = craftRecipe(slotsWith(["wheat", 6]), getCraftingRecipe("bread"), 2, {
@@ -112,9 +112,10 @@ describe("decor", () => {
     expect(countItemsOfType(crafted.slots, "lantern")).toBe(1);
   });
 
-  test("every decor recipe makes a cottage, village or castle furnishing (the fountain, the cottagecore decorations and the weapon rack among them)", () => {
+  test("every decor recipe makes a cottage, village or castle furnishing (the fountain, the cottagecore decorations, the weapon rack and the bed among them)", () => {
     const outputs = listCraftingRecipesInCategory("decor").map((recipe) => recipe.output.item_type_id);
     expect(outputs.sort()).toEqual([
+      "bed",
       "bookshelf",
       "candles",
       "crockery_dresser",

@@ -11,6 +11,7 @@ import {
   SUIT_OF_ARMOR_DISPLAY_SCALE,
   isFortressBlockType,
 } from "./fortress-block-types";
+import { BED_BLOCK_TYPES } from "./bed-block-types";
 import { blockShapeCollisionBoxes } from "./block-collision-shapes";
 import { isGroundCoverBlockType } from "./ground-cover";
 import { getItemTypeDefinition, itemTypeIds, type ItemTypeId } from "@/Inventory";
@@ -41,7 +42,8 @@ describe("the castle blocks", () => {
       expect(isFortressBlockType(block_type)).toBe(true);
       expect(getBlockTypeDefinition(block_type).block_type).toBe(block_type);
     }
-    expect(BLOCK_TYPES.slice(-FORTRESS_BLOCK_TYPES.length)).toEqual([...FORTRESS_BLOCK_TYPES]);
+    const end: number = BLOCK_TYPES.indexOf(BED_BLOCK_TYPES[0]);
+    expect(BLOCK_TYPES.slice(end - FORTRESS_BLOCK_TYPES.length, end)).toEqual([...FORTRESS_BLOCK_TYPES]);
     expect(isFortressBlockType("STONE_BRICKS")).toBe(false);
   });
 

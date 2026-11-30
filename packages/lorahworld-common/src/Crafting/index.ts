@@ -50,6 +50,8 @@ export { TOOL_RECIPES } from "./recipes/tool-recipes";
 export { BUILDING_RECIPES } from "./recipes/building-recipes";
 export { STATION_RECIPES } from "./recipes/station-recipes";
 export { POTION_RECIPES } from "./recipes/potion-recipes";
+export { WOOL_RECIPES } from "./recipes/wool-recipes";
+export { DYE_RECIPES, DYE_RECIPE_OUTPUT_QUANTITY } from "./recipes/dye-recipes";
 export {
   getIngredientItemTypeIds,
   countIngredientInSlots,

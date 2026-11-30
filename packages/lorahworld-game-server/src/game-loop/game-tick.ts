@@ -13,6 +13,7 @@ import StateBuilder, {
   type TTutorialLogEntry,
   type TNpcLogEntry,
   type TEmoteLogEntry,
+  type TSpawnPointLogEntry,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import {
@@ -102,6 +103,9 @@ function gameTick({
   const npcLog: readonly TNpcLogEntry[] = stateBuilder.drainNpcLog();
   // Emotes the inputs acted out
   const emoteLog: readonly TEmoteLogEntry[] = stateBuilder.drainEmoteLog();
+  // Beds made players' spawn points by the inputs, and the joiners' beds
+  const inputSpawnPointLog: readonly TSpawnPointLogEntry[] =
+    stateBuilder.drainSpawnPointLog();
   // Answers to the admin per-player commands applied while processing
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
@@ -133,6 +137,7 @@ function gameTick({
     blockEdits: simulateBlockEdits,
     dungeonLog: simulateDungeonLog,
     tutorialLog: simulateTutorialLog,
+    spawnPointLog: simulateSpawnPointLog,
   } = measurePerfSpan("tick.simulate", () =>
     simulateWithCombatLog(finalStateToSimulate, server_config, logger),
   );
@@ -223,6 +228,7 @@ function gameTick({
     tutorialLog: [...inputTutorialLog, ...simulateTutorialLog],
     npcLog,
     emoteLog,
+    spawnPointLog: [...inputSpawnPointLog, ...simulateSpawnPointLog],
     terrain_generator: opts.terrain_generator,
   }));
 

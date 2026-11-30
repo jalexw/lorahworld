@@ -12,6 +12,7 @@ import {
   type TTutorialLogEntry,
   type TNpcLogEntry,
   type TEmoteLogEntry,
+  type TSpawnPointLogEntry,
 } from "@lorahworld/common/GameState";
 import {
   getDungeonObjectiveDefinition,
@@ -28,11 +29,12 @@ import type {
   AnnouncePlayerSpawnScheduledEvent,
   AnnounceMobStateEvent,
 } from "@lorahworld/common/SocketEvents";
-import { getMobTypeDefinition, type TCombatLogEntry } from "@lorahworld/common/Combat";
+import { getMobTypeDefinition, isMobShorn, type TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import { createTutorialBroadcasts } from "./broadcast-tutorial";
 import { createNpcBroadcasts } from "./broadcast-npcs";
 import { broadcastEmoteLog } from "./broadcast-emotes";
+import { broadcastSpawnPointLog } from "./broadcast-spawn-points";
 import type {
   ServerDroppedItemState,
   TInventoryLogEntry,
@@ -105,6 +107,8 @@ export interface IPostTickBroadcastOptions {
   npcLog?: readonly TNpcLogEntry[];
   // emotes players acted out this tick; absent = none
   emoteLog?: readonly TEmoteLogEntry[];
+  // players' spawn points made, lost or restored this tick; absent = none
+  spawnPointLog?: readonly TSpawnPointLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -326,6 +330,8 @@ export default function postTickBroadcast({
         ...(mob.status_effects && mob.status_effects.length > 0
           ? { status_effects: mob.status_effects.map((effect) => effect.effect_id) }
           : {}),
+        // A sheep shorn of its fleece, until it grows back
+        ...(isMobShorn(mob, server_tick) ? { shorn: true as const } : {}),
         server_tick,
         server_timestamp: timestamp,
       };
@@ -819,6 +825,10 @@ export default function postTickBroadcast({
     broadcastEmoteLog(
       { broadcaster, users: state.users, world_id, server_tick },
       opts.emoteLog ?? [],
+    );
+    broadcastSpawnPointLog(
+      { broadcaster, users: state.users, world_id, server_tick },
+      opts.spawnPointLog ?? [],
     );
   });
 

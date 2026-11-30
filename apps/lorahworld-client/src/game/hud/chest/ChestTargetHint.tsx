@@ -10,9 +10,22 @@ import { describeChestTarget, type IChestTargetHint } from "@/game/chests/chest-
 import { describeCraftingStationTarget } from "@/game/crafting/station-right-click";
 import { findAimedNpc } from "@/game/npcs/npc-controls";
 import { describeNpcTarget } from "@/game/npcs/npc-target-hint";
+import { describeBedTarget } from "@/game/beds/bed-right-click";
+import { findAimedShearableMob } from "@/game/shearing/shear-controls";
+import { describeShearTarget } from "@/game/shearing/shear-target-hint";
+import useSpawnPointStore from "@/stores/useSpawnPointStore";
+import useInventoryStore from "@/stores/useInventoryStore";
+import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import useActiveGamepadFamily from "@/game/controls/gamepad/useActiveGamepadFamily";
 import { gamepadUsePrompt } from "@/game/controls/gamepad/gamepad-wording";
+
+/** Whether the local player holds shears. */
+function holdsShears(): boolean {
+  const { slots, selectedSlotIndex } = useInventoryStore.getState();
+  const held = slots[selectedSlotIndex];
+  return held ? getItemTypeDefinition(held.item_type_id).use_action?.kind === "shear" : false;
+}
 
 /** How often the aim is re-read for the hint: plenty for a label. */
 const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
@@ -21,7 +34,9 @@ const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
  * Under the crosshair, while it rests on a chest within reach: its name and
  * "Right click to open" (see chest-right-click.ts) — or on a crafting
  * station, "Right click to craft" (see `game/crafting/station-right-click.ts`),
- * or on an NPC, their name and "Right click to talk" (`game/npcs/`, which
+ * or on a bed, "Right click to set your spawn point" (`game/beds/`), or —
+ * shears in hand — on a woolly sheep, "Right click to shear"
+ * (`game/shearing/`), or on an NPC, their name and "Right click to talk" (`game/npcs/`, which
  * a right click on them does first) — the use button's name instead
  * while a gamepad plays. Polled like the farming hint, re-rendering only
  * when the aimed chest or station comes or goes.
@@ -48,9 +63,14 @@ export default function ChestTargetHint(): ReactNode {
           ? getBlockAtCell(...target.cell)
           : undefined;
       const npc = findAimedNpc(uid);
+      // A woolly sheep is offered to the shears in hand
+      const sheep = holdsShears() ? findAimedShearableMob(uid) : null;
       const next = npc
         ? describeNpcTarget(npc.npc_type_id, touch)
-        : (describeChestTarget(block) ?? describeCraftingStationTarget(block));
+        : (describeChestTarget(block) ??
+          describeCraftingStationTarget(block) ??
+          describeBedTarget(block, useSpawnPointStore.getState().position, touch) ??
+          (sheep ? describeShearTarget(sheep.mob_type_id, touch) : null));
       if (current?.title !== next?.title || current?.action !== next?.action) {
         current = next;
         setHint(next);

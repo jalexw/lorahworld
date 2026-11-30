@@ -29,6 +29,9 @@ import type {
   ConsumeInventoryItemRequest,
   CraftItemRequest,
   TalkToNpcRequest,
+  ShearMobRequest,
+  SleepInBedRequest,
+  DyeItemRequest,
   ChooseDialogOptionRequest,
   SuicideRequest,
   PlayEmoteRequest,
@@ -882,6 +885,45 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "talkToNpc",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a shearing into the socket's world (uid stamped, as above). */
+  public shearMob(socketId: string, request: ShearMobRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "shearMob",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a bed made the spawn point into the socket's world (uid stamped, as above). */
+  public sleepInBed(socketId: string, request: SleepInBedRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "sleepInBed",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a dyeing into the socket's world (uid stamped, as above). */
+  public dyeItem(socketId: string, request: DyeItemRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "dyeItem",
       request: { ...request, uid: association.uid },
     });
   }

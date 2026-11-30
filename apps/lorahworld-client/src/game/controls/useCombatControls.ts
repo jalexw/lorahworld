@@ -61,6 +61,8 @@ import {
 import { openAimedChest } from "@/game/chests/chest-controls";
 import { openAimedCraftingStation } from "@/game/crafting/station-controls";
 import { talkToAimedNpc } from "@/game/npcs/npc-controls";
+import { sleepInAimedBed } from "@/game/beds/bed-controls";
+import { shearAimedMob } from "@/game/shearing/shear-controls";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 import createMapEditorControls, {
@@ -111,7 +113,8 @@ export function canItemMine(
     useAction.kind === "equip" ||
     useAction.kind === "till" ||
     useAction.kind === "plant" ||
-    useAction.kind === "study"
+    useAction.kind === "study" ||
+    useAction.kind === "shear"
   ) {
     return true;
   }
@@ -143,12 +146,14 @@ export function canItemMine(
  * the aimed-at grid cell, eats one of a food item, drinks one of a potion,
  * casts a spell focus's secondary spell (the healing staff's self-mend) if
  * it has one, opens a grimoire (the skills dialog, on the spell it
- * teaches), tills the ground with a hoe, sows seeds on tilled soil, or
+ * teaches), tills the ground with a hoe, sows seeds on tilled soil, shears
+ * the aimed sheep with shears (see shearing/shear-controls.ts), or
  * lowers a drawn bow without loosing it — it does nothing for anything
  * else. Before any of that, an NPC under the crosshair is talked to (see
  * npcs/npc-controls.ts), a chest is opened (see
  * chests/chest-controls.ts), a crafting station opens the crafting dialog
- * at it (see crafting/station-controls.ts), and a ripe crop or a full bee
+ * at it (see crafting/station-controls.ts), a bed becomes the player's
+ * spawn point (see beds/bed-controls.ts), and a ripe crop or a full bee
  * hive is harvested, whatever is held (see farming-controls.ts). Block,
  * food and potion requests name the equipped slot, since the server takes
  * the block, the food or the potion out of the inventory.
@@ -349,8 +354,24 @@ export default function useCombatControls(): IGameActions {
           return;
         }
         // An NPC under the crosshair is talked to, whatever is held; a
-        // chest opens, and so does a crafting station, at its own recipes
-        if (talkToAimedNpc(uid, connection) || openAimedChest(uid) || openAimedCraftingStation(uid)) {
+        // chest opens, and so does a crafting station, at its own recipes;
+        // a bed becomes our spawn point here
+        if (
+          talkToAimedNpc(uid, connection) ||
+          openAimedChest(uid) ||
+          openAimedCraftingStation(uid) ||
+          sleepInAimedBed(uid, connection)
+        ) {
+          return;
+        }
+        // Shears clip the aimed sheep's fleece (and do nothing else)
+        if (useAction?.kind === "shear") {
+          if (now >= blockEditReadyAtMs && shearAimedMob(uid, connection, equippedSlot)) {
+            blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+            useLocalPlayerCombatStore
+              .getState()
+              .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+          }
           return;
         }
         // Farming: a ripe crop or full hive under the crosshair is
@@ -538,7 +559,8 @@ export default function useCombatControls(): IGameActions {
         useAction.kind === "equip" ||
         useAction.kind === "till" ||
         useAction.kind === "plant" ||
-        useAction.kind === "study"
+        useAction.kind === "study" ||
+        useAction.kind === "shear"
       ) {
         return;
       }

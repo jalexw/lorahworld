@@ -3,7 +3,7 @@
 // The rows of an item's wiki entry that come from its use action: a melee
 // weapon's strike, food's healing, a wearable's slot and print, and — through their
 // own modules — a block item's block, a bow, a hoe, seeds, a spell focus,
-// a grimoire and a potion.
+// a grimoire, a potion and the shears.
 
 import {
   DEFAULT_MELEE_STRIKE_ID,
@@ -22,6 +22,7 @@ import { buildPlaceBlockWikiStats } from "./block-item-wiki-stats";
 import { buildSpellItemWikiStats } from "./spell-focus-wiki-stats";
 import { buildGrimoireWikiStats } from "./grimoire-wiki-stats";
 import { buildPotionWikiStats } from "./potion-wiki-stats";
+import { buildShearsWikiStats } from "./shepherd-wiki-stats";
 import { formatDistance, formatRadiansAsDegrees, formatSeconds } from "./stat-formatting";
 
 function buildMeleeWikiStats(strike_id: MeleeStrikeId): WikiStat[] {
@@ -72,7 +73,7 @@ function buildWearableWikiStats(definition: ItemTypeDefinition): WikiStat[] {
       label: "Dye",
       value: wearable.tintable ? "Takes a dye" : "Fixed colour",
       hint: wearable.tintable
-        ? "The clothes a character starts in are dyed their default outfit colours from the character editor"
+        ? "Pick up a dye in the inventory and click it — carried or worn — to colour it; the clothes a character starts in are dyed their default outfit colours from the character editor"
         : "Always drawn in its own colour",
     },
     ...(wearable.pattern
@@ -131,5 +132,7 @@ export function buildItemUseActionWikiStats(
       return buildGrimoireWikiStats(definition);
     case "drink":
       return buildPotionWikiStats(use_action.potion_id);
+    case "shear":
+      return buildShearsWikiStats();
   }
 }

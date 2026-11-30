@@ -72,7 +72,7 @@ Client files (`apps/lorahworld-client/src/`):
 
 ## Adding a client→server event
 
-1. Create `SocketEvents/<Name>Request.ts` with the type and a Zod schema; export it from `SocketEvents/index.ts`.
+1. Create `SocketEvents/<Name>Request.ts` with the type and a Zod schema; export it from `SocketEvents/index.ts`. **Never name an event `use<Capital>…`** (`useBed`): the game server also runs in the client's Web Worker for offline play, and in dev Next's React Fast Refresh takes a call like `worlds.useBed(…)` for a hook and rewraps the function making it — the input silently never reaches the world. `socket-handlers/registry-names.test.ts` refuses such names.
 2. Add the signature to `ClientToServerEvents.ts` with a doc comment (semantics, gating, ack shape).
 3. If it reaches a world: add a `kind` to `TWorldInputMessage` in `world/world-messages.ts`, a queue/forwarder in `WorldManager` + `WorldHandle`, a queue entry in `game-loop/game-loop.ts`, a `case` in `process-inputs.ts`, and the resolving function in `packages/lorahworld-common/src/GameState/simulation/` (see the existing `apply-*.ts` files) wired through a one-line builder method.
 4. Write the handler module under `socket-handlers/<group>/` (parse, gate, forward — use `createWorldInputHandler` for a plain world input, `createAdminCommandHandler` for an acknowledged admin command) and add it to `socket-handlers/registry.ts`; the registry's type will not compile until you do.

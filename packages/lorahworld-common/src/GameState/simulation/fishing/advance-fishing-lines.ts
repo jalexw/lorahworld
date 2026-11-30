@@ -2,10 +2,11 @@
 //
 // Once a tick, every line out: dropped when its angler is gone, dead,
 // swimming, no longer interacting with the world (a spectator) or no
-// longer holds the rod it was cast with (a line goes with the rod), snapped when they are FISHING_LINE_MAX_LENGTH from the float;
-// otherwise a fish bites when its time comes (the float pulled under for
-// the bite's window) and gets away when the window passes unreeled, the
-// next bite rolled for later.
+// longer holding the rod it was cast with (a line goes with the rod), and
+// snapped once they are FISHING_LINE_MAX_LENGTH from the float; otherwise
+// a fish bites when its time comes (the float pulled under for the bite's
+// window) and gets away when the window passes unreeled, the next bite
+// rolled for later.
 
 import {
   FISHING_LINE_MAX_LENGTH,

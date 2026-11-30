@@ -54,6 +54,7 @@ import {
 } from "./water-ripples";
 import { rainRingDensity } from "./rain-rings";
 import RainSplashes from "./RainSplashes";
+import { drainWaterSplashRequests } from "./water-splash-requests";
 
 /** The longest frame the effects step through in one go (a hitch does not fling the spray). */
 const MAX_EFFECTS_STEP_SECONDS = 0.1 as const satisfies number;
@@ -131,6 +132,12 @@ export default function WaterEffects(): ReactElement {
       if (splash.id === localUid) {
         playSoundEffect(SPLASH_SOUNDS[splash.kind]);
       }
+    }
+    // Splashes asked for besides the bodies': fish biting at a float, a
+    // float landing (their sound is the asker's)
+    for (const request of drainWaterSplashRequests()) {
+      spawnSplashDroplets(dropletsRef.current, { id: "request", kind: "stroke", ...request });
+      pushWaterRipple(ripplesRef.current, { x: request.x, z: request.z, start: now, strength: request.strength });
     }
     writeWaterRippleUniform(ripplesRef.current, now, uniforms.uRipples.value);
 

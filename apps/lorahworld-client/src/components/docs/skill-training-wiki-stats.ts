@@ -24,6 +24,7 @@ import { FARMING_WIKI_HREF } from "./farming-wiki-stats";
 import { STATUS_EFFECTS_WIKI_HREF } from "./status-effect-wiki-stats";
 import { CRAFTING_POTIONS_WIKI_ANCHOR, CRAFTING_WIKI_HREF } from "./crafting-wiki-stats";
 import { describeBrewingExperience } from "./potion-wiki-stats";
+import { FISHING_WIKI_HREF, describeFishingExperience } from "./fishing-wiki-stats";
 
 /** The "Trained by" row: the rate of the tree's experience source. */
 export function describeTraining(tree: SkillTreeDefinition): WikiStat {
@@ -59,6 +60,11 @@ export function describeTraining(tree: SkillTreeDefinition): WikiStat {
       value: describeBrewingExperience(),
       hint: `${tree.experience_source} (An extra flask from a lucky brew earns nothing more.)`,
     },
+    fishing: {
+      label: "Trained by",
+      value: describeFishingExperience(),
+      hint: `${tree.experience_source} (A second fish on the line earns nothing more.)`,
+    },
   };
   return rates[tree.training];
 }
@@ -86,6 +92,7 @@ const SKILL_TREE_TRAINING_WIKI_LINKS: Readonly<
   harvesting: { href: FARMING_WIKI_HREF, label: "Farming" },
   player_enchanting: { href: STATUS_EFFECTS_WIKI_HREF, label: "Status effects" },
   brewing: { href: `${CRAFTING_WIKI_HREF}#${CRAFTING_POTIONS_WIKI_ANCHOR}`, label: "Potions" },
+  fishing: { href: FISHING_WIKI_HREF, label: "Fishing" },
 };
 
 /** The page a tree's training is explained on, or null. */

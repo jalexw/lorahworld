@@ -35,6 +35,7 @@ import {
 } from "./firstPersonHeldItemPose";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import HeldBowDrawContext from "./bow/HeldBowDrawContext";
+import HeldItemHolderContext, { type IHeldItemHolder } from "./held-item-holder";
 import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
 import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import { getBowAimWeight } from "@/game/archery/bow-draw-state";
@@ -107,6 +108,12 @@ export default function FirstPersonHeldItem(): ReactElement | null {
         drawHandColor: skinColor,
       }),
     [skinColor],
+  );
+  // The view model's hand is the local player's own (a fishing rod says
+  // where its tip is, for the line out to its float)
+  const holder = useMemo(
+    (): IHeldItemHolder => ({ uid: player.uid, view: "first_person" }),
+    [player.uid],
   );
   // The sleeve is whatever is worn on the torso (bare skin when nothing is),
   // exactly as the third-person rig paints it
@@ -251,9 +258,11 @@ export default function FirstPersonHeldItem(): ReactElement | null {
             <group
               rotation={[getHeldItemForwardTiltRadians(shownItemTypeId), 0, 0]}
             >
-              <HeldBowDrawContext.Provider value={bowDraw}>
-                <HeldItemModel item_type_id={shownItemTypeId} />
-              </HeldBowDrawContext.Provider>
+              <HeldItemHolderContext.Provider value={holder}>
+                <HeldBowDrawContext.Provider value={bowDraw}>
+                  <HeldItemModel item_type_id={shownItemTypeId} />
+                </HeldBowDrawContext.Provider>
+              </HeldItemHolderContext.Provider>
             </group>
           )}
         </group>

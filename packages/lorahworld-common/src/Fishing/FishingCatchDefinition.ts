@@ -30,6 +30,8 @@ export interface IFishingHabitat {
 
 export interface IFishingCatchDefinition {
   readonly catch_id: FishingCatchId;
+  /** What the catch is called when it comes up ("Perch", "Sodden Stick"). */
+  readonly display_name: string;
   readonly kind: FishingCatchKind;
   /** The item the catch is. */
   readonly item_type_id: ItemTypeId;

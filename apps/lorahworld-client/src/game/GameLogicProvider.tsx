@@ -28,6 +28,7 @@ import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
 import useHandleEquipmentEvents from "@/game/hooks/useHandleEquipmentEvents";
 import useHandleHeldItemEvents from "@/game/hooks/useHandleHeldItemEvents";
 import useHandleSpawnPointEvents from "@/game/hooks/useHandleSpawnPointEvents";
+import useHandleFishingEvents from "@/game/hooks/useHandleFishingEvents";
 import useHandlePlayerEmotedEvent from "@/game/hooks/useHandlePlayerEmotedEvent";
 import useSyncHeldItemSelection from "@/game/hooks/useSyncHeldItemSelection";
 import useHandleSkillEvents from "@/game/hooks/useHandleSkillEvents";
@@ -77,6 +78,7 @@ function GameLogicAfterControllerConnected({
   // What everyone holds in their hand, and telling the world what we hold
   useHandleHeldItemEvents();
   useHandleSpawnPointEvents();
+  useHandleFishingEvents();
   useSyncHeldItemSelection();
   // Everyone's emotes, played on their rigs and worded in the chat
   useHandlePlayerEmotedEvent();

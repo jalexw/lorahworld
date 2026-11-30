@@ -59,8 +59,9 @@ carries `breath` while it is not full for the HUD's bubbles
 `water_breathing` status effect (a potion of water breathing, see
 `crafting-and-potions`) is stepped as if above water — `breathesWater`
 (`StatusEffects/combat-effects.ts`) — so their breath refills and never runs
-out. Since nothing keeps a body afloat (`movement-physics`), deep water is
-walked out of along the bottom — or drowned in.
+out. In deep water a player swims (`movement-physics`): afloat their eyes
+are clear of the surface and they breathe; a diver (holding crouch) holds
+their breath, and drowns if they stay down.
 
 Mobs keep to the shallows: `mobFootingAt` refuses a step into water deeper
 than `MOB_MAX_WADING_DEPTH` (0.5) unless it is no deeper than where the mob

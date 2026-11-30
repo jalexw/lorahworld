@@ -11,6 +11,7 @@ import type { FishingCatchId } from "../FishingCatchId";
 export const FISH_CATCHES = {
   perch: {
     catch_id: "perch",
+    display_name: "Perch",
     kind: "fish",
     item_type_id: "perch",
     quantity: 1,
@@ -23,6 +24,7 @@ export const FISH_CATCHES = {
   },
   trout: {
     catch_id: "trout",
+    display_name: "Trout",
     kind: "fish",
     item_type_id: "trout",
     quantity: 1,
@@ -35,6 +37,7 @@ export const FISH_CATCHES = {
   },
   bass: {
     catch_id: "bass",
+    display_name: "Bass",
     kind: "fish",
     item_type_id: "bass",
     quantity: 1,
@@ -47,6 +50,7 @@ export const FISH_CATCHES = {
   },
   salmon: {
     catch_id: "salmon",
+    display_name: "Salmon",
     kind: "fish",
     item_type_id: "salmon",
     quantity: 1,
@@ -58,6 +62,7 @@ export const FISH_CATCHES = {
   },
   pufferfish: {
     catch_id: "pufferfish",
+    display_name: "Pufferfish",
     kind: "fish",
     item_type_id: "pufferfish",
     quantity: 1,
@@ -66,6 +71,7 @@ export const FISH_CATCHES = {
   },
   moonfish: {
     catch_id: "moonfish",
+    display_name: "Moonfish",
     kind: "fish",
     item_type_id: "moonfish",
     quantity: 1,
@@ -74,6 +80,7 @@ export const FISH_CATCHES = {
   },
   golden_carp: {
     catch_id: "golden_carp",
+    display_name: "Golden Carp",
     kind: "fish",
     item_type_id: "golden_carp",
     quantity: 1,

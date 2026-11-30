@@ -43,6 +43,13 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   bow_release: async (): Promise<AnimationClipConfig<"bow_release">> => {
     return await import('./clips/bow-release').then(mod => mod.default)
   },
+  // Casting a fishing line and reeling it in (upper body, like the bow's)
+  fishing_cast: async (): Promise<AnimationClipConfig<"fishing_cast">> => {
+    return await import('./clips/fishing/fishing-cast').then(mod => mod.default)
+  },
+  fishing_reel: async (): Promise<AnimationClipConfig<"fishing_reel">> => {
+    return await import('./clips/fishing/fishing-reel').then(mod => mod.default)
+  },
   // Afloat: treading water, the breaststroke and (sprinting) the front
   // crawl — the strokes lie the body forward at the rig's own waterline
   treading_water: async (): Promise<AnimationClipConfig<"treading_water">> => {

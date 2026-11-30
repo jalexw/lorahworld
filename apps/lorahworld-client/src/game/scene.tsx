@@ -13,6 +13,7 @@ import DroppedItemsRenderer from "./world/items/DroppedItemsRenderer";
 import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
 import WorldAtmosphere from "./world/atmosphere/WorldAtmosphere";
 import WaterEffects from "./world/water/WaterEffects";
+import FishingLines from "./world/fishing/FishingLines";
 import Birds from "./world/birds/Birds";
 import AmbientLife from "./world/life/AmbientLife";
 import AmbienceAudio from "./audio/ambience/AmbienceAudio";
@@ -49,6 +50,8 @@ function Scene(): ReactElement {
       <CombatEffectsRenderer />
       {/** Animates the water and the splashes bodies make in it */}
       <WaterEffects />
+      {/** Fishing lines out: each float on the water and the line to its rod */}
+      <FishingLines />
       {/** Flocks and perched birds by day, bats by night (cosmetic, seeded) */}
       <Birds />
       {/** Fireflies, butterflies, falling leaves, campfire smoke, cave dust (cosmetic, seeded) */}

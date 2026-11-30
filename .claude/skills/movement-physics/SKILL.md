@@ -1,6 +1,6 @@
 ---
 name: movement-physics
-description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody, the incrementally indexed client world collision) and the server's sub-stepped simulation, wading through water and sinking in it, the parkour test world and suites, and the sprint-through-the-world e2e suite. Use when the user mentions movement, physics, collision, flying, no-clip or a spectator's flight, water movement, wading, swimming or sinking, buoyancy, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
+description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody, the incrementally indexed client world collision) and the server's sub-stepped simulation, wading through shallow water and swimming in deep water (floating at the surface, diving, kicking up, hauling out onto a bank), the parkour and lake test worlds and suites, and the sprint-through-the-world e2e suite. Use when the user mentions movement, physics, collision, flying, no-clip or a spectator's flight, water movement, wading, swimming, diving, floating, treading water, climbing out of water, sinking, buoyancy, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
 ---
 
 # Movement physics
@@ -106,32 +106,79 @@ server's check and the client's `local-block-edit-checks.ts`) refuses a
 solid block anywhere from the feet to the top of the head (horizontally
 the wider combat hitbox).
 
-## Water (`physics/water/water-movement.ts`)
+## Water and swimming (`physics/water/`)
 
 Open water (the `heightfield` tiles' water, see `terrain`) reaches the step
 through `IWorldCollision.sampleWaterLevel` — built from the same terrain
 index as the ground, on the server (`ground-sampler.ts`) and the client
 (`createWorldCollision`) alike, so prediction agrees. `updatePlayerPosition`
 measures the body's **submersion** (`bodySubmersion`: the fraction of its
-height under the surface at its centre) and then:
+height under the surface at its centre) and decides whether it **swims**.
 
-- multiplies the target speed by `waterSpeedMultiplier` (knee-deep costs
-  about a quarter, waist-deep and over `WATER_MIN_SPEED_MULTIPLIER` 0.45);
-- weakens a jump (and a sprint-jump's boost) by `waterJumpMultiplier` —
-  wading still jumps freely;
-- applies gravity through `applyWaterGravity`: `WATER_BUOYANCY` (0.82)
-  cancels most of it, `WATER_VERTICAL_DRAG` drags on the rise and fall,
-  and a body at least half under sinks no faster than
-  `WATER_MAX_SINK_SPEED`.
+**Wading** (`water-movement.ts`) — a body standing on the bottom of water
+shallower than it floats in:
 
-Nothing keeps a body afloat: in water deeper than it is tall it sinks to
-the bottom and walks out along it, and a jump from the bottom of deep
-water never reaches the surface (`water.test.ts`). Holding the breath and
-drowning are the server's (`physics/water/breath.ts`, see
-`combat-and-mobs`). The ice over frozen water is ground like any other —
+- the target speed × `waterSpeedMultiplier` (knee-deep costs about a
+  quarter, waist-deep and over `WATER_MIN_SPEED_MULTIPLIER` 0.45);
+- a jump (and a sprint-jump's boost) × `waterJumpMultiplier` — wading still
+  jumps freely;
+- gravity through `applyWaterGravity`: `WATER_BUOYANCY` (0.82) cancels most
+  of it, `WATER_VERTICAL_DRAG` drags on the rise and fall, and a body at
+  least half under sinks no faster than `WATER_MAX_SINK_SPEED`.
+
+**Swimming** (`swimming.ts`) — `resolveSwimState`: a body at least
+`SWIM_ENTRY_SUBMERSION` (0.45) under, in water deeper than its float line
+(what it stands on — `bodySupportHeight` — lies below `level −
+SWIM_FLOAT_SUBMERSION × height`), measured as the *standing* body. A swimmer:
+
+- floats with `SWIM_FLOAT_SUBMERSION` (0.62) of its height under — the
+  waterline at the neck, under every rig's eyes (three quarters up), so it
+  breathes; water shallower than that is waded through on the bottom;
+- moves vertically by `swimVerticalVelocity`, no gravity: closing
+  `SWIM_VERTICAL_BLEND` (0.12) of the gap per step to the speed the water
+  wants — toward its float line at `SWIM_FLOAT_STIFFNESS` per unit away,
+  capped at `SWIM_FLOAT_SPEED` up / `SWIM_SETTLE_SPEED` down; holding jump
+  (`swimVerticalIntent` "rise") rides `SWIM_TREAD_LIFT` higher at up to
+  `SWIM_RISE_SPEED`; holding crouch ("dive") sinks at `SWIM_DIVE_SPEED` —
+  a swimmer never crouches (`stepPlayerMovement` resolves the crouch with
+  the key let go while swimming, so only a low ceiling crouches one, and
+  the crouched input never slows the swim);
+- swims at `SWIM_SPEED_MULTIPLIER` (0.6) of the walking target (diving
+  too), sprinting × `SPRINT_SPEED_MULTIPLIER` for its stamina like a run,
+  with `SWIM_FRICTION` (4/s, scaled by the player's friction multiplier)
+  on the horizontal speed, and stops dead under `STOP_SPEED` like a body on
+  the ground;
+- is never planted on the bottom (`stepBodyPosition` sees it off the
+  ground); a plunge from a height is slowed within a couple of blocks.
+
+**Hauling out** — `isClimbingOutOfWater`, whatever the regime: a body in
+the water (feet under `SWIM_CLIMB_MAX_FEET_ABOVE_WATER` over the surface)
+holding jump and pushing along its wish direction against something
+(`isBodyObstructed` `SWIM_CLIMB_PROBE_DISTANCE` ahead) that a body with its
+feet `SWIM_CLIMB_LEDGE_FEET_ABOVE_WATER` over the water would stand on is
+hauled up at `SWIM_CLIMB_SPEED` until it steps on — banks and piers up to
+about a block over the water; a two-block wall is out of reach.
+
+`stepPlayerMovement`'s result has `swimming` (the server stores it on the
+movement data and broadcasts it in `playerMoved`; the prediction engine's
+`isPlayerSwimming`), which drives the client's swimming animations, stroke
+splashes and the touch buttons' Swim up / Dive. Tests: `water/water.test.ts`
+(wading), `water/swimming.test.ts` (the float, eyes clear, diving without
+crouching, rising and treading higher, a plunge, the swim and crawl
+speeds, hauling out onto a pier a block up but not two, wading out up a
+shore), the server's `game-loop/SwimmingE2E.test.ts` (the lake test world
+through the real loop with a client predicting beside it: wading in and
+swimming out, diving and floating back, hauling out onto the pier — the
+prediction exact, swimming included) and `GameTickDrowning.test.ts`.
+
+Holding the breath and drowning are the server's (`physics/water/breath.ts`,
+see `combat-and-mobs`): a swimmer at its float line breathes, a diver holds
+its breath. The ice over frozen water is ground like any other —
 floes too: where a frozen sea breaks up, single columns of a tile are ice
 (`water.frozen_exceptions`, see `terrain`), and a point on a floe's edge
-counts as ice, so a body overlapping a floe at all stands on it.
+counts as ice, so a body overlapping a floe at all stands on it. The lake
+test world (`TestWorlds/lake-test-world.ts`, `DEFAULT_WORLD_ID=test-lake`)
+is the place to try it all: a beach, deep water and a pier.
 
 ## Status effects on movement (`physics/PlayerMovementEffects.ts`)
 

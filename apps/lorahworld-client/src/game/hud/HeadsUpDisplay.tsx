@@ -30,6 +30,7 @@ import ChatOverlay from "./ChatOverlay";
 import Crosshair from "./Crosshair";
 import FarmTargetHint from "./farming/FarmTargetHint";
 import ChestTargetHint from "./chest/ChestTargetHint";
+import FishingHint from "./fishing/FishingHint";
 import DamageVignette from "./DamageVignette";
 import UnderwaterOverlay from "./UnderwaterOverlay";
 import DeathOverlay from "./DeathOverlay";
@@ -182,6 +183,7 @@ export function HeadsUpDisplay(): ReactElement {
         {/* "Right click to open" under the crosshair on a chest (or to
             craft, on a crafting station) */}
         <ChestTargetHint />
+        <FishingHint />
 
         {/* A bow's draw charge ring and the arrows left, around the crosshair */}
         <BowDrawIndicator />

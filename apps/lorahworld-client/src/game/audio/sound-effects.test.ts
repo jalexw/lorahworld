@@ -10,8 +10,18 @@ import {
 
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
-/** The water sounds that repeat as a body moves through it: quiet ones. */
-const REPEATING_WATER_SOUNDS: readonly SoundEffectId[] = ["wade", "swim_stroke"];
+/**
+ * The sounds that repeat as a body moves through the water, and the
+ * angler's own small ones (a float's plop, a fish getting away, the reel):
+ * quiet ones.
+ */
+const REPEATING_WATER_SOUNDS: readonly SoundEffectId[] = [
+  "wade",
+  "swim_stroke",
+  "float_plop",
+  "fish_escaped",
+  "fishing_reel",
+];
 
 describe("SOUND_EFFECTS registry", () => {
   test("covers the combat sounds, the strikes, the spell effects, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming, crafting and potions, the water, arriving in a world, a whisper arriving, and the shepherd's shearing, dyeing and bed", () => {
@@ -31,7 +41,13 @@ describe("SOUND_EFFECTS registry", () => {
       "earthshaker",
       "eat_food",
       "equip_swap",
+      "fish_bite",
+      "fish_caught",
+      "fish_escaped",
+      "fishing_cast",
+      "fishing_reel",
       "flame_roar",
+      "float_plop",
       "frost_chime",
       "gravity_hum",
       "ground_rumble",

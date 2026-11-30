@@ -616,13 +616,18 @@ stairs, one-block hallway, tunnel, gap, corner, beam — laid out by
 `parkourCourseLayout()`; see `movement-physics`) and `test-farm` (flat
 grass with wheat at every growth stage beside bare tilled soil, bee hives at
 every fill stage beside a flower bed, and a lone full hive — laid out by
-`farmTestWorldLayout()`; see `farming`). They resolve
+`farmTestWorldLayout()`; see `farming`) and `test-lake` (grassland at
+height 1 round spawn, a sandy beach shelving into a lake of open water at 0
+that turns six blocks deep, and a stone pier out over the deep water with
+its deck a block above the surface — laid out by `lakeTestWorldLayout()`
+and `lakeTestWorldGroundHeight`; heightfield tiles, so the water is real
+open water; see `movement-physics` and `fishing`). They resolve
 through the generator registry but are excluded from `listTerrainGenerators()`;
 the wiki documents them separately from `listTestWorldTerrainGenerators()`.
 
 Use one in-process (`packages/lorahworld-game-server/src/tests/test-world-harness.ts`
 runs the real loop against them with real movement inputs, as
-`TestWorldsE2E.test.ts`, `ParkourE2E.test.ts` and `FarmingE2E.test.ts` do) or boot a server
+`TestWorldsE2E.test.ts`, `ParkourE2E.test.ts`, `FarmingE2E.test.ts`, `SwimmingE2E.test.ts` and `GameTickFishing.test.ts` do) or boot a server
 into one with `DEFAULT_WORLD_ID=test-bridge` (with `DEFAULT_TERRAIN_GENERATOR`
 unset the config loader picks up the fixture's generator). Adding a test
 world is one fixture module (world + generator) plus a `registry.ts` entry.

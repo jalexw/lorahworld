@@ -2,6 +2,7 @@
 
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -20,6 +21,7 @@ import useCharacterOpacityFade from "@/game/hooks/useCharacterOpacityFade";
 import { usePlayerIsDead } from "@/game/hooks/usePlayerAlive";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
+import HeldItemHolderContext, { type IHeldItemHolder } from "@/game/items/held-item-holder";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
@@ -184,17 +186,21 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
   // What they hold, as the server announced it: their sword, their staff,
   // their torch (and its light round them)
   const heldItemTypeId = usePlayerHeldItem(uid);
+  // ...and whose hand it is in (a fishing rod says where its tip is)
+  const holder = useMemo((): IHeldItemHolder => ({ uid, view: "world" }), [uid]);
 
   return (
-    <CharacterModel
-      ref={modelRef}
-      appearance={resolvedAppearance}
-      equipment={equipment}
-      heldItemTypeId={heldItemTypeId}
-    >
-      <RemotePlayerHealthBar uid={uid} heightAboveBase={overheadAnchorHeight} />
-      <PlayerStatusEffectVisuals uid={uid} appearance={resolvedAppearance} />
-    </CharacterModel>
+    <HeldItemHolderContext.Provider value={holder}>
+      <CharacterModel
+        ref={modelRef}
+        appearance={resolvedAppearance}
+        equipment={equipment}
+        heldItemTypeId={heldItemTypeId}
+      >
+        <RemotePlayerHealthBar uid={uid} heightAboveBase={overheadAnchorHeight} />
+        <PlayerStatusEffectVisuals uid={uid} appearance={resolvedAppearance} />
+      </CharacterModel>
+    </HeldItemHolderContext.Provider>
   );
 }
 

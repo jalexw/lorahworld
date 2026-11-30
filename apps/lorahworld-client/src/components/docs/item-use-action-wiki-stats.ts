@@ -23,6 +23,7 @@ import { buildSpellItemWikiStats } from "./spell-focus-wiki-stats";
 import { buildGrimoireWikiStats } from "./grimoire-wiki-stats";
 import { buildPotionWikiStats } from "./potion-wiki-stats";
 import { buildShearsWikiStats } from "./shepherd-wiki-stats";
+import { buildFishingRodWikiStats } from "./fishing-wiki-stats";
 import { formatDistance, formatRadiansAsDegrees, formatSeconds } from "./stat-formatting";
 
 function buildMeleeWikiStats(strike_id: MeleeStrikeId): WikiStat[] {
@@ -134,5 +135,7 @@ export function buildItemUseActionWikiStats(
       return buildPotionWikiStats(use_action.potion_id);
     case "shear":
       return buildShearsWikiStats();
+    case "fish":
+      return buildFishingRodWikiStats();
   }
 }

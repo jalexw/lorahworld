@@ -154,6 +154,9 @@ describe("fishing", () => {
     const escaped = waitFor(builder, (entries) => entries.some((entry) => entry.reason === "escaped"), window_ticks + 2);
     expect(escaped.at(-1)!.line?.biting).toBe(false);
     waitFor(builder, (entries) => entries.some((entry) => entry.reason === "bite"));
+    // ...and that one can be landed
+    reel(builder);
+    expect(builder.drainFishingLog().map((entry) => entry.reason)).toEqual(["caught"]);
   });
 
   test("casts only at open water within reach, with a rod, out of the water", () => {

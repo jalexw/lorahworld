@@ -315,3 +315,18 @@ export {
   emoteWikiAnchorId,
   listEmoteWikiEntries,
 } from "./emote-wiki-stats";
+export {
+  FISHING_WIKI_HREF,
+  FISHING_HOW_TO_WIKI_ANCHOR,
+  FISHING_SWIMMING_WIKI_ANCHOR,
+  FISHING_WATERS_WIKI_ANCHOR,
+  FISHING_CATCHES_WIKI_ANCHOR,
+  FISHING_WIKI_WATERS,
+  fishingCatchWikiAnchorId,
+  buildFishingRodWikiStats,
+  describeFishingCatchShares,
+  describeFishingExperience,
+  describeFishingWaterKinds,
+  describeItemFishingSources,
+  describeWhereCatchBites,
+} from "./fishing-wiki-stats";

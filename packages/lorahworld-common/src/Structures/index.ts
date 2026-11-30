@@ -14,6 +14,8 @@ export type {
   IStructureDefinition,
   IFixedStructureDefinition,
   ICastleStructureDefinition,
+  IVillageStructureDefinition,
+  IVillageSite,
   IStructurePlan,
   IStructureSite,
   IStructureSiteGround,
@@ -27,18 +29,23 @@ export {
 export { GOBLIN_CAMP } from "./structures/goblin-camp";
 export { WIZARD_TOTEM, WIZARD_TOTEM_HEIGHT } from "./structures/wizard-totem";
 export { ABANDONED_CASTLE } from "./structures/abandoned-castle";
+export { VILLAGE } from "./structures/village";
+export { TOWN } from "./structures/town";
 export {
   structureBlocks,
   structureBlocksInChunk,
   structureFootprint,
   isCellInStructureClearing,
   isCellInAnyStructureClearing,
+  isCellKeptBareByStructure,
+  isMultiChunkStructure,
 } from "./structure-blocks";
 export {
   STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS,
   STRUCTURE_GUARD_LEASH_RADIUS,
   HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS,
   ABANDONED_CASTLE_SPAWN_EXCLUSION_CHUNKS,
+  VILLAGE_SPAWN_EXCLUSION_CHUNKS,
 } from "./structure-constants";
 export type { IAbandonedCastleSpec } from "./castle/AbandonedCastleSpec";
 export {

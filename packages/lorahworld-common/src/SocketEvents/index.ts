@@ -352,3 +352,5 @@ export type { DyeItemRequest } from './DyeItemRequest';
 
 export { createAnnounceSpawnPointUpdatedEventSchema } from './AnnounceSpawnPointUpdatedEvent';
 export type { AnnounceSpawnPointUpdatedEvent } from './AnnounceSpawnPointUpdatedEvent';
+export { createAnnounceQuestLogEventSchema } from './AnnounceQuestLogEvent';
+export type { AnnounceQuestLogEvent } from './AnnounceQuestLogEvent';

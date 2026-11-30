@@ -266,6 +266,16 @@
       "import": "./dist/Npcs/index.js",
       "require": "./dist/Npcs/index.js"
     },
+    "./Quests": {
+      "types": "./dist/Quests/index.d.ts",
+      "import": "./dist/Quests/index.js",
+      "require": "./dist/Quests/index.js"
+    },
+    "./Villages": {
+      "types": "./dist/Villages/index.d.ts",
+      "import": "./dist/Villages/index.js",
+      "require": "./dist/Villages/index.js"
+    },
     "./Npcs/*": {
       "types": "./dist/Npcs/*.d.ts",
       "import": "./dist/Npcs/*.js",

@@ -174,6 +174,12 @@ import {
   forgetNpcConversation,
   type INpcDialogOpts,
   type TNpcLogEntry,
+  setPlayerQuestLog,
+  postVillageResidentsIfDue,
+  creditPlayerQuestKill,
+  creditPlayersQuestDungeonClear,
+  type IQuestSimulationOpts,
+  type TQuestLogEntry,
   resolvePlayEmote,
   forgetPlayerEmote,
   type TEmoteLogEntry,
@@ -304,6 +310,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private spawnPointLog: TSpawnPointLogEntry[] = [];
   /** Fishing lines cast, biting, reeled in or lost (see simulation/fishing/); drained per tick. */
   private fishingLog: TFishingLogEntry[] = [];
+  /** Quest logs changed and quest lines for a player's chat (see simulation/quests/); drained per tick. */
+  private questLog: TQuestLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -488,6 +496,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     startPlayerTutorial(this.state, uid, restored.tutorial);
     // The dungeons they have cleared, which the overworld's rifts ask after
     setPlayerDungeonsCleared(this.state, uid, restored.dungeons_cleared);
+    // Their quests — and the client hears its log on arrival
+    setPlayerQuestLog(this.state, uid, restored.quests);
+    this.questLog.push({ kind: "questLogUpdated", uid });
     // The beds they sleep in — and, if one of them is here, they hear so
     setPlayerSpawnPoints(this.state, uid, restored.spawn_points);
     const bed = getPlayerSpawnCellInWorld(this.state, uid);
@@ -553,6 +564,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     forgetPlayerEmote(this._state, uid);
     setPlayerDungeonsCleared(this._state, uid, []);
     setPlayerSpawnPoints(this._state, uid, []);
+    setPlayerQuestLog(this._state, uid, { active: [], completed: [] });
     // A line out goes with its angler (everyone's client drops it with them)
     clearFishingLine(this._state, uid);
     if (this._state.latest_player_inputs) {
@@ -1120,6 +1132,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         if (source.kind === "player" && creditTutorialDefeat(this._state, mob, source)) {
           this.tutorialLog.push({ kind: "tutorialProgress", uid: source.uid });
         }
+        // ...and towards its killer's quests that ask for it
+        if (source.kind === "player") {
+          creditPlayerQuestKill(this.questSimulationOpts(), source.uid, mob.mob_type_id);
+        }
       },
       // A shot spends an arrow; a missed arrow is left lying on the ground
       logInventory: (entry: TInventoryLogEntry): void => {
@@ -1244,9 +1260,34 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     resolveCraftItem(this.craftingSimulationOpts(), request);
   }
 
-  /** See simulation/npcs/: the talk's own log, and the tutorial's and inventory's for what replies do. */
+  /** See simulation/quests/: the quests' own log, and the inventory's and combat log's for rewards. */
+  protected questSimulationOpts(): IQuestSimulationOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logger: this.logger,
+      logQuest: (entry: TQuestLogEntry): void => {
+        this.questLog.push(entry);
+      },
+      logInventory: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
+      },
+      logCombat: (entry: TCombatLogEntry): void => {
+        this.combatLog.push(entry);
+      },
+    };
+  }
+
+  public drainQuestLog(): readonly TQuestLogEntry[] {
+    const entries: TQuestLogEntry[] = this.questLog;
+    this.questLog = [];
+    return entries;
+  }
+
+  /** See simulation/npcs/: the talk's own log, and the tutorial's, inventory's and quests' for what replies do. */
   protected npcDialogOpts(): INpcDialogOpts {
     return {
+      ...this.questSimulationOpts(),
       state: this._state,
       log: (entry: TNpcLogEntry): void => {
         this.npcLog.push(entry);
@@ -1604,6 +1645,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     spawnStructureGarrisonsIfDue(this.combatSimulationOpts());
   }
 
+  /**
+   * Bring out the people of the villages players are near, and send those
+   * of villages nobody is near home (see simulation/villages/).
+   */
+  public maybePostVillageResidents(): void {
+    postVillageResidentsIfDue({
+      state: this._state,
+      config: this.config,
+      log: (entry: TNpcLogEntry): void => {
+        this.npcLog.push(entry);
+      },
+    });
+  }
+
   /** Roll the world's weather forward one tick (see Atmosphere/weather-simulation.ts). */
   public advanceWeather(): void {
     const result = advanceWeather({
@@ -1692,6 +1747,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       },
       logBlockEdit: (entry: TBlockEditLogEntry): void => {
         this.blockEditLog.push(entry);
+      },
+      // Everyone taking part in a dungeon as it falls counts it for their quests
+      onDungeonCleared: (uids: readonly string[]): void => {
+        creditPlayersQuestDungeonClear(this.questSimulationOpts(), uids);
       },
     };
   }

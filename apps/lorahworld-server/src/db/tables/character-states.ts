@@ -12,6 +12,7 @@ import type { PlayerSkills } from "@lorahworld/common/SkillTrees";
 import type { TutorialProgress } from "@lorahworld/common/Tutorial";
 import type { DungeonTypeId } from "@lorahworld/common/Dungeons";
 import type { IPlayerSpawnPoint } from "@lorahworld/common/player";
+import type { IQuestLog } from "@lorahworld/common/Quests";
 
 /**
  * One row per character that has left a game world: what they carry back in
@@ -42,6 +43,8 @@ export interface CharacterStatesTable {
   dungeons_cleared: JSONColumnType<DungeonTypeId[]> | null;
   /** The beds the character has made their spawn point, one per world; null for none. */
   spawn_points: JSONColumnType<IPlayerSpawnPoint[]> | null;
+  /** The character's quest log ({ active, completed }); null for none. */
+  quests: JSONColumnType<IQuestLog> | null;
   saved_at: ColumnType<Date, string | undefined, string | undefined>;
 }
 

@@ -37,6 +37,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     npcsInWorld: () => {},
     npcDialog: () => {},
     spawnPointUpdated: () => {},
+    questLog: () => {},
     fishingLineUpdated: () => {},
   };
 

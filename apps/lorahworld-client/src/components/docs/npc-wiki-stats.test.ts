@@ -33,9 +33,18 @@ describe("the People page's entries", () => {
     expect(listNpcTutorialSteps(getNpcTypeDefinition("pip"))).toEqual([]);
   });
 
-  test("say where they are found", () => {
+  test("say where they are found: the vale's people in the vale, the villagers in the villages", () => {
     for (const npc of listNpcTypes()) {
-      expect(buildNpcWikiStats(npc)[0]).toMatchObject({ label: "Found in", value: TUTORIAL_WORLD_NAME });
+      const village: boolean = npc.npc_type_id.startsWith("village_") || npc.npc_type_id === "watch_captain";
+      expect(buildNpcWikiStats(npc)[0]).toMatchObject({ label: "Found in", ...(village ? {} : { value: TUTORIAL_WORLD_NAME }) });
     }
+    expect(buildNpcWikiStats(getNpcTypeDefinition("village_elder"))[0]!.value).toBe("every village, the spawn town");
+    expect(buildNpcWikiStats(getNpcTypeDefinition("village_hunter"))[0]!.value).toBe("75% of villages, the spawn town");
+  });
+
+  test("list the quests a villager gives, and what they pay", () => {
+    const quests = buildNpcWikiStats(getNpcTypeDefinition("village_hunter")).find((stat) => stat.label === "Quests");
+    expect(quests?.value).toBe("Slime Trouble, Goblin Raiders, The Old Bear");
+    expect(listNpcGiftLinks(getNpcTypeDefinition("village_hunter")).map((link) => link.label)).toContain("Longbow");
   });
 });

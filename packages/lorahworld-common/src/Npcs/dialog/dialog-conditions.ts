@@ -2,12 +2,15 @@
 //
 // Walking a dialog tree for one player: which node a conversation with an
 // NPC begins at, and which of a node's replies they are offered — from
-// what the conditions ask after (their tutorial step, what they carry).
+// what the conditions ask after (their tutorial step, what they carry,
+// where their quests stand).
 // Pure: the server builds the context from the game state, the tests by
 // hand.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { TutorialStepId } from "@/Tutorial/steps/TutorialStep";
+import type { QuestId } from "@/Quests/QuestId";
+import type { TQuestStatus } from "@/Quests/quest-status";
 import type {
   IDialogChoice,
   IDialogDefinition,
@@ -21,6 +24,8 @@ export interface IDialogContext {
   readonly tutorial_step_id: TutorialStepId | null;
   /** How many of an item they carry. */
   readonly countItem: (item_type_id: ItemTypeId) => number;
+  /** Where a quest stands for them (`available` for anyone without a quest log). */
+  readonly questStatus?: (quest_id: QuestId) => TQuestStatus;
 }
 
 export function isDialogConditionMet(
@@ -38,6 +43,8 @@ export function isDialogConditionMet(
       );
     case "lacks_item":
       return context.countItem(condition.item_type_id) <= 0;
+    case "quest_status":
+      return condition.statuses.includes(context.questStatus?.(condition.quest_id) ?? "available");
   }
 }
 

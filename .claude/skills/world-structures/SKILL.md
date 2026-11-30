@@ -1,6 +1,6 @@
 ---
 name: world-structures
-description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth, and the multi-chunk abandoned castles rolled from the Demon King's castle plan, with their loot chests and loot tables, dressed with the castle blocks — weathered masonry, carved bands, arrow slits, a raised portcullis, banners, suits of armour, weapon racks, ivy and cobwebs), fixed and rolled (castle) layouts, the CAMPFIRE / WIZARD_TOTEM blocks, where the biome generators place them (spacing, spawn exclusion, castles judging the ground under their whole footprint and raising a plinth over it; biome_v2 levelling the smooth ground under a camp's or totem's clearing) and the clearing they keep around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins or abandoned castles spawning in the world, what a castle is dressed with (its character, ivy, banners, armour, arrow slits, the portcullis), loot chests or loot tables, structures spanning chunks (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
+description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth, and the multi-chunk abandoned castles rolled from the Demon King's castle plan, with their loot chests and loot tables, dressed with the castle blocks — weathered masonry, carved bands, arrow slits, a raised portcullis, banners, suits of armour, weapon racks, ivy and cobwebs), fixed and rolled (castle) layouts, the CAMPFIRE / WIZARD_TOTEM blocks, where the biome generators place them (spacing, spawn exclusion, castles judging the ground under their whole footprint and raising a plinth over it; biome_v2 levelling the smooth ground under a camp's or totem's clearing) and the clearing they keep around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Villages and the spawn town are structures too, of their own layout kind — see `villages-and-quests`. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins or abandoned castles spawning in the world, what a castle is dressed with (its character, ivy, banners, armour, arrow slits, the portcullis), loot chests or loot tables, structures spanning chunks (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
 ---
 
 # World structures
@@ -14,8 +14,10 @@ rolls where they stand; the simulation reads the same plans to know when
 to post the guards. Shared code:
 `packages/lorahworld-common/src/Structures/` (`@lorahworld/common/Structures`).
 
-A layout is one of two kinds (`IStructureDefinition` is a union on
-`layout`): **`fixed`** — the same blocks wherever it stands, inside one
+A layout is one of three kinds (`IStructureDefinition` is a union on
+`layout`) — the third, **`village`** (the rolled `village`s and the spawn
+`town`, laid out from a seed and levelled for), is the
+`villages-and-quests` skill's; **`fixed`** — the same blocks wherever it stands, inside one
 chunk (`blocks` as offsets from the anchor, `clear_radius`); **`castle`** —
 rolled afresh for every site from the site's seed, spanning several chunks
 (`castle: IAbandonedCastleSpec`; the plan carries an `IStructureSite`:

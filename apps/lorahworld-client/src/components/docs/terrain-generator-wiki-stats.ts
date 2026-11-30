@@ -48,8 +48,8 @@ export function isTestWorldFixtureGenerator(
 function spawnPlazaStat(): WikiStat {
   return {
     label: "Spawn plaza radius",
-    value: `${SPAWN_PLAZA_CHUNK_RADIUS} chunk${SPAWN_PLAZA_CHUNK_RADIUS === 1 ? "" : "s"}`,
-    hint: "Chunks this close to the origin stay flat grass at level 0, so fresh spawns land on level ground",
+    value: `${SPAWN_PLAZA_CHUNK_RADIUS} chunks`,
+    hint: "Chunks this close to the origin stay flat grass, so fresh spawns land on level ground — in the biome worlds, the spawn town's",
   };
 }
 

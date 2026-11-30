@@ -16,6 +16,7 @@ import {
   SquareSlash,
   Swords,
   Users,
+  ScrollText,
   Wheat,
   type LucideIcon,
 } from "lucide-react";
@@ -110,14 +111,21 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     href: "/docs/people",
     label: "People",
     description:
-      "The people you meet — the scout, the elder, the quartermaster and the seer of Hollowmere — what they wear, what they give and how to talk to them.",
+      "The people you meet — the scout, the elder, the quartermaster and the seer of Hollowmere, and the villagers of every village — what they wear, what they give and how to talk to them.",
     icon: Users,
+  },
+  {
+    href: "/docs/quests",
+    label: "Quests",
+    description:
+      "The work the villagers give — monsters to hunt, harvests to bring in, rifts to close — who gives each, what it asks and what it pays.",
+    icon: ScrollText,
   },
   {
     href: "/docs/structures",
     label: "Structures",
     description:
-      "The goblin camps, wizard totems and abandoned castles scattered across the world, who guards them, the loot they hold, and where they stand.",
+      "The villages and the spawn town, the goblin camps, wizard totems and abandoned castles scattered across the world, who lives in or guards them, the loot they hold, and where they stand.",
     icon: Flame,
   },
   {

@@ -1,8 +1,9 @@
 // broadcast-npcs.ts
 //
 // The NPCs' part of the post-tick broadcast: every NPC of the world to a
-// player arriving in it (`npcsInWorld`, when it has any), and where each
-// player's conversation now stands (`npcDialog`, to them alone).
+// player arriving in it (`npcsInWorld`, when it has any) — and to everyone
+// whenever they change (villagers coming out or going home) —, and where
+// each player's conversation now stands (`npcDialog`, to them alone).
 
 import type {
   ILorahworldServerGameState,
@@ -26,9 +27,35 @@ export interface INpcBroadcasts {
 
 export function createNpcBroadcasts(opts: INpcBroadcastOpts): INpcBroadcasts {
   const { broadcaster, state, world_id, server_tick } = opts;
+  function sendNpcs(uid: string): void {
+    broadcaster.npcsInWorld(
+      {
+        type: "npcsInWorld",
+        world: world_id,
+        npcs: Object.values(state.npcs ?? {}).map((npc) => ({
+          npc_id: npc.npc_id,
+          npc_type_id: npc.npc_type_id,
+          position: [npc.position[0], npc.position[1], npc.position[2]],
+          facing_yaw: npc.facing_yaw,
+        })),
+        server_tick,
+      },
+      uid,
+    );
+  }
+
   return {
     broadcastNpcLog(entries: readonly TNpcLogEntry[]): void {
+      // However many changed this tick, everyone hears the world's NPCs once
+      if (entries.some((entry) => entry.kind === "npcsChanged")) {
+        for (const uid of state.users) {
+          sendNpcs(uid);
+        }
+      }
       for (const entry of entries) {
+        if (entry.kind !== "npcDialog") {
+          continue;
+        }
         if (!state.users.includes(entry.uid)) {
           continue; // left this tick
         }
@@ -46,24 +73,9 @@ export function createNpcBroadcasts(opts: INpcBroadcastOpts): INpcBroadcasts {
       }
     },
     greetNpcArrival(uid: string): void {
-      const npcs = Object.values(state.npcs ?? {});
-      if (npcs.length === 0) {
-        return;
+      if (Object.keys(state.npcs ?? {}).length > 0) {
+        sendNpcs(uid);
       }
-      broadcaster.npcsInWorld(
-        {
-          type: "npcsInWorld",
-          world: world_id,
-          npcs: npcs.map((npc) => ({
-            npc_id: npc.npc_id,
-            npc_type_id: npc.npc_type_id,
-            position: [npc.position[0], npc.position[1], npc.position[2]],
-            facing_yaw: npc.facing_yaw,
-          })),
-          server_tick,
-        },
-        uid,
-      );
     },
   };
 }

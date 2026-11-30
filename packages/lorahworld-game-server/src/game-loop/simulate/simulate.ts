@@ -9,6 +9,8 @@ import type {
   TSpawnPointLogEntry,
   TFishingLogEntry,
   TTutorialLogEntry,
+  TQuestLogEntry,
+  TNpcLogEntry,
 } from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
@@ -52,6 +54,13 @@ export interface ISimulateResult {
    * away, lines snapped or dropped.
    */
   fishingLog: readonly TFishingLogEntry[];
+  /**
+   * Quest happenings from this tick's simulation: kills and dungeon clears
+   * counted towards players' quests, lines for their chat.
+   */
+  questLog: readonly TQuestLogEntry[];
+  /** NPC happenings from this tick's simulation: villagers coming and going. */
+  npcLog: readonly TNpcLogEntry[];
 }
 
 function simulate(
@@ -129,6 +138,11 @@ function simulateWithCombatLog(
   measurePerfSpan("sim.despawnMobs", () => newState.maybeDespawnDistantMobs());
   measurePerfSpan("sim.spawnMobs", () => newState.maybeSpawnMobs());
   measurePerfSpan("sim.garrisons", () => newState.maybeSpawnStructureGarrisons());
+  /**
+   * Villages: the people of the villages players are near come out to give
+   * their quests (and go home once nobody is near).
+   */
+  measurePerfSpan("sim.villagers", () => newState.maybePostVillageResidents());
 
   /**
    * Dungeons: in a dungeon world, post its roster as adventurers arrive,
@@ -193,6 +207,8 @@ function simulateWithCombatLog(
     tutorialLog: newState.drainTutorialLog(),
     spawnPointLog: newState.drainSpawnPointLog(),
     fishingLog: newState.drainFishingLog(),
+    questLog: newState.drainQuestLog(),
+    npcLog: newState.drainNpcLog(),
   };
 }
 

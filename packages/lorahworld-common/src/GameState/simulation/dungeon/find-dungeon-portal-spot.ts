@@ -9,7 +9,8 @@
 // within a block of each other, the arch set in the lowest), not water —
 // with nothing built or growing in any of
 // those cells (as high as the rift stands), clear of every player and of
-// the other rifts.
+// the other rifts — and never in or beside a village (the ground the
+// caller's `TRiftGroundNear` refuses).
 
 import type { ILorahworldServerGameState } from "../../game-state-schema";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
@@ -30,6 +31,14 @@ import {
 } from "@/Dungeons/dungeon-gate";
 import { surfaceAt, surfaceTerrainsNear } from "../../surface-terrain";
 import { terrainRestingCellY } from "@/Terrain/resting-cell";
+import type { TRiftColumnAllowed } from "../villages/village-rift-exclusion";
+
+/**
+ * The ground a rift may not take round a point (a village's, see
+ * ../villages/village-rift-exclusion.ts), worked out for the columns within
+ * `radius` of it. Omitted: anywhere level and clear will do.
+ */
+export type TRiftGroundNear = (x: number, z: number, radius: number) => TRiftColumnAllowed;
 
 /**
  * How near a player a new rift may open, at the closest (to the rift's
@@ -157,13 +166,19 @@ export function planDungeonPortalAt(
   z: number,
   axis: IDungeonGatePlan["axis"],
   player_clearance: number = DUNGEON_PORTAL_CLEARANCE,
+  allowed: TRiftColumnAllowed = () => true,
 ): IDungeonGatePlan | null {
   const flat: IDungeonGatePlan = { anchor: [x, 0, z], axis };
-  const level: number | null = levelDryGround(state, chunk_size, [
+  const columns = [
     ...dungeonGateFootprint(flat),
     ...dungeonGateApproaches(flat),
     ...dungeonGateArrivalColumns(flat),
-  ]);
+  ];
+  // Never in (or beside) a village
+  if (!columns.every(([cx, cz]) => allowed(cx, cz))) {
+    return null;
+  }
+  const level: number | null = levelDryGround(state, chunk_size, columns);
   if (level === null) {
     return null;
   }
@@ -191,7 +206,10 @@ export function findDungeonPortalSpotNear(
   livingPlayers: readonly string[],
   position: readonly [number, number, number],
   facing_yaw: number = 0,
+  groundNear?: TRiftGroundNear,
 ): IDungeonGatePlan | null {
+  const allowed: TRiftColumnAllowed =
+    groundNear?.(position[0], position[2], Math.max(...ADMIN_DUNGEON_PORTAL_DISTANCES) + 4) ?? (() => true);
   for (const distance of ADMIN_DUNGEON_PORTAL_DISTANCES) {
     for (let step = 0; step < ADMIN_DUNGEON_PORTAL_ANGLE_STEPS; step++) {
       // 0, +1, -1, +2, -2, ... steps either side of straight ahead
@@ -211,6 +229,7 @@ export function findDungeonPortalSpotNear(
         z,
         axis,
         ADMIN_DUNGEON_PORTAL_CLEARANCE,
+        allowed,
       );
       if (plan) {
         return plan;
@@ -238,6 +257,7 @@ export function findDungeonPortalSpot(
   chunk_size: number,
   livingPlayers: readonly string[],
   roll: () => number = Math.random,
+  groundNear?: TRiftGroundNear,
 ): IDungeonPortalSpot | null {
   if (livingPlayers.length === 0) {
     return null;
@@ -255,7 +275,8 @@ export function findDungeonPortalSpot(
     const x: number = Math.floor(position[0] + Math.sin(angle) * radius);
     const z: number = Math.floor(position[2] + Math.cos(angle) * radius);
     const axis: IDungeonGatePlan["axis"] = roll() < 0.5 ? "x" : "z";
-    const plan = planDungeonPortalAt(state, chunk_size, livingPlayers, x, z, axis);
+    const allowed: TRiftColumnAllowed = groundNear?.(x, z, 4) ?? (() => true);
+    const plan = planDungeonPortalAt(state, chunk_size, livingPlayers, x, z, axis, DUNGEON_PORTAL_CLEARANCE, allowed);
     if (plan) {
       return { plan, near_uid: uid };
     }

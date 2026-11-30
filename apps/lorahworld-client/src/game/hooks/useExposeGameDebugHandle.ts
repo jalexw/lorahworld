@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { ServerNpcState } from "@lorahworld/common/Npcs";
 import useNpcsStore from "@/stores/useNpcsStore";
+import useQuestLogStore from "@/stores/useQuestLogStore";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 import { findAimedNpc } from "@/game/npcs/npc-controls";
 import useDebug from "@/hooks/useDebug";
@@ -114,6 +115,8 @@ export interface ILorahworldGameDebugHandle {
   getAimedNpcId: () => string | null;
   /** The conversation shown in the dialog panel (the NPC and node), or null while none is. */
   getNpcDialog: () => { npc_id: string; node_id: string; choices: number[] } | null;
+  /** The local player's quest log as the server last announced it (see @lorahworld/common/Quests). */
+  getQuestLog: () => { active: { quest_id: string; progress: number }[]; completed: string[] };
   /**
    * The current world's atmosphere type and live weather as last announced
    * by the server, or null before the first timeSync. Polling this is how
@@ -228,6 +231,10 @@ export default function useExposeGameDebugHandle(): void {
       getNpcDialog: () => {
         const shown = useNpcDialogStore.getState().shown;
         return shown ? { npc_id: shown.npc_id, node_id: shown.node_id, choices: [...shown.choices] } : null;
+      },
+      getQuestLog: () => {
+        const { log } = useQuestLogStore.getState();
+        return { active: log.active.map((entry) => ({ ...entry })), completed: [...log.completed] };
       },
       getPlayerPositions: (): Record<string, [number, number, number]> => {
         const { player_positions } = usePlayerMovementsStore.getState();

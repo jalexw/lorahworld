@@ -9,21 +9,27 @@
 // `biome_v1` generator's `structures.ts`); the simulation's garrison step
 // decides when their guards appear.
 //
-// A layout is one of two kinds. A `fixed` structure is the same blocks
+// A layout is one of three kinds. A `fixed` structure is the same blocks
 // wherever it stands, small enough to sit inside one chunk (the camp, the
 // totem). A `castle` is rolled afresh for every site from the site's seed
 // (see `castle/`), spans several chunks and is raised on a plinth over the
-// ground it finds; its plan carries everything the roll needs (`site`).
+// ground it finds; its plan carries everything the roll needs (`site`). A
+// `village` is laid out afresh for every site from its seed too (see
+// `@/Villages`) — a square, roads, houses and the villagers who give quests
+// — on ground levelled for it; its plan carries its `village` site.
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { BlockCellPosition } from "@/Blocks/Block";
 import type { MobTypeId } from "@/Combat/MobType";
 import type { IAbandonedCastleSpec } from "./castle/AbandonedCastleSpec";
+import type { IVillageSpec } from "@/Villages/VillageSpec";
 
 export const structureTypeIds = [
   "goblin_camp",
   "wizard_totem",
   "abandoned_castle",
+  "village",
+  "town",
 ] as const satisfies readonly string[];
 
 export type StructureTypeId = (typeof structureTypeIds)[number];
@@ -107,7 +113,30 @@ export interface ICastleStructureDefinition extends IStructureDefinitionBase {
   readonly castle: IAbandonedCastleSpec;
 }
 
-export type IStructureDefinition = IFixedStructureDefinition | ICastleStructureDefinition;
+/**
+ * A village laid out afresh for every site (see `@/Villages`): its square,
+ * roads and buildings span several chunks, on ground levelled for them.
+ */
+export interface IVillageStructureDefinition extends IStructureDefinitionBase {
+  readonly layout: "village";
+  readonly village: IVillageSpec;
+}
+
+export type IStructureDefinition =
+  | IFixedStructureDefinition
+  | ICastleStructureDefinition
+  | IVillageStructureDefinition;
+
+/**
+ * Where a village stands: the seed its layout is rolled from, its centre
+ * (the middle of its square) and the cell y its levelled ground rests in.
+ */
+export interface IVillageSite {
+  readonly seed: number;
+  readonly centre_x: number;
+  readonly centre_z: number;
+  readonly floor_y: number;
+}
 
 /**
  * Where a rolled structure (a castle) stands and what its roll needs, so
@@ -151,6 +180,8 @@ export interface IStructurePlan {
   readonly anchor: BlockCellPosition;
   /** Set for a rolled structure (a castle): everything its roll needs. */
   readonly site?: IStructureSite;
+  /** Set for a village: where it stands and what its layout is rolled from. */
+  readonly village?: IVillageSite;
 }
 
 /** Canonical key of a structure site in the game state's `structure_sites`. */

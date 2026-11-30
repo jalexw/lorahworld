@@ -30,8 +30,12 @@ import semver from "semver";
  * clients predict (they would sink where the server floats them), and the
  * fishing rod, the fish, the fishing skill tree and its skills are content
  * they do not know (`playerMoved.swimming`, `fishingLineUpdated`).
+ * 0.0.42: villages and quests — the villagers are NPCs older clients do not
+ * know (they throw on the ids in `npcsInWorld`), the dialog's replies may
+ * now number more than six, and the `questLog` event and the quests' ids
+ * are new.
  */
-export const MINIMUM_CLIENT_VERSION = "0.0.41" as const satisfies string;
+export const MINIMUM_CLIENT_VERSION = "0.0.42" as const satisfies string;
 
 /** The range accepted when ACCEPTED_CLIENT_VERSIONS is unset or blank. */
 export const DEFAULT_ACCEPTED_CLIENT_VERSIONS: string = `>=${MINIMUM_CLIENT_VERSION}`;

@@ -28,6 +28,8 @@ export function explainAdminPlayerCommandFailure(
       return `${possessive} inventory is full.`;
     case "in_dungeon":
       return `${subject} ${is} inside a dungeon — rifts only open outside them.`;
+    case "in_village":
+      return `${subject} ${is} in a village — no rift ever opens inside one. Step out past its edge first.`;
     case "no_room":
       return `There is no level, clear ground beside ${self ? "you" : player.character_name} for a rift.`;
     case "not_map_editor":

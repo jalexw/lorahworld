@@ -35,3 +35,10 @@ export const HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS = 50 as const satisfies nu
  * begins — far enough out that finding one means setting off to explore.
  */
 export const ABANDONED_CASTLE_SPAWN_EXCLUSION_CHUNKS = 16 as const satisfies number;
+
+/**
+ * How many chunks from the world spawn the generator keeps the villages it
+ * rolls: the spawn town is the first a new player sees, and the next one
+ * lies a walk away — out past the town's fields, not on top of them.
+ */
+export const VILLAGE_SPAWN_EXCLUSION_CHUNKS = 12 as const satisfies number;

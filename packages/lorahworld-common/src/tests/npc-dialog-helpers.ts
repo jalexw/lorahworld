@@ -35,8 +35,10 @@ export function talkThrough(
   }
   const dialog = getNpcTypeDefinition(npc.npc_type_id).dialog;
   const log: TNpcDialogLogEntry[] = [];
+  const dialogEntries = (): TNpcDialogLogEntry[] =>
+    builder.drainNpcLog().filter((entry): entry is TNpcDialogLogEntry => entry.kind === "npcDialog");
   builder.applyTalkToNpc({ type: "talkToNpc", uid, npc_id, timestamp: 0 });
-  log.push(...builder.drainNpcLog());
+  log.push(...dialogEntries());
   for (const reply of replies) {
     const shown = log[log.length - 1];
     if (!shown || shown.node_id === null) {
@@ -55,7 +57,7 @@ export function talkThrough(
       choice,
       timestamp: 0,
     });
-    log.push(...builder.drainNpcLog());
+    log.push(...dialogEntries());
   }
   return log;
 }

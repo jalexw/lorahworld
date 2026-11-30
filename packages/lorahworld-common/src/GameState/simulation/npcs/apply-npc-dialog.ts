@@ -129,6 +129,18 @@ export function resolveChooseDialogOption(
   return true;
 }
 
+/** End every talk with an NPC who is leaving the world (a villager dismissed). */
+export function forgetNpcConversationsWith(
+  state: Pick<ILorahworldServerGameState, "npc_conversations">,
+  npc_id: string,
+): void {
+  for (const [uid, conversation] of Object.entries(state.npc_conversations ?? {})) {
+    if (conversation.npc_id === npc_id) {
+      delete state.npc_conversations![uid];
+    }
+  }
+}
+
 /** Forget a leaving (or dying) player's talk, if any. */
 export function forgetNpcConversation(
   state: Pick<ILorahworldServerGameState, "npc_conversations">,

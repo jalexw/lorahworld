@@ -10,7 +10,10 @@
 // trees. A castle's footprint starts in the chunk that rolled it and spans
 // several more (see `castle-sites.ts`): every chunk asks the chunks behind
 // it which castles reach into it (`planStructuresOverlappingChunk`), which
-// is just as independent of generation order.
+// is just as independent of generation order. A village is rolled and
+// placed like a castle (see `village-sites.ts`). The spawn town is never
+// rolled: chunk (0, 0) plans it, on the spawn plaza, and every chunk its
+// footprint covers finds it there.
 //
 // The spacing rule is settled per chunk without generating a single
 // neighbour: every chunk that rolls a structure is a *candidate*, each
@@ -43,6 +46,8 @@ import {
 } from "./structure-chances";
 import { outranksNearbyStructureCandidates } from "./structure-spacing";
 import { chunkDistanceFromSpawn, planBiomeCastleSite } from "./castle-sites";
+import { planBiomeSpawnTown, planBiomeVillageSite } from "./village-sites";
+import { villageSiteSpanChunks } from "@/Villages/village-site";
 
 export {
   BIOME_STRUCTURE_CHANCES,
@@ -116,6 +121,12 @@ export function chunkStructureCandidate(
       ? structure_id
       : null;
   }
+  if (definition.layout === "village") {
+    // ...and so does a village
+    return planBiomeVillageSite(definition, seed, chunk_x, chunk_y, chunk_size, ground)
+      ? structure_id
+      : null;
+  }
   if (chunk_size - definition.clear_radius * 2 <= 0) {
     return null;
   }
@@ -140,6 +151,10 @@ export function planChunkStructures(
   chunk_size: number,
   ground: IBiomeStructureGround = terracedBiomeStructureGround,
 ): IStructurePlan[] {
+  if (chunk_x === 0 && chunk_y === 0) {
+    // The spawn plaza's middle chunk plans the spawn town, and nothing else
+    return [planBiomeSpawnTown(seed, chunk_size, ground)];
+  }
   const structure_id: StructureTypeId | null = chunkStructureCandidate(
     seed,
     chunk_x,
@@ -159,6 +174,10 @@ export function planChunkStructures(
   if (definition.layout === "castle") {
     const castle = planBiomeCastleSite(definition, seed, chunk_x, chunk_y, chunk_size, ground);
     return castle ? [castle] : [];
+  }
+  if (definition.layout === "village") {
+    const village = planBiomeVillageSite(definition, seed, chunk_x, chunk_y, chunk_size, ground);
+    return village ? [village] : [];
   }
   const structure_seed: number = (seed + STRUCTURE_SEED_OFFSET) >>> 0;
   const margin: number = definition.clear_radius;
@@ -182,14 +201,31 @@ export function planChunkStructures(
 /**
  * How many chunks back (west and north) a chunk looks for structures that
  * reach into it: 1 for the fixed structures, which never leave their
- * chunk, more for a castle's footprint.
+ * chunk, more for a castle's or a rolled village's footprint (the spawn
+ * town, planned at the origin, is found apart).
  */
 export function structureSpanChunks(chunk_size: number): number {
   return Math.max(
     1,
     ...listStructureDefinitions().map((definition) =>
-      definition.layout === "castle" ? castleSiteSpanChunks(definition, chunk_size) : 1,
+      definition.layout === "castle"
+        ? castleSiteSpanChunks(definition, chunk_size)
+        : definition.layout === "village" && definition.structure_id !== "town"
+          ? villageSiteSpanChunks(definition, chunk_size)
+          : 1,
     ),
+  );
+}
+
+function overlapsChunk(plan: IStructurePlan, chunk_x: number, chunk_y: number, chunk_size: number): boolean {
+  const footprint = structureFootprint(plan);
+  const min_x: number = chunk_x * chunk_size;
+  const min_z: number = chunk_y * chunk_size;
+  return (
+    footprint.max_x >= min_x &&
+    footprint.max_z >= min_z &&
+    footprint.min_x < min_x + chunk_size &&
+    footprint.min_z < min_z + chunk_size
   );
 }
 
@@ -205,23 +241,22 @@ export function planStructuresOverlappingChunk(
   ground: IBiomeStructureGround = terracedBiomeStructureGround,
 ): IStructurePlan[] {
   const span: number = structureSpanChunks(chunk_size);
-  const min_x: number = chunk_x * chunk_size;
-  const min_z: number = chunk_y * chunk_size;
   const plans: IStructurePlan[] = [];
   for (let dy = 0; dy < span; dy++) {
     for (let dx = 0; dx < span; dx++) {
+      if (chunk_x - dx === 0 && chunk_y - dy === 0) {
+        continue; // the spawn town, found below
+      }
       for (const plan of planChunkStructures(seed, chunk_x - dx, chunk_y - dy, chunk_size, ground)) {
-        const footprint = structureFootprint(plan);
-        if (
-          footprint.max_x >= min_x &&
-          footprint.max_z >= min_z &&
-          footprint.min_x < min_x + chunk_size &&
-          footprint.min_z < min_z + chunk_size
-        ) {
+        if (overlapsChunk(plan, chunk_x, chunk_y, chunk_size)) {
           plans.push(plan);
         }
       }
     }
+  }
+  const town = planBiomeSpawnTown(seed, chunk_size, ground);
+  if (overlapsChunk(town, chunk_x, chunk_y, chunk_size)) {
+    plans.push(town);
   }
   return plans;
 }

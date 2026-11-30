@@ -1,5 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { fractalValueNoise2d, hashStringToSeed } from "../noise";
+import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import {
   AUTUMN_FOREST_MIN_TEMPERATURE,
   BIOME_DEFINITIONS,
@@ -140,7 +141,7 @@ describe("biome climate", () => {
     let highest = 0;
     for (let x = -80; x <= 80; x++) {
       for (let y = -80; y <= 80; y++) {
-        if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue; // spawn plaza
+        if (isSpawnPlazaChunk(x, y)) continue; // spawn plaza
         const level = biomeChunkHeightLevel(SEED, x, y);
         const old = oldLevel(x, y);
         expect(level).toBeLessThanOrEqual(MAX_LAND_HEIGHT_LEVEL);

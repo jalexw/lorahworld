@@ -37,6 +37,10 @@ import {
   FISHING_SOUND_EFFECTS,
   type FishingSoundEffectId,
 } from "./fishing-sound-effects";
+import {
+  QUEST_SOUND_EFFECTS,
+  type QuestSoundEffectId,
+} from "./quest-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -64,7 +68,8 @@ export type SoundEffectId =
   | ArrivalSoundEffectId
   | SocialSoundEffectId
   | ShepherdSoundEffectId
-  | FishingSoundEffectId;
+  | FishingSoundEffectId
+  | QuestSoundEffectId;
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -98,6 +103,8 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   ...SHEPHERD_SOUND_EFFECTS,
   // Casting, a bite, reeling in and a catch live in fishing-sound-effects.ts
   ...FISHING_SOUND_EFFECTS,
+  // Taking a quest on and handing it in live in quest-sound-effects.ts
+  ...QUEST_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

@@ -53,6 +53,7 @@ import type { IDungeonSimulationOptsBase } from "./dungeon-log";
 import { isDungeonGateOpen, placeDungeonGate } from "./dungeon-gate-blocks";
 import { placeDungeonHoardIfDue } from "./dungeon-hoard-chest";
 import { creditDungeonClear } from "./dungeon-clears";
+import { getPlayerGameModeDefinition } from "../apply-admin-set-game-mode";
 
 export interface IAdvanceDungeonOpts extends IDungeonSimulationOptsBase {
   /** Mutated in place. */
@@ -182,6 +183,9 @@ export function advanceDungeon(opts: IAdvanceDungeonOpts): void {
     });
     // Everyone in it has cleared it (and hears how far that takes them)
     creditDungeonClear(state, definition.dungeon_type_id, opts.log);
+    opts.onDungeonCleared?.(
+      state.users.filter((uid) => getPlayerGameModeDefinition(state, uid).interacts),
+    );
   }
   if (changed) {
     opts.log({

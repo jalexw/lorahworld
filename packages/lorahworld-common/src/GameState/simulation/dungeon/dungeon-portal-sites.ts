@@ -32,6 +32,7 @@ import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import type { IDungeonSimulationOptsBase } from "./dungeon-log";
 import { placeDungeonGate, removeDungeonGate } from "./dungeon-gate-blocks";
 import { findDungeonPortalSpot, type IDungeonPortalSpot } from "./find-dungeon-portal-spot";
+import { riftColumnsAllowedNear } from "../villages/village-rift-exclusion";
 import { playerDungeonsCleared } from "./dungeon-clears";
 
 export interface IDungeonPortalSiteOpts extends IDungeonSimulationOptsBase {
@@ -178,6 +179,8 @@ export function spawnDungeonPortalsIfDue(opts: IDungeonPortalSiteOpts): void {
     config.chunk_size,
     livingPlayers,
     roll,
+    // ...never inside a village
+    (x, z, radius) => riftColumnsAllowedNear(state, config, x, z, radius),
   );
   if (spot) {
     openDungeonPortalSite(opts, spot.plan, { near_uid: spot.near_uid });

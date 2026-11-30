@@ -4,12 +4,14 @@
 // and the (client + server) physics use these so that what players see is
 // exactly what they collide with.
 
+// From the schema module, not the `@/Terrain` barrel: the barrel loads the
+// terrain generators, which load this
 import {
   isSurfaceTerrainDefinition,
   type CliffTerrainDefinition,
   type SurfaceTerrainDefinition,
   type TerrainDefinition,
-} from "@/Terrain";
+} from "./Terrain";
 import {
   heightfieldSurfaceHeightAt,
   heightfieldSurfaceTerrainTypeAt,

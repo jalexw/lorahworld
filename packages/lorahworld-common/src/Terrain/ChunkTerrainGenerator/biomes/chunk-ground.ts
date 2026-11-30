@@ -70,6 +70,15 @@ export interface IBiomeStructureGround {
     chunk_size: number,
     spawn_exclusion_chunk_radius: number,
   ): ICastleSiteChunk;
+  /**
+   * How many levels a village's ground may rise from its lowest to its
+   * highest (seen as a castle sees it) and still be levelled flat under it:
+   * 0 where the ground cannot be levelled (biome_v1's terraces — a village
+   * there stands only on flat chunks all at one level).
+   */
+  readonly village_max_rise: number;
+  /** The cell y the spawn town's ground rests in (the spawn plaza's level). */
+  spawnTownFloorY(seed: number, chunk_size: number): number;
 }
 
 /**
@@ -111,4 +120,7 @@ export const terracedBiomeStructureGround: IBiomeStructureGround = {
       top_cell_y: blockCellIndexAtSurface(top),
     };
   },
+  village_max_rise: 0,
+  // The plaza is always level 0 here (see `biomeChunkHeightLevel`)
+  spawnTownFloorY: () => 0,
 };

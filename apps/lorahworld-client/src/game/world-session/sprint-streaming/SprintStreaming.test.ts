@@ -36,7 +36,9 @@ const sum = (crossing: ISprintCrossing, of: (step: ISprintCrossing["steps"][numb
 
 describe("sprinting through a generated world past the push radius (client streaming)", () => {
   test("joins with the whole render square loaded", () => {
-    expect(join.chunks_held).toBeGreaterThan(COLUMN * COLUMN * 0.9);
+    // Chunks holding blocks: all but a few — the spawn plaza's where the
+    // town built nothing (a stretch of road, the fields' edge) lie bare
+    expect(join.chunks_held).toBeGreaterThan(COLUMN * COLUMN * 0.85);
     expect(join.blocks_held).toBeGreaterThan(1000);
   });
 

@@ -5,7 +5,8 @@
 // projectiles, dropped items, other players (what they held, the emotes
 // they were acting out, the local player's emote cooldown), its NPCs
 // (and any talk with one), the last fight the music heard, cracks, what the local player
-// carried there, and (in a dungeon) how far it was cleared. Run when a world is left for good (a swap, a
+// carried there (and their quest log, which the next join sends again), and
+// (in a dungeon) how far it was cleared. Run when a world is left for good (a swap, a
 // deletion) and again whenever the server announces the next world session
 // (`worldJoined`, see begin-world-session.ts) — the second run is the one
 // that matters, since events still in flight from the old world keep
@@ -32,6 +33,7 @@ import useNpcDialogStore from "@/stores/useNpcDialogStore";
 import usePlayerEmotesStore from "@/stores/usePlayerEmotesStore";
 import useSpawnPointStore from "@/stores/useSpawnPointStore";
 import useFishingLinesStore from "@/stores/useFishingLinesStore";
+import useQuestLogStore from "@/stores/useQuestLogStore";
 import { forgetLastLocalEmote } from "@/game/emotes/send-emote";
 import { forgetFight } from "@/game/audio/music/fight-memory";
 
@@ -57,6 +59,8 @@ export function clearWorldScopedStores(): void {
   // Likewise the skill progress (the next join's snapshot brings it back,
   // not as a level up) and any bow left drawn
   useSkillsStore.getState().clearSkills();
+  // ...and the quest log (the next join sends it again)
+  useQuestLogStore.getState().clearLog();
   useLocalPlayerBowStore.getState().reset();
   // A dungeon's progress panel belongs to that dungeon
   useDungeonStatusStore.getState().clearDungeonStatus();

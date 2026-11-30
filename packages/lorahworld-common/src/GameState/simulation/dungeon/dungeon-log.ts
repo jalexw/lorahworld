@@ -48,4 +48,9 @@ export type TDungeonLogEntry =
 export interface IDungeonSimulationOptsBase {
   /** Records a dungeon happening for this tick's pipeline. */
   log: (entry: TDungeonLogEntry) => void;
+  /**
+   * Told who took part (not a spectator or map editor) as a dungeon's
+   * objective is met — their quests count the clear.
+   */
+  onDungeonCleared?: (uids: readonly string[]) => void;
 }

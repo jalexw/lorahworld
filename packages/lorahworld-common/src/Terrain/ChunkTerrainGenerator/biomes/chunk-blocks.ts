@@ -16,6 +16,8 @@ import {
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import {
   isCellInAnyStructureClearing,
+  isCellKeptBareByStructure,
+  isMultiChunkStructure,
   structureBlocksInChunk,
   type IStructurePlan,
 } from "@/Structures";
@@ -78,9 +80,9 @@ export function generateBiomeChunkBlocks(
   // other's leaves so no trunk is left with a gap in it.
   const tree_blocks = new Map<BlockCellKey, WorldBlockDefinition>();
   const planted_trees: ITreePlan[] = [];
-  // A castle keeps its whole footprint clear, canopies hanging in from
-  // outside included
-  const castles: IStructurePlan[] = structures.filter((plan) => plan.site !== undefined);
+  // A castle or a village keeps its whole footprint clear, canopies
+  // hanging in from outside included
+  const castles: IStructurePlan[] = structures.filter(isMultiChunkStructure);
   for (const plan of planChunkTrees(seed, chunk_x, chunk_y, chunk_size, ground)) {
     const tree = treeBlocks(plan);
     if (
@@ -133,8 +135,8 @@ export function generateBiomeChunkBlocks(
   }
   for (const plan of planChunkDecorations(seed, chunk_x, chunk_y, chunk_size, ground)) {
     const [x, y, z] = plan.cell;
-    if (isCellInAnyStructureClearing(structures, x, z)) {
-      continue; // structures keep their clearing bare
+    if (structures.some((structure) => isCellKeptBareByStructure(structure, x, z))) {
+      continue; // structures keep their clearing bare (a village only its built ground)
     }
     const key = blockCellKey(x, y, z);
     if (seen.has(key)) {

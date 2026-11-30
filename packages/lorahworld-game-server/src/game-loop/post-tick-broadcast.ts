@@ -13,6 +13,7 @@ import {
   type TNpcLogEntry,
   type TEmoteLogEntry,
   type TSpawnPointLogEntry,
+  type TQuestLogEntry,
   type TFishingLogEntry,
 } from "@lorahworld/common/GameState";
 import {
@@ -36,6 +37,7 @@ import { createTutorialBroadcasts } from "./broadcast-tutorial";
 import { createNpcBroadcasts } from "./broadcast-npcs";
 import { broadcastEmoteLog } from "./broadcast-emotes";
 import { broadcastSpawnPointLog } from "./broadcast-spawn-points";
+import { broadcastQuestLog } from "./broadcast-quests";
 import { broadcastFishingLog, greetFishingArrival } from "./broadcast-fishing";
 import type {
   ServerDroppedItemState,
@@ -113,6 +115,9 @@ export interface IPostTickBroadcastOptions {
   spawnPointLog?: readonly TSpawnPointLogEntry[];
   // fishing lines cast, biting, reeled in or lost this tick; absent = none
   fishingLog?: readonly TFishingLogEntry[];
+  // quest logs changed and quest lines for players' chat this tick (joins
+  // log one for each arrival); absent = none
+  questLog?: readonly TQuestLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -839,6 +844,7 @@ export default function postTickBroadcast({
       { broadcaster, users: state.users, world_id, server_tick },
       opts.fishingLog ?? [],
     );
+    broadcastQuestLog({ broadcaster, state, world_id, server_tick, timestamp }, opts.questLog ?? []);
   });
 
   // A player who just joined has never heard of the drops already lying

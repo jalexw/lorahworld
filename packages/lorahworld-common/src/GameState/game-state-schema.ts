@@ -39,6 +39,7 @@ import {
 import { createTutorialStateSchema } from "@/Tutorial/TutorialState";
 import { createClearedDungeonsSchema } from "@/Dungeons/cleared-dungeons";
 import { createPlayerSpawnPointsSchema } from "@/player/spawn-points";
+import { createQuestLogSchema } from "@/Quests/QuestLog";
 import { createFishingLineStateSchema } from "@/Fishing/FishingLineState";
 import { createNpcConversationSchema } from "@/Npcs/NpcConversation";
 import { createNpcIdSchema, createServerNpcStateSchema } from "@/Npcs/ServerNpcState";
@@ -103,6 +104,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       structure_sites: z.record(z.string(), createStructureSiteStateSchema(z)),
       // server tick at which the world next looks for structures near players
       next_structure_garrison_check_tick: validServerTickSchema.optional(),
+      // when the villages round the players are next checked for their people
+      next_village_resident_check_tick: validServerTickSchema.optional(),
       // the world's mob spawning setting ('peaceful' worlds only spawn the
       // passive animals, 'no-mobs' worlds nothing at all)
       mob_spawning: createMobSpawningSettingSchema(z),
@@ -135,8 +138,27 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // @/Tutorial)
       tutorial: createTutorialStateSchema(z).optional(),
       // npc id => an NPC standing in the world to talk to (see @/Npcs): the
-      // tutorial vale's people, posted as it boots. Absent = nobody.
+      // tutorial vale's people, posted as it boots, and the villagers of the
+      // villages players are near. Absent = nobody.
       npcs: z.record(createNpcIdSchema(z), createServerNpcStateSchema(z)).optional(),
+      // village site key => the ids of its people posted in `npcs` and the
+      // village's footprint (see simulation/villages/); in memory only
+      village_residents: z
+        .record(
+          z.string(),
+          z
+            .object({
+              npc_ids: z.array(createNpcIdSchema(z)),
+              footprint: z.object({
+                min_x: z.number(),
+                min_z: z.number(),
+                max_x: z.number(),
+                max_z: z.number(),
+              }),
+            })
+            .strict(),
+        )
+        .optional(),
       // uid => the NPC a player is talking to and the dialog node they were
       // last shown; gone once the talk ends, they walk off or leave
       npc_conversations: z.record(uuidSchema, createNpcConversationSchema(z)).optional(),
@@ -205,6 +227,11 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // for a player who has any, and read (this world's entry) when they
       // spawn here with nowhere else to be — dropped on leave
       player_spawn_points: z.record(uuidSchema, createPlayerSpawnPointsSchema(z)).optional(),
+      // uid => the player's quest log (see @/Quests): persisted with the
+      // character, set on join for a player who has one, changed by quest
+      // givers' replies and as their objectives are counted — dropped on
+      // leave
+      player_quests: z.record(uuidSchema, createQuestLogSchema(z)).optional(),
       // uid => the player's fishing line out (see @/Fishing and
       // simulation/fishing): cast, its float landing, its next bite;
       // dropped with the rod, on leave, or when reeled in

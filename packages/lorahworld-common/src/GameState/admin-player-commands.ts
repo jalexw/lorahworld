@@ -149,6 +149,7 @@ export type TAdminPlayerCommandFailureCode =
   | "dead"
   | "inventory_full"
   | "in_dungeon"
+  | "in_village"
   | "no_room"
   | "not_map_editor"
   | "out_of_reach"

@@ -58,6 +58,8 @@ describe("SOUND_EFFECTS registry", () => {
       "melee_attack",
       "mine_block",
       "plant_seed",
+      "quest_accepted",
+      "quest_complete",
       "reaping_sweep",
       "roots_creak",
       "shear_wool",

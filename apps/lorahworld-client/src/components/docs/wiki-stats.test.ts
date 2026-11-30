@@ -765,14 +765,16 @@ describe("buildAtmosphereWikiStats", () => {
 });
 
 describe("structure wiki stats", () => {
-  test("every structure documents its garrison (or loot), footprint, blocks and biomes", () => {
+  test("every structure documents its garrison (or loot, or villagers), footprint, blocks and biomes", () => {
     for (const definition of listStructureDefinitions()) {
       const stats = buildStructureWikiStats(definition);
       const labels = stats.map((stat) => stat.label);
       const guarded: boolean = definition.garrison.length > 0;
+      const village: boolean = definition.layout === "village";
       expect(labels).toEqual([
-        "Garrison",
-        ...(guarded ? ["Trigger radius", "Respawn time"] : ["Loot chests"]),
+        ...(village
+          ? ["Villagers", "A typical one", "Rifts"]
+          : ["Garrison", ...(guarded ? ["Trigger radius", "Respawn time"] : ["Loot chests"])]),
         "Footprint",
         guarded ? "Built from" : "Built from (a typical one)",
         "Found in",
@@ -783,9 +785,14 @@ describe("structure wiki stats", () => {
       expect(spacing?.value).toBe(`${STRUCTURE_MIN_CHUNK_DISTANCE} chunks`);
       const exclusion = stats.find((stat) => stat.label === "Kept from spawn by");
       expect(exclusion?.value).toBe(
-        `${definition.spawn_exclusion_chunk_radius} chunks`,
+        definition.spawn_exclusion_chunk_radius > 0 ? `${definition.spawn_exclusion_chunk_radius} chunks` : "Nothing",
       );
-      expect(describeStructureBiomes(definition.structure_id)).not.toBe("");
+      if (definition.structure_id === "town") {
+        // Never rolled: it stands round every world's spawn
+        expect(stats.find((stat) => stat.label === "Found in")?.value).toBe("Every biome world, round its spawn");
+      } else {
+        expect(describeStructureBiomes(definition.structure_id)).not.toBe("");
+      }
       expect(structureWikiAnchorId(definition.structure_id)).toBe(
         `structure-${definition.structure_id}`,
       );

@@ -32,7 +32,7 @@ export function fixedStructuresAround(
         chunk_size,
         smoothBiomeStructureGround,
       )) {
-        if (plan.site === undefined) {
+        if (getStructureDefinition(plan.structure_id).layout === "fixed") {
           plans.push(plan);
         }
       }

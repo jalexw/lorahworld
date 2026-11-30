@@ -12,6 +12,7 @@ import { getDressedRigHealthBarHeight } from "@/game/equipment/rig-headroom";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import { npcDesiredYaw, turnYawTowards } from "@/game/npcs/npc-facing";
 import { npcTagScale } from "@/game/npcs/npc-tag-scale";
+import type { TNpcMarker } from "@/game/npcs/npc-quest-marker";
 import {
   NPC_NAME_TAG_PIXELS,
   npcNameTagTexture,
@@ -36,8 +37,8 @@ export interface NpcCharacterProps {
   npc: ServerNpcState;
   /** The local player (whom they turn to look at when near). */
   uid: string;
-  /** Whether the player's tutorial step waits on talking to them (a gold "!"). */
-  quest: boolean;
+  /** What they have for the player: a gold "!" (to offer), "?" (a quest to take back), or nothing. */
+  marker: TNpcMarker;
 }
 
 /**
@@ -45,9 +46,10 @@ export interface NpcCharacterProps {
  * holding their item, idling where they stand — turning to look at the
  * local player who comes near and back again (`npc-facing.ts`) — under a
  * name tag, with a bobbing gold "!" while the player's step is to talk to
- * them.
+ * them or they have a quest on offer, or a "?" while they wait for one the
+ * player has done.
  */
-export default function NpcCharacter({ npc, uid, quest }: NpcCharacterProps): ReactElement {
+export default function NpcCharacter({ npc, uid, marker: mark }: NpcCharacterProps): ReactElement {
   const definition = getNpcTypeDefinition(npc.npc_type_id);
   const rootRef = useRef<Group | null>(null);
   const modelRef = useRef<Group | null>(null);
@@ -64,7 +66,7 @@ export default function NpcCharacter({ npc, uid, quest }: NpcCharacterProps): Re
     [definition],
   );
   const nameTag = useMemo(() => npcNameTagTexture(definition.display_name, definition.title), [definition]);
-  const marker = useMemo(() => (quest ? npcQuestMarkerTexture() : null), [quest]);
+  const marker = useMemo(() => (mark ? npcQuestMarkerTexture(mark) : null), [mark]);
 
   useFrame((state, delta): void => {
     const root = rootRef.current;

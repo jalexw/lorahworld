@@ -17,7 +17,7 @@ export type { NpcConversation } from "./NpcConversation";
 export { NPC_TALK_REACH, NPC_TALK_VERTICAL_REACH, isWithinNpcTalkReach } from "./npc-reach";
 export { getNpcBody } from "./npc-body";
 export type { INpcBody } from "./npc-body";
-export { MAX_DIALOG_CHOICES } from "./dialog/DialogDefinition";
+export { MAX_DIALOG_CHOICES, MAX_OFFERED_DIALOG_CHOICES } from "./dialog/DialogDefinition";
 export type {
   TDialogCondition,
   TDialogAction,

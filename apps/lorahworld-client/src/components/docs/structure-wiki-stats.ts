@@ -17,8 +17,17 @@ import {
   structureBlocks,
   STRUCTURE_GUARD_LEASH_RADIUS,
   type IStructureDefinition,
+  type IVillageStructureDefinition,
   type StructureTypeId,
 } from "@lorahworld/common/Structures";
+import {
+  planVillageLayout,
+  villageBlocks,
+  villageMaxReach,
+  VILLAGE_CLEARING_MARGIN,
+} from "@lorahworld/common/Villages";
+import { getNpcTypeDefinition } from "@lorahworld/common/Npcs";
+import { VILLAGE_RIFT_MARGIN } from "@lorahworld/common/GameState";
 import {
   BIOME_DEFINITIONS,
   BIOME_STRUCTURE_CHANCES,
@@ -31,6 +40,13 @@ import { describeCastleLootChests } from "./loot-wiki-stats";
 
 /** The world seed the wiki's typical castle is rolled from. */
 const SAMPLE_CASTLE_SEED = 1 as const satisfies number;
+/** The seed the wiki's typical village (and town) is laid out from. */
+const SAMPLE_VILLAGE_SEED = 7 as const satisfies number;
+
+/** A typical village of a kind, laid out on level ground at the origin. */
+function sampleVillageSite() {
+  return { seed: SAMPLE_VILLAGE_SEED, centre_x: 0, centre_z: 0, floor_y: 0 };
+}
 
 const sampleBlocks = new Map<StructureTypeId, readonly WorldBlockDefinition[]>();
 
@@ -44,7 +60,10 @@ function structureBlockTypes(definition: IStructureDefinition): readonly { block
   }
   let blocks = sampleBlocks.get(definition.structure_id);
   if (!blocks) {
-    blocks = structureBlocks(sampleCastleSite(definition, SAMPLE_CASTLE_SEED, DefaultChunkSize));
+    blocks =
+      definition.layout === "village"
+        ? villageBlocks(definition, sampleVillageSite())
+        : structureBlocks(sampleCastleSite(definition, SAMPLE_CASTLE_SEED, DefaultChunkSize));
     sampleBlocks.set(definition.structure_id, blocks);
   }
   return blocks;
@@ -115,14 +134,58 @@ export function describeStructureFootprint(definition: IStructureDefinition): st
     const side: number = definition.clear_radius * 2 + 1;
     return `${side}×${side} cells`;
   }
+  if (definition.layout === "village") {
+    const side: number = villageMaxReach(definition) * 2 + 1;
+    return `Up to ${formatNumber(side)}×${formatNumber(side)} cells`;
+  }
   const { width, depth } = abandonedCastleFootprintRange(definition.castle);
   const range = ([min, max]: [number, number]): string =>
     min === max ? formatNumber(min) : `${formatNumber(min)}–${formatNumber(max)}`;
   return `${range(width)} × ${range(depth)} cells`;
 }
 
+/** "Village Elder (always), Hunter (75%)…": who lives in a village of a kind. */
+export function describeVillageResidents(definition: IVillageStructureDefinition): string {
+  return definition.village.residents
+    .map(({ npc_type_id, chance }) => {
+      const name: string = getNpcTypeDefinition(npc_type_id).display_name;
+      return chance >= 1 ? `${name} (always)` : `${name} (${formatNumber(chance * 100)}% of villages)`;
+    })
+    .join(", ");
+}
+
+/** "17 buildings round a square, 4 roads": a typical village of a kind. */
+function describeSampleVillage(definition: IVillageStructureDefinition): string {
+  const layout = planVillageLayout(definition.village, SAMPLE_VILLAGE_SEED);
+  return `${formatNumber(layout.buildings.length)} buildings, ${formatNumber(layout.stalls.length)} market stalls and ${formatNumber(layout.lamp_posts.length)} lamp posts round a square, ${formatNumber(layout.roads.length)} roads leading out`;
+}
+
+/** Who lives in a village, what it is like, and the rifts it keeps away. */
+function villageStats(definition: IVillageStructureDefinition): WikiStat[] {
+  return [
+    {
+      label: "Villagers",
+      value: describeVillageResidents(definition),
+      hint: "Each stands before their own home (the hunter by a log cabin, the innkeeper by the tavern…) or, without one, round the well or fountain — and each gives quests (see the Quests page)",
+    },
+    {
+      label: "A typical one",
+      value: describeSampleVillage(definition),
+      hint: "Laid out afresh from every village's seed: houses, barns, fields and gardens along its roads, the landmarks nearest the square",
+    },
+    {
+      label: "Rifts",
+      value: `Never within ${formatDistance(VILLAGE_RIFT_MARGIN)} of it`,
+      hint: "No rift ever opens inside a village — neither at random nor by an admin's /rift",
+    },
+  ];
+}
+
 /** What a structure's guards (or, abandoned, its loot) are like. */
 function garrisonStats(definition: IStructureDefinition): WikiStat[] {
+  if (definition.layout === "village") {
+    return villageStats(definition);
+  }
   if (definition.garrison.length === 0) {
     return [
       {
@@ -164,15 +227,19 @@ function garrisonStats(definition: IStructureDefinition): WikiStat[] {
 export function buildStructureWikiStats(
   definition: IStructureDefinition,
 ): WikiStat[] {
-  const rolled: boolean = definition.layout === "castle";
+  const rolled: boolean = definition.layout !== "fixed";
+  const village: boolean = definition.layout === "village";
+  const town: boolean = definition.structure_id === "town";
   return [
     ...garrisonStats(definition),
     {
       label: "Footprint",
       value: describeStructureFootprint(definition),
-      hint: rolled
-        ? "Rolled afresh for every castle (and turned to face any way) — the castle and the open ground round it, which the generator keeps free of trees and undergrowth"
-        : "The clearing the generator keeps free of trees and undergrowth around it",
+      hint: village
+        ? `Laid out afresh for every village — its buildings, roads and ${formatNumber(VILLAGE_CLEARING_MARGIN)} cells of open ground round them, levelled flat and kept free of trees (wildflowers still grow between the houses)`
+        : rolled
+          ? "Rolled afresh for every castle (and turned to face any way) — the castle and the open ground round it, which the generator keeps free of trees and undergrowth"
+          : "The clearing the generator keeps free of trees and undergrowth around it",
     },
     {
       label: rolled ? "Built from (a typical one)" : "Built from",
@@ -182,15 +249,23 @@ export function buildStructureWikiStats(
             `${count}× ${getBlockTypeDefinition(block_type).display_name}`,
         )
         .join(", "),
-      hint: rolled
-        ? "Every castle is different; this one stood on level ground. Its stone can be quarried like any other"
-        : "Every block can be mined like any other; the garrison does not rebuild",
+      hint: village
+        ? "Every village is different — these are a typical one's buildings, lamp posts and market stalls, all made of ordinary blocks"
+        : rolled
+          ? "Every castle is different; this one stood on level ground. Its stone can be quarried like any other"
+          : "Every block can be mined like any other; the garrison does not rebuild",
     },
-    {
-      label: "Found in",
-      value: describeStructureBiomes(definition.structure_id),
-      hint: "The biomes of the default generator that roll it, and how often per flat chunk (never on the spawn plaza). Far fewer are built than are rolled: only one structure stands in any neighbourhood",
-    },
+    town
+      ? {
+          label: "Found in",
+          value: "Every biome world, round its spawn",
+          hint: "The spawn plaza is its ground: every new player appears on its square, south of the fountain",
+        }
+      : {
+          label: "Found in",
+          value: describeStructureBiomes(definition.structure_id),
+          hint: "The biomes of the default generator that roll it, and how often per flat chunk (never on the spawn plaza). Far fewer are built than are rolled: only one structure stands in any neighbourhood",
+        },
     {
       label: "Kept apart by",
       value: `${formatNumber(STRUCTURE_MIN_CHUNK_DISTANCE)} chunks`,

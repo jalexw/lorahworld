@@ -11,7 +11,7 @@ import {
   heightfieldVertexHeight,
 } from "@/Terrain/heightfield";
 import { blockCellKey, type WorldBlockDefinition } from "@/Blocks/Block";
-import { getStructureDefinition } from "@/Structures";
+import { getStructureDefinition, structureBlocksInChunk } from "@/Structures";
 import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
 import { DEFAULT_TERRAIN_GENERATOR_ID, resolveTerrainGenerator } from "./registry";
 import { hashStringToSeed } from "./noise";
@@ -31,7 +31,9 @@ import {
   spawnPlazaHeight,
   STARTING_LAND_FADE,
   STARTING_LAND_RADIUS,
+  smoothBiomeStructureGround,
 } from "./biomes";
+import { planStructuresOverlappingChunk } from "./biomes/structures";
 
 const CHUNK_SIZE = 10;
 const config = { ...MockServerConfig, chunk_size: CHUNK_SIZE };
@@ -51,6 +53,13 @@ function generateTile(seed: number, x: number, y: number): HeightfieldTerrainDef
     throw new Error("Expected a heightfield tile");
   }
   return tile;
+}
+
+/** The blocks the structures reaching into a chunk lay in it (the spawn town's, on the plaza). */
+function structureBlocksOf(seed: number, x: number, y: number): WorldBlockDefinition[] {
+  return planStructuresOverlappingChunk(seed, x, y, CHUNK_SIZE, smoothBiomeStructureGround).flatMap((plan) =>
+    structureBlocksInChunk(plan, x, y, CHUNK_SIZE),
+  );
 }
 
 function generateBlocks(seed: number, x: number, y: number): readonly WorldBlockDefinition[] {
@@ -127,7 +136,7 @@ describe("SmoothBiomesTerrainGenerator", () => {
     }
   });
 
-  it("keeps the spawn plaza level, dry ground at a whole block, at the height of the land around it", () => {
+  it("keeps the spawn plaza level, dry ground at a whole block, at the height of the land around it — the spawn town's alone", () => {
     for (const world_id of ["smooth-biomes-test", "hills-a", "waterworld4"]) {
       const seed = hashStringToSeed(world_id);
       const plaza = spawnPlazaHeight(seed, CHUNK_SIZE);
@@ -142,7 +151,8 @@ describe("SmoothBiomesTerrainGenerator", () => {
             }
           }
           expect(heightfieldHasSubmergedGround(tile)).toBe(false);
-          expect(generateBlocks(seed, x, y)).toEqual([]);
+          // Nothing grows on it: what stands there is the town's
+          expect(generateBlocks(seed, x, y)).toEqual(structureBlocksOf(seed, x, y));
         }
       }
     }
@@ -243,7 +253,12 @@ describe("SmoothBiomesTerrainGenerator", () => {
         const tile = generateTile(SEED, x, y);
         const blocks = generateBlocks(SEED, x, y);
         const cells = new Set(blocks.map((block) => blockCellKey(...block.position)));
+        // Buildings stand on their own floors (eaves, sails and balconies overhang them)
+        const built = new Set(structureBlocksOf(SEED, x, y).map((block) => blockCellKey(...block.position)));
         for (const block of blocks) {
+          if (built.has(blockCellKey(...block.position))) {
+            continue;
+          }
           const [bx, by, bz] = block.position;
           if (cells.has(blockCellKey(bx, by - 1, bz))) {
             continue; // stacked on another block

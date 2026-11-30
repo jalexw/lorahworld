@@ -15,6 +15,7 @@ import StateBuilder, {
   type TEmoteLogEntry,
   type TFishingLogEntry,
   type TSpawnPointLogEntry,
+  type TQuestLogEntry,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import {
@@ -110,6 +111,8 @@ function gameTick({
   // Lines the inputs cast or reeled in
   const inputFishingLog: readonly TFishingLogEntry[] =
     stateBuilder.drainFishingLog();
+
+  const inputQuestLog: readonly TQuestLogEntry[] = stateBuilder.drainQuestLog();
   // Answers to the admin per-player commands applied while processing
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
@@ -143,6 +146,8 @@ function gameTick({
     tutorialLog: simulateTutorialLog,
     spawnPointLog: simulateSpawnPointLog,
     fishingLog: simulateFishingLog,
+    questLog: simulateQuestLog,
+    npcLog: simulateNpcLog,
   } = measurePerfSpan("tick.simulate", () =>
     simulateWithCombatLog(finalStateToSimulate, server_config, logger),
   );
@@ -231,10 +236,11 @@ function gameTick({
     inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
     dungeonLog,
     tutorialLog: [...inputTutorialLog, ...simulateTutorialLog],
-    npcLog,
+    npcLog: [...npcLog, ...simulateNpcLog],
     emoteLog,
     spawnPointLog: [...inputSpawnPointLog, ...simulateSpawnPointLog],
     fishingLog: [...inputFishingLog, ...simulateFishingLog],
+    questLog: [...inputQuestLog, ...simulateQuestLog],
     terrain_generator: opts.terrain_generator,
   }));
 

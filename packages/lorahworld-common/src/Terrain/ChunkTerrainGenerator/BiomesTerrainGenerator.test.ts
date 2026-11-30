@@ -58,7 +58,7 @@ import {
 import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
 import { planStructuresOverlappingChunk } from "./biomes/structures";
-import { isCellInAnyStructureClearing } from "@/Structures";
+import { isCellInAnyStructureClearing, structureBlocksInChunk } from "@/Structures";
 
 const terrainDefinitionSchema = createTerrainDefinitionSchema(z);
 const blockDefinitionSchema = createWorldBlockDefinitionSchema(z);
@@ -132,7 +132,7 @@ describe("BiomesTerrainGenerator", () => {
     expect(generateBlocks(-12, 9)).toEqual(generateBlocks(-12, 9));
   });
 
-  it("forces flat grass plains at level 0 around the spawn, with no trees", () => {
+  it("forces flat grass plains at level 0 around the spawn, with no trees — nothing but the spawn town", () => {
     for (let x = -SPAWN_PLAZA_CHUNK_RADIUS; x <= SPAWN_PLAZA_CHUNK_RADIUS; x++) {
       for (
         let y = -SPAWN_PLAZA_CHUNK_RADIUS;
@@ -143,7 +143,12 @@ describe("BiomesTerrainGenerator", () => {
         expect(surface.geometry_type).toBe("flat");
         expect(surface.terrain_type).toBe("GRASS");
         expect(surface.origin[1]).toBe(0);
-        expect(generateBlocks(x, y)).toHaveLength(0);
+        expect(generateBlocks(x, y)).toEqual(
+          planStructuresOverlappingChunk(SEED, x, y, CHUNK_SIZE).flatMap((plan) => {
+            expect(plan.structure_id).toBe("town");
+            return structureBlocksInChunk(plan, x, y, CHUNK_SIZE);
+          }),
+        );
       }
     }
   });

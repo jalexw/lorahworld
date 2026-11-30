@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createEmptyInventorySlots } from "@lorahworld/common/Inventory";
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import type { IPlayerSpawnPoint } from "@lorahworld/common/player";
+import type { IQuestLog } from "@lorahworld/common/Quests";
 import characterStateFromRow, { type ISelectedCharacterStateRow } from "./character-state-row-mapping";
 
 function row(extra: Partial<ISelectedCharacterStateRow> = {}): ISelectedCharacterStateRow {
@@ -47,5 +48,20 @@ describe("characterStateFromRow", () => {
     );
     expect(characterStateFromRow(row({ spawn_points: null }))).not.toHaveProperty("spawn_points");
     expect(characterStateFromRow(row())).not.toHaveProperty("spawn_points");
+  });
+
+  test("reads a character's quest log, dropping quests no longer known, and none from a null column", () => {
+    const quests: IQuestLog = {
+      active: [{ quest_id: "slime_cull", progress: 2 }],
+      completed: ["harvest_help"],
+    };
+    expect(characterStateFromRow(row({ quests })).quests).toEqual(quests);
+    expect(characterStateFromRow(row({ quests: JSON.stringify(quests) })).quests).toEqual(quests);
+    expect(
+      characterStateFromRow(
+        row({ quests: { active: [{ quest_id: "retired", progress: 1 }], completed: ["fish_supper"] } }),
+      ).quests,
+    ).toEqual({ active: [], completed: ["fish_supper"] });
+    expect(characterStateFromRow(row({ quests: null }))).not.toHaveProperty("quests");
   });
 });

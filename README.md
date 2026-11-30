@@ -461,6 +461,12 @@ regenerates it with the current default generator (`biome_v2`, smooth
 rolling ground with seas and lakes; worlds generated with the older,
 terraced `biome_v1` keep it until regenerated this way).
 
+It is also how an existing world gets the **spawn town** and its villages:
+a biome world's spawn stands in a town (and villages lie in the wilds), but
+generated chunks keep what they were generated with, so a world explored
+before towns existed keeps its old spawn — its villagers never appear where
+their village was not built. Regenerate it to start players in the town.
+
 ### Healthcheck endpoints
 
 Each layer of the production stack answers its own unauthenticated

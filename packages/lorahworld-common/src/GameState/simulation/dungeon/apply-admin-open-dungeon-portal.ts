@@ -18,6 +18,7 @@ import { getDungeonTypeDefinition } from "@/Dungeons/dungeons/registry";
 import type { IDungeonPortalSiteOpts } from "./dungeon-portal-sites";
 import { openDungeonPortalSite } from "./dungeon-portal-sites";
 import { findDungeonPortalSpotNear } from "./find-dungeon-portal-spot";
+import { isInVillage, riftColumnsAllowedNear } from "../villages/village-rift-exclusion";
 
 export function resolveOpenDungeonPortal(
   opts: IDungeonPortalSiteOpts,
@@ -46,6 +47,10 @@ export function resolveOpenDungeonPortal(
   if (state.dungeon) {
     return { request_id, ok: false, code: "in_dungeon" };
   }
+  // No rift opens in a village, an admin's neither
+  if (isInVillage(state, config, movement.position[0], movement.position[2])) {
+    return { request_id, ok: false, code: "in_village" };
+  }
   // Straight ahead of where they are looking, if they have looked anywhere
   const facing_yaw: number = state.latest_player_inputs?.[uid]?.cameraYaw ?? 0;
   const plan = findDungeonPortalSpotNear(
@@ -54,6 +59,7 @@ export function resolveOpenDungeonPortal(
     opts.livingPlayers,
     movement.position,
     facing_yaw,
+    (x, z, radius) => riftColumnsAllowedNear(state, config, x, z, radius),
   );
   if (!plan) {
     return { request_id, ok: false, code: "no_room" };

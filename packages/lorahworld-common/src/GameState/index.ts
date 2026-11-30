@@ -115,6 +115,7 @@ export {
   type INpcDialogOpts,
   type TNpcLogEntry,
   type TNpcDialogLogEntry,
+  type TNpcsChangedLogEntry,
 } from "./simulation/npcs";
 export {
   resolvePlayEmote,
@@ -138,6 +139,32 @@ export {
   type TSpawnPointLogEntry,
 } from "./simulation/spawn-points";
 export { resolveShearMob, type IShearMobOpts } from "./simulation/apply-shear-mob";
+export {
+  listVillagesNear,
+  distanceToVillage,
+  riftColumnsAllowedNear,
+  isInVillage,
+  postVillageResidentsIfDue,
+  VILLAGE_RIFT_MARGIN,
+  VILLAGE_RESIDENT_RADIUS,
+  VILLAGE_RESIDENT_DISMISS_RADIUS,
+  type IWorldVillage,
+} from "./simulation/villages";
+export {
+  playerQuestLog,
+  setPlayerQuestLog,
+  playerQuestIngredientCounter,
+  startPlayerQuest,
+  completePlayerQuest,
+  abandonPlayerQuest,
+  describeQuestRewards,
+  creditPlayerQuestKill,
+  creditPlayersQuestDungeonClear,
+  type TQuestLogEntry,
+  type TQuestLogUpdatedEntry,
+  type TQuestMessageEntry,
+  type IQuestSimulationOpts,
+} from "./simulation/quests";
 export {
   resolveCastFishingLine,
   resolveReelFishingLine,

@@ -8,7 +8,7 @@ import {
 } from "@/Terrain/heightfield";
 import type { TerrainType } from "@/Terrain";
 import MockServerConfig from "@/tests/MockServerConfig";
-import { isSpawnPlazaChunk } from "../../hills-terrain-generator";
+import { isSpawnPlazaChunk, SPAWN_PLAZA_CHUNK_RADIUS } from "../../hills-terrain-generator";
 import { hashStringToSeed } from "../../noise";
 import {
   BIOME_BLEND_JITTER,
@@ -22,6 +22,7 @@ import {
   smoothBiomeColumnSurface,
   smoothBiomeSurfaceType,
   smoothChunkBiome,
+  villagesAround,
 } from ".";
 
 const CHUNK_SIZE = MockServerConfig.chunk_size;
@@ -43,11 +44,18 @@ function distanceToChunk(cell_x: number, cell_z: number, chunk_x: number, chunk_
   return Math.max(gap(cell_x, chunk_x), gap(cell_z, chunk_y));
 }
 
+/**
+ * Every chunk of the test seeds' worlds out to RADIUS — but those a village
+ * reaches into or near, whose square and roads lay their own surfaces over
+ * the blend (see `village-surfaces.ts`).
+ */
 function forEachChunk(visit: (seed: number, x: number, y: number) => void): void {
   for (const seed of SEEDS) {
     for (let x = -RADIUS; x <= RADIUS; x++) {
       for (let y = -RADIUS; y <= RADIUS; y++) {
-        visit(seed, x, y);
+        if (villagesAround(seed, x, y, CHUNK_SIZE).length === 0) {
+          visit(seed, x, y);
+        }
       }
     }
   }
@@ -113,7 +121,7 @@ describe("biome_v2's soft biome borders", () => {
     forEachChunk((seed, x, y) => {
       const west = chunkSurface(seed, x, y);
       const east = chunkSurface(seed, x + 1, y);
-      if (west === east || Math.max(Math.abs(x), Math.abs(y)) <= 2) {
+      if (west === east || Math.max(Math.abs(x), Math.abs(y)) <= SPAWN_PLAZA_CHUNK_RADIUS + 1) {
         return;
       }
       const west_tile = describeSmoothBiomeChunkTile(seed, x, y, CHUNK_SIZE);

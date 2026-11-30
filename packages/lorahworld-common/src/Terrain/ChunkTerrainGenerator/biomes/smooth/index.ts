@@ -19,6 +19,8 @@ export { chunkUnbuiltGroundExtent, smoothBiomeStructureGround } from "./structur
 export type { IGroundExtent } from "./structure-ground";
 export { clearingLevelWeight, fixedStructuresAround } from "./levelled-clearings";
 export { castleHillScale, castlesAround } from "./castle-hills";
+export { villagesAround, villageLevelWeight, levelVillages } from "./village-levelling";
+export { withVillageSurfaces } from "./village-surfaces";
 export { describeSmoothBiomeChunkTile } from "./chunk-tile";
 export { smoothBiomeChunkGround } from "./chunk-ground";
 export { isSmoothBiomeWaterFrozen, smoothBiomeSurfaceType, smoothChunkBiome } from "./biome";

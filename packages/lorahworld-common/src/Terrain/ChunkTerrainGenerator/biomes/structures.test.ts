@@ -58,14 +58,14 @@ describe("structureForRoll", () => {
     }
   });
 
-  test("every structure is built by some biome", () => {
+  test("every structure is built by some biome — but the spawn town, which no biome rolls", () => {
     for (const structure_id of structureTypeIds) {
-      expect(listBiomesBuildingStructure(structure_id).length).toBeGreaterThan(0);
+      expect(listBiomesBuildingStructure(structure_id).length > 0).toBe(structure_id !== "town");
     }
   });
 });
 
-/** Every structure the default generator builds within `SEARCH_RADIUS` chunks. */
+/** Every structure the default generator rolls and builds within `SEARCH_RADIUS` chunks (the spawn town aside). */
 function collectBuiltStructures(): {
   plan: IStructurePlan;
   chunk_x: number;
@@ -75,7 +75,9 @@ function collectBuiltStructures(): {
   for (let x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
     for (let y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
       for (const plan of planChunkStructures(SEED, x, y, CHUNK_SIZE)) {
-        built.push({ plan, chunk_x: x, chunk_y: y });
+        if (plan.structure_id !== "town") {
+          built.push({ plan, chunk_x: x, chunk_y: y });
+        }
       }
     }
   }
@@ -95,6 +97,11 @@ describe("planChunkStructures", () => {
         if (plans.length === 0) continue;
         const plan = plans[0]!;
         seen.add(plan.structure_id);
+        if (plan.structure_id === "town") {
+          // The spawn town alone stands on the plaza, planned by its middle chunk
+          expect([x, y]).toEqual([0, 0]);
+          continue;
+        }
         expect(isSpawnPlazaChunk(x, y)).toBeFalse();
         const biome = chunkBiome(SEED, x, y);
         expect(BIOME_DEFINITIONS[biome].is_water).toBeFalse();
@@ -106,7 +113,7 @@ describe("planChunkStructures", () => {
         const min_z = y * CHUNK_SIZE;
         const definition = getStructureDefinition(plan.structure_id);
         if (definition.layout !== "fixed") {
-          continue; // a castle spans chunks (see castles.test.ts)
+          continue; // a castle or a village spans chunks (see castles.test.ts, villages.test.ts)
         }
         expect(plan.anchor[1]).toBe(surface_cell_y);
         expect(describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE).geometry_type).toBe("flat");
@@ -139,15 +146,15 @@ describe("planChunkStructures", () => {
         spawn_exclusion_chunk_radius,
       );
     }
-    // ...and nothing at all stands within the widest exclusion
+    // ...and nothing at all stands within the narrowest exclusion
     const nearest = Math.min(
       ...built.map(({ chunk_x, chunk_y }) => chunkDistanceFromSpawn(chunk_x, chunk_y)),
     );
     expect(nearest).toBeGreaterThanOrEqual(
       Math.min(
-        ...structureTypeIds.map(
-          (id) => getStructureDefinition(id).spawn_exclusion_chunk_radius,
-        ),
+        ...structureTypeIds
+          .filter((id) => id !== "town")
+          .map((id) => getStructureDefinition(id).spawn_exclusion_chunk_radius),
       ),
     );
   });

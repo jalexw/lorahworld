@@ -72,18 +72,22 @@ export function npcNameTagTexture(name: string, title: string): CanvasTexture | 
   });
 }
 
-/** The gold "!" over whoever has something for the player. */
-export function npcQuestMarkerTexture(): CanvasTexture | null {
+/**
+ * The gold mark over whoever has something for the player: "!" for
+ * something on offer (or the tutorial's next talk), "?" for a quest to hand
+ * in.
+ */
+export function npcQuestMarkerTexture(symbol: "!" | "?" = "!"): CanvasTexture | null {
   const size: number = NPC_QUEST_MARKER_PIXELS;
-  return canvasTexture("quest-marker", size, size, (ctx) => {
+  return canvasTexture(`quest-marker-${symbol === "!" ? "offer" : "ready"}`, size, size, (ctx) => {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.font = `900 ${Math.round(size * 0.9)}px ${SERIF}`;
     ctx.lineWidth = 14;
     ctx.strokeStyle = "#3b2208";
-    ctx.strokeText("!", size / 2, size * 0.55);
+    ctx.strokeText(symbol, size / 2, size * 0.55);
     ctx.fillStyle = "#ffd34d";
-    ctx.fillText("!", size / 2, size * 0.55);
+    ctx.fillText(symbol, size / 2, size * 0.55);
   });
 }

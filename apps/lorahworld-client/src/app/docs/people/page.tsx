@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@schemavaults/ui";
 import { listNpcTypes, type INpcTypeDefinition } from "@lorahworld/common/Npcs";
+import { VALLEY_NPC_POSTS } from "@lorahworld/common/Tutorial";
 import {
   buildNpcWikiStats,
   DocsArticleHeader,
@@ -77,11 +78,17 @@ function npcContentsLink(definition: INpcTypeDefinition): IWikiLink {
 
 export default function DocsPeoplePage(): ReactElement {
   const npcs = listNpcTypes();
+  const valley = new Set<string>(VALLEY_NPC_POSTS.map((post) => post.npc_type_id));
   const sections: IWikiSection<INpcTypeDefinition>[] = [
     {
       anchor_id: wikiSectionAnchorId("people-of", "hollowmere"),
       title: "The people of Hollowmere",
-      entries: npcs,
+      entries: npcs.filter((npc) => valley.has(npc.npc_type_id)),
+    },
+    {
+      anchor_id: wikiSectionAnchorId("people-of", "the-villages"),
+      title: "The villagers",
+      entries: npcs.filter((npc) => !valley.has(npc.npc_type_id)),
     },
   ];
   return (
@@ -107,6 +114,17 @@ export default function DocsPeoplePage(): ReactElement {
           number key, and press Escape to walk away. A gold ! floats over
           whoever your tutorial step sends you to; some replies move you on
           to the next step, and some come with a gift.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Out in the world, every spawn stands in a town and villages lie in
+          the wilds beyond it, each with its people: the elder by the well
+          or the fountain, and the hunter, the farmer, the innkeeper and the
+          watch captain before their own doors. They give quests (see{" "}
+          <Link href="/docs/quests" className="underline underline-offset-2">
+            Quests
+          </Link>
+          ): a gold ! floats over one with work on offer, a gold ? over one
+          waiting for work you have done.
         </p>
       </DocsArticleHeader>
 

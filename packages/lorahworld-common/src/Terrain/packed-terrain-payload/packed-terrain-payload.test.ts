@@ -17,13 +17,13 @@ import { unpackTerrainPayload } from "./unpack-terrain-payload";
 
 const config = { ...MockServerConfig, chunk_size: 10 };
 
-/** A few chunks of the default world, with their generated blocks. */
+/** A few chunks of the default world (out past the spawn town), with their generated blocks. */
 function generatedPayload(): OnLoadTerrainEvent {
   const terrain: TerrainDefinition[] = [];
   const blocks: WorldBlockDefinition[] = [];
   const chunks: [number, number][] = [];
   const context = { config, seed: 1234, isTerrainIdTaken: () => false };
-  for (let x = 3; x <= 5; x++) {
+  for (let x = 12; x <= 14; x++) {
     for (let y = -2; y <= 0; y++) {
       const chunk = new ChunkCoordinates({ chunk_x: x, chunk_y: y, chunk_size: 10 });
       terrain.push(...SmoothBiomesTerrainGenerator.generateChunkTerrain(chunk, context));

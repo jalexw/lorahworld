@@ -37,9 +37,10 @@ export const MAX_LAND_HEIGHT_LEVEL = 6 as const satisfies number;
 export const STONE_MIN_HEIGHT_LEVEL = 4 as const satisfies number;
 /**
  * Chunks within this Chebyshev radius of the origin are forced to flat grass
- * at level 0 so that freshly spawned players always start on level ground.
+ * at level 0 so that freshly spawned players always start on level ground —
+ * in the biome worlds, the spawn town's (see `@/Structures`' `town`).
  */
-export const SPAWN_PLAZA_CHUNK_RADIUS = 1 as const satisfies number;
+export const SPAWN_PLAZA_CHUNK_RADIUS = 4 as const satisfies number;
 
 const MIN_RAW_HEIGHT_LEVEL = -2;
 const HEIGHT_LEVEL_BAND_COUNT = MAX_LAND_HEIGHT_LEVEL - MIN_RAW_HEIGHT_LEVEL + 1;

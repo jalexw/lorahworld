@@ -129,6 +129,18 @@ export const FIXED_STRUCTURE_MAX_RISE = 4 as const satisfies number;
 export const STRUCTURE_LEVEL_BLEND = 3.5 as const satisfies number;
 
 /**
+ * A village is raised only where its ground — the land without its hills,
+ * as a castle sees it — rises no more than VILLAGE_MAX_RISE levels from
+ * its lowest to its highest across the chunks it covers; it is then
+ * levelled to the middle of that range across its whole footprint,
+ * sloping back to the land over VILLAGE_LEVEL_BLEND world units beyond it
+ * (under a chunk, less the apron's vertex, so a tile only ever needs the
+ * villages of its 3 × 3 neighbourhood).
+ */
+export const VILLAGE_MAX_RISE = 3 as const satisfies number;
+export const VILLAGE_LEVEL_BLEND = 7 as const satisfies number;
+
+/**
  * The hills give way to a castle: flat across its footprint and
  * CASTLE_HILL_MARGIN world units beyond, rising back over the next
  * CASTLE_HILL_FADE. Together less than a chunk (less the apron's vertex),

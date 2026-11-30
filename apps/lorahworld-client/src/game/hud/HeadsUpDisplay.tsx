@@ -46,6 +46,7 @@ import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
 import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
 import TutorialPanel from "./tutorial/TutorialPanel";
+import QuestTracker from "./quests/QuestTracker";
 import GameModeBadge from "./GameModeBadge";
 import MapEditorDialog from "./map-editor/MapEditorDialog";
 import MapEditorToolbar from "./map-editor/MapEditorToolbar";
@@ -200,8 +201,9 @@ export function HeadsUpDisplay(): ReactElement {
         {/* Outside survival (a spectator): the mode, and how to fly */}
         <GameModeBadge />
 
-        {/* Top-right column: the minimap (wide viewports only) and debug info —
-            under the touch controls' menu row when that is there */}
+        {/* Top-right column: the minimap (wide viewports only), the quests
+            taken on and debug info — under the touch controls' menu row
+            when that is there */}
         <div
           className={cn(
             "absolute right-3 flex flex-col items-end gap-2",
@@ -209,6 +211,7 @@ export function HeadsUpDisplay(): ReactElement {
           )}
         >
           <Minimap />
+          <QuestTracker />
           {debug && <LocalPlayerMovementDebugPanel />}
         </div>
 

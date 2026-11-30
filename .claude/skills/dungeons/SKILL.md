@@ -198,7 +198,10 @@ Run from the server's `simulate.ts` right after the structure garrisons:
   the arch — on smooth ground, dry, level columns resting things within a
   block of each other, the arch set in the lowest (`terrainRestingCellY`) —, its approaches and the arrival columns, clear of blocks — the
   approaches and arrival as high as the rift — and of water, of players
-  (measured to the rift's middle) and of the other rifts. It places the arch with its rift naming a
+  (measured to the rift's middle), of the other rifts — and never in or
+  beside a village (the caller's `TRiftGroundNear`,
+  `simulation/villages/village-rift-exclusion.ts`; see
+  `villages-and-quests`). It places the arch with its rift naming a
   fresh dungeon world id, and tells nearby players. Sites close (arch
   removed) when `closes_at_tick` passes, when an admin disables the
   setting (`apply-set-dungeon-portals.ts`), or when the server closes one
@@ -218,7 +221,9 @@ Run from the server's `simulate.ts` right after the structure garrisons:
   solid blocks) to take a new target, so they do not aggro through walls.
 - **Admin:** `apply-set-dungeon-portals.ts` and
   `apply-admin-open-dungeon-portal.ts` (`/rift`: a rift right in front of
-  the player, refused `in_dungeon` or `no_room`).
+  the player, refused `in_dungeon`, `in_village` or `no_room`). A dungeon
+  cleared also tells the opts' `onDungeonCleared` who took part — their
+  quests count it (`villages-and-quests`).
 
 ## Server
 

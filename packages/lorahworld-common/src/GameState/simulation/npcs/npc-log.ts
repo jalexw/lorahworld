@@ -1,8 +1,8 @@
 // npc-log.ts
 //
 // What talking to NPCs records for the tick pipeline (drained after the
-// inputs): where a player's conversation now stands, for the broadcast to
-// tell them.
+// inputs and after the simulation): where a player's conversation now
+// stands, for the broadcast to tell them, and the world's NPCs changing.
 
 /** A player was shown a node of an NPC's dialog — or (`node_id` null) the talk ended. */
 export type TNpcDialogLogEntry = {
@@ -14,4 +14,7 @@ export type TNpcDialogLogEntry = {
   choices: readonly number[];
 };
 
-export type TNpcLogEntry = TNpcDialogLogEntry;
+/** The world's NPCs changed (villagers came or went): everyone hears them anew. */
+export type TNpcsChangedLogEntry = { kind: "npcsChanged" };
+
+export type TNpcLogEntry = TNpcDialogLogEntry | TNpcsChangedLogEntry;

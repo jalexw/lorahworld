@@ -87,4 +87,8 @@ Client files (`apps/lorahworld-client/src/`):
 3. Handle it on the client in a `game/hooks/useHandle*Event.ts` hook mounted by `GameLogicProvider`, writing to a store; frame-loop consumers read stores through ref subscriptions rather than React re-renders.
 4. A new event older clients can do without is additive (Socket.IO drops events nothing listens for). Changing an existing event's payload — or sending ids from a registry entry older clients do not have — strands them: raise the server's minimum client version with it (the `client-versions` skill).
 
+(`questLog` — a player's quest log, whole, to them alone — is a recent
+example end to end: `AnnounceQuestLogEvent.ts`, `broadcast-quests.ts`,
+`useHandleQuestEvents.ts`; see `villages-and-quests`.)
+
 After editing the common package, rebuild it (`cd packages/lorahworld-common && bun run build`) before typechecking the apps.

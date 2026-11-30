@@ -19,6 +19,7 @@ import type { ChooseDialogOptionRequest } from "@/SocketEvents/ChooseDialogOptio
 import type { TNpcLogEntry } from "./simulation/npcs/npc-log";
 import type { TEmoteLogEntry } from "./simulation/emotes/emote-log";
 import type { TSpawnPointLogEntry } from "./simulation/spawn-points/spawn-point-log";
+import type { TQuestLogEntry } from "./simulation/quests/quest-log-entries";
 import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
 import type { CastFishingLineRequest } from "@/SocketEvents/CastFishingLineRequest";
 import type { ReelFishingLineRequest } from "@/SocketEvents/ReelFishingLineRequest";
@@ -138,6 +139,8 @@ export interface IGameStateBuilder {
   applySleepInBed(request: SleepInBedRequest): void;
   /** Players' spawn points changed or to be told, since the last drain. */
   drainSpawnPointLog(): readonly TSpawnPointLogEntry[];
+  /** Quest logs changed and quest lines for players' chat, since the last drain (see simulation/quests/). */
+  drainQuestLog(): readonly TQuestLogEntry[];
   /** Lay a dye on a garment (see simulation/apply-dye-item.ts). */
   applyDyeItem(request: DyeItemRequest): void;
   applyEquipItem(request: EquipItemRequest): void;
@@ -212,6 +215,8 @@ export interface IGameStateBuilder {
   advanceDungeon(): void;
   /** An overworld's rifts: close the expired ones, maybe open one near a player. */
   maybeSpawnDungeonPortals(): void;
+  /** Bring out the people of the villages players are near; send the rest home (see simulation/villages/). */
+  maybePostVillageResidents(): void;
   drainDungeonLog(): readonly TDungeonLogEntry[];
   /** The tutorial world's step (see simulation/tutorial/); a no-op elsewhere. */
   advanceTutorial(): void;

@@ -307,8 +307,17 @@ export {
   listNpcOutfitLinks,
   listNpcTutorialSteps,
   npcWikiAnchorId,
+  describeNpcVillages,
   PEOPLE_WIKI_HREF,
 } from "./npc-wiki-stats";
+export {
+  buildQuestWikiStats,
+  listQuestGivers,
+  listQuestRewardLinks,
+  questGiverLink,
+  questWikiAnchorId,
+  QUESTS_WIKI_HREF,
+} from "./quest-wiki-stats";
 export {
   buildEmoteWikiStats,
   emoteContentsLink,

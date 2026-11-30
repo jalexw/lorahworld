@@ -5,8 +5,12 @@ import { getItemTypeDefinition } from "@/Inventory/item-type-registry";
 import { equipmentSlotIds } from "@/Equipment/EquipmentSlotId";
 import { TUTORIAL_STEPS } from "@/Tutorial/steps/registry";
 import { tutorialStepIds, type TutorialStepId } from "@/Tutorial/steps/TutorialStep";
+import { listQuests } from "@/Quests/registry";
+import { questStatuses, type TQuestStatus } from "@/Quests/quest-status";
+import type { QuestId } from "@/Quests/QuestId";
 import {
   MAX_DIALOG_CHOICES,
+  MAX_OFFERED_DIALOG_CHOICES,
   NPC_TALK_REACH,
   NPC_TALK_VERTICAL_REACH,
   NPC_TYPES,
@@ -21,12 +25,47 @@ import {
   npcTypeIds,
   type IDialogContext,
   type IDialogDefinition,
+  type IDialogNode,
+  type TDialogCondition,
 } from ".";
 
 const appearanceSchema = createPlayerAppearanceDefinitionSchema(z);
 
-function contextOn(step: TutorialStepId | null, carried: Record<string, number> = {}): IDialogContext {
-  return { tutorial_step_id: step, countItem: (item) => carried[item] ?? 0 };
+function contextOn(
+  step: TutorialStepId | null,
+  carried: Record<string, number> = {},
+  quests: Partial<Record<QuestId, TQuestStatus>> = {},
+): IDialogContext {
+  return {
+    tutorial_step_id: step,
+    countItem: (item) => carried[item] ?? 0,
+    questStatus: (quest_id) => quests[quest_id] ?? "available",
+  };
+}
+
+/**
+ * Every circumstance a node's replies can see: each tutorial step (or
+ * none), each item asked after carried or not, each quest asked after at
+ * each status.
+ */
+function contextsFor(node: IDialogNode): IDialogContext[] {
+  const conditions: TDialogCondition[] = node.choices.flatMap((choice) => (choice.when ? [choice.when] : []));
+  const items = [...new Set(conditions.flatMap((c) => (c.kind === "lacks_item" ? [c.item_type_id] : [])))];
+  const quests = [...new Set(conditions.flatMap((c) => (c.kind === "quest_status" ? [c.quest_id] : [])))];
+  const steps: (TutorialStepId | null)[] = conditions.some((c) => c.kind === "tutorial_step")
+    ? [...tutorialStepIds, null]
+    : [null];
+  let carried: Record<string, number>[] = [{}];
+  for (const item of items) {
+    carried = carried.flatMap((held) => [held, { ...held, [item]: 1 }]);
+  }
+  let statuses: Partial<Record<QuestId, TQuestStatus>>[] = [{}];
+  for (const quest of quests) {
+    statuses = statuses.flatMap((known) => questStatuses.map((status) => ({ ...known, [quest]: status })));
+  }
+  return steps.flatMap((step) =>
+    carried.flatMap((held) => statuses.map((known) => contextOn(step, held, known))),
+  );
 }
 
 /** Every node reachable from an entry (following every reply). */
@@ -90,6 +129,10 @@ describe("every dialog", () => {
         expect(node.choices.length).toBeLessThanOrEqual(MAX_DIALOG_CHOICES);
         // Someone is always offered a way on
         expect(node.choices.some((choice) => choice.when === undefined)).toBe(true);
+        // ...and nobody is offered more than the panel numbers
+        for (const context of contextsFor(node)) {
+          expect(availableDialogChoices(node, context).length).toBeLessThanOrEqual(MAX_OFFERED_DIALOG_CHOICES);
+        }
         for (const choice of node.choices) {
           expect(choice.text.length).toBeGreaterThan(0);
           if (choice.next !== null) {
@@ -156,6 +199,56 @@ describe("every dialog", () => {
     for (const npc of listNpcTypes()) {
       for (const step of [...tutorialStepIds, null]) {
         expect(getDialogNode(npc.dialog, dialogEntryNodeId(npc.dialog, contextOn(step)))).not.toBeNull();
+      }
+    }
+  });
+});
+
+describe("quest givers", () => {
+  /** The replies on a path from the greeting to one that runs `kind` for the quest, for a player at `status`. */
+  function reachesAction(quest_id: QuestId, status: TQuestStatus, kind: "start_quest" | "complete_quest"): boolean {
+    const dialog = getNpcTypeDefinition(listQuests().find((quest) => quest.quest_id === quest_id)!.giver).dialog;
+    const context = contextOn(null, {}, { [quest_id]: status });
+    const seen = new Set<string>();
+    const queue: string[] = [dialogEntryNodeId(dialog, context)];
+    while (queue.length > 0) {
+      const id = queue.pop()!;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const node = getDialogNode(dialog, id)!;
+      for (const index of availableDialogChoices(node, context)) {
+        const choice = node.choices[index]!;
+        if ((choice.actions ?? []).some((action) => action.kind === kind && action.quest_id === quest_id)) {
+          return true;
+        }
+        if (choice.next !== null) queue.push(choice.next);
+      }
+    }
+    return false;
+  }
+
+  test("let every quest be taken on while it is on offer, and handed in once it is done — and not otherwise", () => {
+    for (const quest of listQuests()) {
+      expect(reachesAction(quest.quest_id, "available", "start_quest")).toBe(true);
+      expect(reachesAction(quest.quest_id, "ready", "complete_quest")).toBe(true);
+      for (const status of ["locked", "active", "completed"] as const) {
+        expect(reachesAction(quest.quest_id, status, "start_quest")).toBe(false);
+        expect(reachesAction(quest.quest_id, status, "complete_quest")).toBe(false);
+      }
+    }
+  });
+
+  test("only run quest actions for their own quests", () => {
+    for (const npc of listNpcTypes()) {
+      const own = new Set(listQuests().filter((quest) => quest.giver === npc.npc_type_id).map((quest) => quest.quest_id));
+      for (const node of Object.values(npc.dialog.nodes)) {
+        for (const choice of node.choices) {
+          for (const action of choice.actions ?? []) {
+            if (action.kind === "start_quest" || action.kind === "complete_quest" || action.kind === "abandon_quest") {
+              expect(own.has(action.quest_id)).toBe(true);
+            }
+          }
+        }
       }
     }
   });

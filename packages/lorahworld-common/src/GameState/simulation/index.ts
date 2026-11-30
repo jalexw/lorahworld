@@ -185,6 +185,8 @@ export * from "./tutorial";
 export * from "./npcs";
 export * from "./emotes";
 export * from "./spawn-points";
+export * from "./quests";
+export * from "./villages";
 export { resolveShearMob, type IShearMobOpts } from "./apply-shear-mob";
 export * from "./fishing";
 export { resolveDyeItem } from "./apply-dye-item";

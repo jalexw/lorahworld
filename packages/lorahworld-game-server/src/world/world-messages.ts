@@ -53,6 +53,7 @@ import type {
   SleepInBedRequest,
   DyeItemRequest,
   AnnounceSpawnPointUpdatedEvent,
+  AnnounceQuestLogEvent,
   AnnounceFishingLineUpdatedEvent,
   ChooseDialogOptionRequest,
   SuicideRequest,
@@ -384,6 +385,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "npcsInWorld"; payload: AnnounceNpcsInWorldEvent }
   | { type: "broadcast"; event: "npcDialog"; payload: AnnounceNpcDialogEvent }
   | { type: "broadcast"; event: "spawnPointUpdated"; payload: AnnounceSpawnPointUpdatedEvent }
+  | { type: "broadcast"; event: "questLog"; payload: AnnounceQuestLogEvent }
   | { type: "broadcast"; event: "fishingLineUpdated"; payload: AnnounceFishingLineUpdatedEvent }
 );
 

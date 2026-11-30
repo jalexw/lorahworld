@@ -14,11 +14,12 @@ import { BIOME_DEFINITIONS } from "../biome-registry";
 import { chunkDistanceFromSpawn } from "../spawn-distance";
 import type { IBiomeStructureGround } from "../chunk-ground";
 import { createBoundedMemo } from "./bounded-memo";
-import { unbuiltGroundHeight } from "./unbuilt-ground";
+import { spawnPlazaHeight, unbuiltGroundHeight } from "./unbuilt-ground";
 import {
   FIXED_STRUCTURE_MAX_RISE,
   SEA_LEVEL,
   STRUCTURE_MIN_HEIGHT_ABOVE_WATER,
+  VILLAGE_MAX_RISE,
 } from "./constants";
 
 export interface IGroundExtent {
@@ -87,4 +88,8 @@ export const smoothBiomeStructureGround: IBiomeStructureGround = {
       top_cell_y: blockCellIndexAtSurface(extent.max),
     };
   },
+  // A village's ground is levelled flat for it (`village-levelling.ts`),
+  // over the land without its hills, like a castle's
+  village_max_rise: VILLAGE_MAX_RISE,
+  spawnTownFloorY: (seed, chunk_size) => spawnPlazaHeight(seed, chunk_size),
 };

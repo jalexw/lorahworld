@@ -64,12 +64,14 @@ function substepsAt(tick: number): number {
 
 /**
  * The default run: a world seed and heading whose first twenty seconds
- * west from the plaza stay on land (hills, forest, meadow — no lake to wade
- * through at a walk), so the run is a sprint for as long as stamina lasts.
+ * west from the spawn town's square — down its west road between the
+ * houses and out of the town — stay on land (hills, forest, meadow — no
+ * lake to wade through at a walk), so the run is a sprint for as long as
+ * stamina lasts.
  */
 export const SPRINT_ROUTE = {
   world_id: "sprint-e2e-2",
-  start: [4.5, 4.5] as const,
+  start: [4.5, 0.5] as const,
   heading: Math.PI,
 } as const;
 

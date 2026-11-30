@@ -51,6 +51,7 @@ import type { AnnounceTutorialStatusEvent } from "./AnnounceTutorialStatusEvent"
 import type { AnnounceNpcsInWorldEvent } from "./AnnounceNpcsInWorldEvent";
 import type { AnnounceNpcDialogEvent } from "./AnnounceNpcDialogEvent";
 import type { AnnounceSpawnPointUpdatedEvent } from "./AnnounceSpawnPointUpdatedEvent";
+import type { AnnounceQuestLogEvent } from "./AnnounceQuestLogEvent";
 import type { AnnounceFishingLineUpdatedEvent } from "./AnnounceFishingLineUpdatedEvent";
 import type { IPackedMapEditedEvent } from "./AnnounceMapEditedEvent";
 
@@ -191,6 +192,11 @@ export interface ServerToClientEvents {
    * respawn finds it gone, and on joining a world where they have one.
    */
   spawnPointUpdated: (event: AnnounceSpawnPointUpdatedEvent) => void;
+  /**
+   * The player's quest log, whole (see @/Quests), to that player alone: on
+   * arriving in a world and whenever it changes.
+   */
+  questLog: (event: AnnounceQuestLogEvent) => void;
   /**
    * A player's fishing line changed (see `@/Fishing`), to everyone in their
    * world: cast, a fish biting or getting away, reeled in — with the catch —

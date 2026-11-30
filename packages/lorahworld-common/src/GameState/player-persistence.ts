@@ -31,6 +31,14 @@ import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import { normalizeClearedDungeons } from "@/Dungeons/cleared-dungeons";
 import { normalizePlayerSpawnPoints, type IPlayerSpawnPoint } from "@/player/spawn-points";
 import { getPlayerSpawnPoints } from "./simulation/spawn-points/player-spawn-points";
+import {
+  EMPTY_QUEST_LOG,
+  cloneQuestLog,
+  isQuestLogEmpty,
+  normalizeQuestLog,
+  type IQuestLog,
+} from "@/Quests/QuestLog";
+import { playerQuestLog } from "./simulation/quests/player-quests";
 
 /** A player's persistable state, addressed to the character they play. */
 export interface IPlayerStateSnapshot {
@@ -69,6 +77,7 @@ export function snapshotPlayerState(
   const tutorial: TutorialProgress | null = tutorialProgressOf(state, uid);
   const dungeons_cleared: DungeonTypeId[] = [...(state.player_dungeons_cleared?.[uid] ?? [])];
   const spawn_points: IPlayerSpawnPoint[] = normalizePlayerSpawnPoints(getPlayerSpawnPoints(state, uid));
+  const quests: IQuestLog = cloneQuestLog(playerQuestLog(state, uid));
   // Only there between a join and its first spawn
   const resume: PlayerResumeState | undefined = alive
     ? undefined
@@ -96,6 +105,7 @@ export function snapshotPlayerState(
       ...(tutorial ? { tutorial } : {}),
       ...(dungeons_cleared.length > 0 ? { dungeons_cleared } : {}),
       ...(spawn_points.length > 0 ? { spawn_points } : {}),
+      ...(!isQuestLogEmpty(quests) ? { quests } : {}),
     },
   };
 }
@@ -130,6 +140,8 @@ export interface IRestoredJoinRecords {
   dungeons_cleared: DungeonTypeId[];
   /** The beds they have made their spawn point, one per world (none on a first visit). */
   spawn_points: IPlayerSpawnPoint[];
+  /** Their quest log (empty on a first visit). */
+  quests: IQuestLog;
 }
 
 /**
@@ -160,6 +172,7 @@ export function restoreJoinRecords(
       tutorial: null,
       dungeons_cleared: [],
       spawn_points: [],
+      quests: EMPTY_QUEST_LOG,
     };
   }
   const position: [number, number, number] | undefined =
@@ -183,5 +196,6 @@ export function restoreJoinRecords(
     tutorial: persisted.tutorial ? { ...persisted.tutorial } : null,
     dungeons_cleared: normalizeClearedDungeons(persisted.dungeons_cleared ?? []),
     spawn_points: normalizePlayerSpawnPoints(persisted.spawn_points ?? []),
+    quests: persisted.quests ? normalizeQuestLog(persisted.quests) : EMPTY_QUEST_LOG,
   };
 }

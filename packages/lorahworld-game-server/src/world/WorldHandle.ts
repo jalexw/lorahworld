@@ -713,6 +713,9 @@ export class WorldHandle {
       case "spawnPointUpdated":
         room.emit("spawnPointUpdated", message.payload);
         return;
+      case "questLog":
+        room.emit("questLog", message.payload);
+        return;
       case "fishingLineUpdated":
         room.emit("fishingLineUpdated", message.payload);
         return;

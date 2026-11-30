@@ -377,7 +377,11 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   any hollow below the sea level — the seas, and lakes inland — fills;
   `isSmoothBiomeWaterFrozen` freezes it in the cold climate (the frozen sea
   and stony shores always, land everywhere but the autumnal fringe).
-- **Spawn plaza and starting lands**: the plaza is level ground at the
+- **Spawn plaza and starting lands** (the plaza — `SPAWN_PLAZA_CHUNK_RADIUS`
+  4, shared with biome_v1 and hills_v1 — is the spawn town's ground, see
+  `villages-and-quests`; villages elsewhere have the hills give way and their
+  footprint levelled, `village-levelling.ts`, with their gravel and dirt
+  laid over the surface patches, `village-surfaces.ts`): the plaza is level ground at the
   natural height of the land around it, to a whole block and never below
   `SPAWN_PLAZA_MIN_HEIGHT` (`spawnPlazaHeight`, memoized per seed) — a
   terrace among the hills, not a pit — blending out over

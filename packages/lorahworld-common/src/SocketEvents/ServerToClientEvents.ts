@@ -51,6 +51,7 @@ import type { AnnounceTutorialStatusEvent } from "./AnnounceTutorialStatusEvent"
 import type { AnnounceNpcsInWorldEvent } from "./AnnounceNpcsInWorldEvent";
 import type { AnnounceNpcDialogEvent } from "./AnnounceNpcDialogEvent";
 import type { AnnounceSpawnPointUpdatedEvent } from "./AnnounceSpawnPointUpdatedEvent";
+import type { AnnounceFishingLineUpdatedEvent } from "./AnnounceFishingLineUpdatedEvent";
 import type { IPackedMapEditedEvent } from "./AnnounceMapEditedEvent";
 
 export interface ServerToClientEvents {
@@ -190,6 +191,12 @@ export interface ServerToClientEvents {
    * respawn finds it gone, and on joining a world where they have one.
    */
   spawnPointUpdated: (event: AnnounceSpawnPointUpdatedEvent) => void;
+  /**
+   * A player's fishing line changed (see `@/Fishing`), to everyone in their
+   * world: cast, a fish biting or getting away, reeled in — with the catch —
+   * snapped or dropped; on arriving, every line already out.
+   */
+  fishingLineUpdated: (event: AnnounceFishingLineUpdatedEvent) => void;
   /**
    * Sent to every socket in a world's room when an admin deletes that world.
    * The world no longer exists, so the client returns the player to the lobby.

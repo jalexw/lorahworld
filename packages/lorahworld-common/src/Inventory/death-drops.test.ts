@@ -29,7 +29,8 @@ describe("isEquipmentItemType", () => {
           kind === "bow" ||
           kind === "equip" ||
           kind === "till" ||
-          kind === "shear",
+          kind === "shear" ||
+          kind === "fish",
       );
     }
   });

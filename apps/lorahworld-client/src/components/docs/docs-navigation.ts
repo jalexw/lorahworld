@@ -4,6 +4,7 @@ import {
   CloudRain,
   Crosshair,
   DoorOpen,
+  Fish,
   Flame,
   Hammer,
   Hourglass,
@@ -83,6 +84,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Tilling, sowing and harvesting: every crop and bee hive, how fast it grows, and what speeds it up.",
     icon: Wheat,
+  },
+  {
+    href: "/docs/fishing",
+    label: "Fishing",
+    description:
+      "Swimming in deep water and fishing in it: casting a line, what bites in shallow, deep, cold and night-time water, and the treasure a lucky line brings up.",
+    icon: Fish,
   },
   {
     href: "/docs/crafting",

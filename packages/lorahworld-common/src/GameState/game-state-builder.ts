@@ -14,6 +14,16 @@ import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
 import type { ShearMobRequest } from "@/SocketEvents/ShearMobRequest";
+import type { CastFishingLineRequest } from "@/SocketEvents/CastFishingLineRequest";
+import type { ReelFishingLineRequest } from "@/SocketEvents/ReelFishingLineRequest";
+import {
+  advanceFishingLines,
+  clearFishingLine,
+  resolveCastFishingLine,
+  resolveReelFishingLine,
+  type IFishingSimulationOpts,
+  type TFishingLogEntry,
+} from "./simulation/fishing";
 import type { SleepInBedRequest } from "@/SocketEvents/SleepInBedRequest";
 import type { DyeItemRequest } from "@/SocketEvents/DyeItemRequest";
 import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
@@ -292,6 +302,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private emoteLog: TEmoteLogEntry[] = [];
   // Spawn points made, lost or to be told since the last drain
   private spawnPointLog: TSpawnPointLogEntry[] = [];
+  /** Fishing lines cast, biting, reeled in or lost (see simulation/fishing/); drained per tick. */
+  private fishingLog: TFishingLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -541,6 +553,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     forgetPlayerEmote(this._state, uid);
     setPlayerDungeonsCleared(this._state, uid, []);
     setPlayerSpawnPoints(this._state, uid, []);
+    // A line out goes with its angler (everyone's client drops it with them)
+    clearFishingLine(this._state, uid);
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }
@@ -1050,6 +1064,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           last_input_sequence: lastInput?.sequence,
           // Held, or held down by a ceiling too low to stand up under
           crouching: step.crouching,
+          // Afloat in water too deep to stand in
+          swimming: step.swimming,
           sprinting: step.sprinting,
           stamina: step.stamina.stamina,
           stamina_exhausted: step.stamina.exhausted,
@@ -1299,6 +1315,40 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public drainSpawnPointLog(): readonly TSpawnPointLogEntry[] {
     const entries: TSpawnPointLogEntry[] = this.spawnPointLog;
     this.spawnPointLog = [];
+    return entries;
+  }
+
+  /** Like droppedItemSimulationOpts, plus the combat log (fishing experience) and the fishing log. */
+  protected fishingSimulationOpts(): IFishingSimulationOpts {
+    return {
+      ...this.droppedItemSimulationOpts(),
+      logCombat: (entry: TCombatLogEntry): void => {
+        this.combatLog.push(entry);
+      },
+      logFishing: (entry: TFishingLogEntry): void => {
+        this.fishingLog.push(entry);
+      },
+    };
+  }
+
+  /** See simulation/fishing/apply-cast-fishing-line.ts. */
+  public applyCastFishingLine(request: CastFishingLineRequest): void {
+    resolveCastFishingLine(this.fishingSimulationOpts(), request);
+  }
+
+  /** See simulation/fishing/apply-reel-fishing-line.ts. */
+  public applyReelFishingLine(request: ReelFishingLineRequest): void {
+    resolveReelFishingLine(this.fishingSimulationOpts(), request);
+  }
+
+  /** Bites, fish getting away, lines snapped or dropped (simulation/fishing/advance-fishing-lines.ts). */
+  public advanceFishing(): void {
+    advanceFishingLines(this.fishingSimulationOpts());
+  }
+
+  public drainFishingLog(): readonly TFishingLogEntry[] {
+    const entries: TFishingLogEntry[] = this.fishingLog;
+    this.fishingLog = [];
     return entries;
   }
 

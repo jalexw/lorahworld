@@ -29,6 +29,8 @@ export const WORLD_INTERACTION_INPUT_TYPES = [
   "chooseDialogOption",
   "shearMob",
   "sleepInBed",
+  "castFishingLine",
+  "reelFishingLine",
 ] as const satisfies readonly string[];
 
 export type TWorldInteractionInputType = (typeof WORLD_INTERACTION_INPUT_TYPES)[number];

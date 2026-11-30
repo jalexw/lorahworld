@@ -1,13 +1,12 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { getPlayerCollisionBody } from "@/player/character-metrics";
 import { PHYSICS_FIXED_TIMESTEP } from "./PhysicsTimestep";
+import { movementFrictionRetentionPerStep } from "./MovementFriction";
 import {
-  DEFAULT_AIR_FRICTION,
-  DEFAULT_GROUND_FRICTION,
-  DEFAULT_PLAYER_FRICTION_MULTIPLIER,
-  movementFrictionRetentionPerStep,
-  sanitizeMovementFrictionCoefficient,
-} from "./MovementFriction";
+  resolvePlayerFrictionRetention,
+  type IPlayerFrictionRetention,
+  type IPlayerMovementFrictionOpts,
+} from "./player-friction-retention";
 import {
   CROUCH_MOVEMENT_SPEED_MULTIPLIER,
   GRAVITY,
@@ -42,6 +41,16 @@ import {
   waterJumpMultiplier,
   waterSpeedMultiplier,
 } from "./water/water-movement";
+import {
+  SWIM_CLIMB_SPEED,
+  SWIM_FRICTION,
+  SWIM_SPEED_MULTIPLIER,
+  isClimbingOutOfWater,
+  resolveSwimState,
+  swimVerticalIntent,
+  swimVerticalVelocity,
+  type ISwimState,
+} from "./water/swimming";
 
 /**
  * The body a player collides as when the caller names none: the default
@@ -52,20 +61,6 @@ export const DEFAULT_PLAYER_COLLISION_BODY: IPlayerCollisionBody =
 
 /** Tolerance when deciding whether the player is standing on the ground */
 const ON_GROUND_EPSILON = 1e-3;
-
-/**
- * The friction a player's horizontal velocity is subject to this step: the
- * world's per-second coefficients (see `MovementFriction.ts`) scaled by the
- * player's own multiplier (1 = the world's friction, 0 = frictionless, e.g.
- * under a spell). Every field is optional so callers that do not care get
- * the defaults, and non-finite or negative values are treated as the
- * default rather than poisoning the simulation.
- */
-export interface IPlayerMovementFrictionOpts {
-  ground_friction?: number;
-  air_friction?: number;
-  multiplier?: number;
-}
 
 /**
  * The camera heading the movement keys are relative to. The schema requires
@@ -89,8 +84,10 @@ function resolveCameraYaw(inputs: ClientControlsInput | null): number {
  * solid blocks (a bare ground height sampler counts as terrain; none at all
  * is flat ground). A player crouches while holding crouch or while their
  * standing body does not fit where they are (see
- * `collision/player-crouch.ts`), and wades, sinks and jumps weakly in open
- * water (see `water/`). See `collision/` for how the body meets the world.
+ * `collision/player-crouch.ts`), wades and jumps weakly in shallow open
+ * water, and swims in water too deep to stand in — floating at the surface,
+ * diving on crouch, kicking up on jump, hauling out onto a low bank (see
+ * `water/`). See `collision/` for how the body meets the world.
  *
  * `effects` are the player's status effects on their movement (haste,
  * featherfall — see `PlayerMovementEffects.ts`); water walking is applied
@@ -108,22 +105,8 @@ function updatePlayerPosition(
 ): [position: [number, number, number], velocity: [number, number, number]] {
   const DELTA_TIME = PHYSICS_FIXED_TIMESTEP;
   // Fraction of horizontal velocity kept per step on the ground / in the air
-  const frictionMultiplier: number =
-    friction.multiplier ?? DEFAULT_PLAYER_FRICTION_MULTIPLIER;
-  const GROUND_RETENTION: number = movementFrictionRetentionPerStep(
-    sanitizeMovementFrictionCoefficient(
-      friction.ground_friction,
-      DEFAULT_GROUND_FRICTION,
-    ),
-    frictionMultiplier,
-    DELTA_TIME,
-  );
-  const AIR_RETENTION: number = movementFrictionRetentionPerStep(
-    sanitizeMovementFrictionCoefficient(
-      friction.air_friction,
-      DEFAULT_AIR_FRICTION,
-    ),
-    frictionMultiplier,
+  const retentions: IPlayerFrictionRetention = resolvePlayerFrictionRetention(
+    friction,
     DELTA_TIME,
   );
 
@@ -136,13 +119,23 @@ function updatePlayerPosition(
   const [x, y, z] = position;
   let [vx, vy, vz] = velocity;
 
+  // Swimming in water too deep to stand in (measured as the standing body:
+  // a swimmer's crouch key dives, it never crouches)
+  const swim: ISwimState = resolveSwimState(
+    collision,
+    x,
+    z,
+    y,
+    playerCollisionBox(playerBody, false),
+  );
+
   // Crouched by the key, or held down by a ceiling too low to stand under;
   // either way the body is the crouched box and creeps at crouching speed
   const crouching: boolean = resolvePlayerCrouch(
     collision,
     position,
     playerBody,
-    !!inputs?.crouch,
+    !swim.swimming && !!inputs?.crouch,
   );
   const box: ICollisionBox = playerCollisionBox(playerBody, crouching);
   if (crouching && inputs && !inputs.crouch) {
@@ -151,18 +144,22 @@ function updatePlayerPosition(
 
   const wish = movementWishDirection(inputs, resolveCameraYaw(inputs));
   const sprinting: boolean = isSprintingInput(inputs);
-  // How deep in open water the body stands slows it and weakens its jump
+  const speedMultiplier: number = movementSpeedMultiplier * effects.speed_multiplier;
+  // How deep in open water the body stands slows it and weakens its jump;
+  // a swimmer swims at its own pace (diving along it, not creeping)
   const submersion: number = bodySubmersion(collision, x, z, y, box.height);
-  const targetSpeed: number =
-    movementTargetSpeed(inputs, movementSpeedMultiplier * effects.speed_multiplier) *
-    waterSpeedMultiplier(submersion);
+  const targetSpeed: number = swim.swimming
+    ? movementTargetSpeed(inputs && { ...inputs, crouch: false }, speedMultiplier) *
+      SWIM_SPEED_MULTIPLIER
+    : movementTargetSpeed(inputs, speedMultiplier) * waterSpeedMultiplier(submersion);
 
   const groundY: number = bodySupportHeight(collision, x, z, y, box.radius);
   const onGround: boolean = y <= groundY + ON_GROUND_EPSILON;
 
-  // Jump if on the ground; a sprint-jump also throws the player forward
+  // Jump if on the ground; a sprint-jump also throws the player forward. A
+  // swimmer kicks up instead (below)
   let jumped: boolean = false;
-  if (inputs?.jump && onGround) {
+  if (inputs?.jump && onGround && !swim.swimming) {
     const strength: number = waterJumpMultiplier(submersion);
     vy = JUMP_FORCE * strength * effects.jump_multiplier;
     jumped = true;
@@ -172,17 +169,36 @@ function updatePlayerPosition(
     }
   }
 
-  // Apply gravity (mostly cancelled, and dragged on, under water; eased
-  // while falling under featherfall)
-  const gravity: number = vy < 0 ? GRAVITY * effects.fall_gravity_multiplier : GRAVITY;
-  vy = applyWaterGravity(vy, gravity, submersion, DELTA_TIME);
+  if (swim.swimming) {
+    // The water holds a swimmer up: it floats, rises or dives as it kicks
+    vy = swimVerticalVelocity(vy, y, swim, box.height, swimVerticalIntent(inputs));
+  } else {
+    // Apply gravity (mostly cancelled, and dragged on, under water; eased
+    // while falling under featherfall)
+    const gravity: number = vy < 0 ? GRAVITY * effects.fall_gravity_multiplier : GRAVITY;
+    vy = applyWaterGravity(vy, gravity, submersion, DELTA_TIME);
+  }
+  // Pushing into a low bank from the water with jump held hauls the body
+  // up onto it
+  if (
+    inputs?.jump &&
+    wish.moving &&
+    isClimbingOutOfWater(collision, x, z, y, box, swim.level, wish.x, wish.z)
+  ) {
+    vy = Math.max(vy, SWIM_CLIMB_SPEED);
+  }
 
   // Push toward the target speed along the held direction, then let the
   // footing bleed velocity away. The push is sized for the footing, so the
   // player settles at the target speed on the ground and — because the air
   // has the same target — can never build up more than that while airborne,
   // only lose the excess (a sprint-jump boost, a shove) to the air's drag.
-  const retention: number = onGround ? GROUND_RETENTION : AIR_RETENTION;
+  // The water drags on a swimmer the same way.
+  const retention: number = swim.swimming
+    ? movementFrictionRetentionPerStep(SWIM_FRICTION, retentions.multiplier, DELTA_TIME)
+    : onGround
+      ? retentions.ground
+      : retentions.air;
   const acceleration: number = movementAccelerationPerStep(
     targetSpeed,
     retention,
@@ -193,7 +209,7 @@ function updatePlayerPosition(
   vz *= retention;
 
   // Come to a complete stop once slow enough with no movement input held
-  if (onGround && !wish.moving && Math.hypot(vx, vz) < STOP_SPEED) {
+  if ((onGround || swim.swimming) && !wish.moving && Math.hypot(vx, vz) < STOP_SPEED) {
     vx = 0;
     vz = 0;
   }
@@ -204,10 +220,12 @@ function updatePlayerPosition(
     [x, y, z],
     [vx, vy, vz],
     DELTA_TIME,
-    { on_ground: onGround, jumped },
+    // A swimmer is never planted on the bottom: the water lifts it off
+    { on_ground: onGround && !swim.swimming, jumped },
   );
 }
 
+export type { IPlayerMovementFrictionOpts };
 export {
   updatePlayerPosition,
   PHYSICS_FIXED_TIMESTEP,

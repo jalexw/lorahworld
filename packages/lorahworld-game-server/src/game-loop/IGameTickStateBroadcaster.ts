@@ -37,6 +37,7 @@ import type {
   AnnounceNpcsInWorldEvent,
   AnnounceNpcDialogEvent,
   AnnounceSpawnPointUpdatedEvent,
+  AnnounceFishingLineUpdatedEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
@@ -132,4 +133,9 @@ export interface IGameTickStateBroadcaster {
   npcDialog(e: AnnounceNpcDialogEvent, to_uid: string): void;
   /** Where a player wakes in this world (their bed, or none): only ever to that player. */
   spawnPointUpdated(e: AnnounceSpawnPointUpdatedEvent, to_uid: string): void;
+  /**
+   * A player's fishing line changed: to the whole world, except the
+   * catch-up snapshots of lines already out sent to a joiner (`to_uid`).
+   */
+  fishingLineUpdated(e: AnnounceFishingLineUpdatedEvent, to_uid?: string): void;
 }

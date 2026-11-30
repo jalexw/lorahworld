@@ -28,6 +28,7 @@ import {
 import { describeItemLootSources } from "./loot-wiki-stats";
 import { buildItemUseActionWikiStats } from "./item-use-action-wiki-stats";
 import { buildHeldLightWikiStats } from "./held-light-wiki-stats";
+import { describeItemFishingSources } from "./fishing-wiki-stats";
 
 export { buildItemUseActionWikiStats } from "./item-use-action-wiki-stats";
 export {
@@ -79,6 +80,8 @@ export function describeItemUseAction(
       return "Potion";
     case "shear":
       return "Shears";
+    case "fish":
+      return "Fishing rod";
   }
 }
 
@@ -159,10 +162,12 @@ export function buildItemAbilitySlotsWikiStats(definition: ItemTypeDefinition): 
 export function buildItemWikiStats(
   definition: ItemTypeDefinition,
 ): WikiStat[] {
+  const fished: WikiStat | null = describeItemFishingSources(definition.item_type_id);
   return [
     ...buildItemUseActionWikiStats(definition),
     ...buildHeldLightWikiStats(definition),
     ...buildItemAbilitySlotsWikiStats(definition),
     ...buildInventoryWikiStats(definition),
+    ...(fished ? [fished] : []),
   ];
 }

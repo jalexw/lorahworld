@@ -47,6 +47,17 @@ export type {
   IFarmTestWorldLayout,
 } from "./farm-test-world";
 export {
+  LakeTestWorld,
+  LakeTestWorldTerrainGenerator,
+  LAKE_TEST_WORLD_ID,
+  LAKE_TEST_WORLD_GENERATOR_ID,
+  LAKE_TEST_WORLD_WATER_LEVEL,
+  lakeTestWorldLayout,
+  lakeTestWorldGroundHeight,
+  listLakeTestWorldBlocks,
+} from "./lake-test-world";
+export type { ILakeTestWorldLayout } from "./lake-test-world";
+export {
   PARKOUR_COURSE_START_X,
   PARKOUR_APPROACH_X,
   parkourCourseLayout,

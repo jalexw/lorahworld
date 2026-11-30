@@ -95,6 +95,11 @@ export const craftingRecipeIds = [
   "shadows_potion",
   "glowing_potion",
   "warding_potion",
+  // Fishing: the rod, grilled fish and the pufferfish's water breathing
+  // draught (see recipes/fishing-recipes.ts)
+  "fishing_rod",
+  "grilled_fish",
+  "pufferfish_water_breathing_potion",
 ] as const satisfies readonly string[];
 
 export type CraftingRecipeId = (typeof craftingRecipeIds)[number];

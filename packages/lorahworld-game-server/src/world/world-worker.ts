@@ -488,6 +488,12 @@ export function startWorldWorker(
       case "shearMob":
         listeners.shearMob(msg.request);
         return;
+      case "castFishingLine":
+        listeners.castFishingLine(msg.request);
+        return;
+      case "reelFishingLine":
+        listeners.reelFishingLine(msg.request);
+        return;
       case "sleepInBed":
         listeners.sleepInBed(msg.request);
         return;

@@ -38,6 +38,7 @@ import type {
   AnnounceNpcsInWorldEvent,
   AnnounceNpcDialogEvent,
   AnnounceSpawnPointUpdatedEvent,
+  AnnounceFishingLineUpdatedEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -268,6 +269,10 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public spawnPointUpdated(e: AnnounceSpawnPointUpdatedEvent, to_uid: string): void {
     this.post({ type: "broadcast", event: "spawnPointUpdated", payload: e, to_uid });
+  }
+
+  public fishingLineUpdated(e: AnnounceFishingLineUpdatedEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "fishingLineUpdated", payload: e, to_uid });
   }
 
   public npcDialog(e: AnnounceNpcDialogEvent, to_uid: string): void {

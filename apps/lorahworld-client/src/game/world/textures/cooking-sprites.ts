@@ -28,6 +28,7 @@ import {
   TART_GLAZE_COLOR,
 } from "./cooking-palette";
 import { HEARTH_DISH_SPRITES } from "./hearth-dish-sprites";
+import { renderGrilledFishSprite } from "./fishing-sprites";
 
 /** An opaque palette colour from a `#rrggbb` hex. */
 function hex(color: string): RGBA {
@@ -156,4 +157,6 @@ export const COOKING_SPRITES = {
   mushroom_stew: (): IPixelImage => rasterizeSprite(MUSHROOM_STEW_SPRITE, MUSHROOM_STEW_PALETTE),
   // Roast meat and the honey cake (hearth-dish-sprites.ts)
   ...HEARTH_DISH_SPRITES,
+  // Grilled fish: a fish of the catch, browned on the fire (fishing-sprites.ts)
+  grilled_fish: renderGrilledFishSprite,
 } as const;

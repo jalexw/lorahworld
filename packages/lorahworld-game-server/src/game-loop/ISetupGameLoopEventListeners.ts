@@ -12,6 +12,8 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
+  CastFishingLineRequest,
+  ReelFishingLineRequest,
   SleepInBedRequest,
   DyeItemRequest,
   ChooseDialogOptionRequest,
@@ -61,6 +63,8 @@ export interface ISetupGameLoopEventListeners {
   chooseDialogOption: (request: ChooseDialogOptionRequest) => void;
   /** Queue a player shearing a woolly animal (see @lorahworld/common/Combat/mob-fleece). */
   shearMob: (request: ShearMobRequest) => void;
+  castFishingLine: (request: CastFishingLineRequest) => void;
+  reelFishingLine: (request: ReelFishingLineRequest) => void;
   /** Queue a player making a bed their spawn point here. */
   sleepInBed: (request: SleepInBedRequest) => void;
   /** Queue a player laying a dye on a garment (see @lorahworld/common/Dyes). */

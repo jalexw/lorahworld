@@ -8,7 +8,6 @@ import {
   BREATH_MAX_SECONDS,
   BREATH_REFILL_SECONDS,
   DROWNING_HIT_INTERVAL_SECONDS,
-  WATER_MAX_SINK_SPEED,
   bodySubmersion,
   isHeadUnderWater,
   stepBreath,
@@ -30,6 +29,25 @@ function pool(floor: number, frozen: boolean = false): IWorldCollision {
         length: 20,
         heightAt: () => floor,
         water: { level: 0, frozen },
+      }),
+    ),
+  );
+  return createWorldCollision(tiles, [], 20);
+}
+
+/** The same 40 × 40 world with no water at all. */
+function dryGround(floor: number): IWorldCollision {
+  const tiles = [-20, 0].flatMap((x) =>
+    [-20, 0].map((z) =>
+      createHeightfieldTerrain({
+        id: crypto.randomUUID(),
+        terrain_type: "SAND",
+        origin_x: x,
+        origin_z: z,
+        width: 20,
+        length: 20,
+        heightAt: () => floor,
+        water: null,
       }),
     ),
   );
@@ -98,24 +116,24 @@ describe("water movement", () => {
     expect(wetDistance).toBeGreaterThan(dryDistance * 0.5);
   });
 
-  it("lets a body sink slowly through deep water to the bottom", () => {
-    const { position, slowest_fall } = run(pool(-8), [0, -2, 0], 600, null);
-    expect(position[1]).toBeCloseTo(-8, 6);
-    expect(slowest_fall).toBeGreaterThanOrEqual(-WATER_MAX_SINK_SPEED - 1e-9);
-    // Dry, the same fall is far faster
-    const dry = run(pool(-6, true), [0, 6, 0], 60, null);
-    expect(dry.slowest_fall).toBeLessThan(-WATER_MAX_SINK_SPEED * 3);
+  it("slows a body dropping into water too shallow to swim in", () => {
+    // Waist deep: the body wades on the bottom, but the water drags its fall
+    const wet = run(pool(-1.2), [0, 2, 0], 90, null);
+    const dry = run(dryGround(-1.2), [0, 2, 0], 90, null);
+    expect(wet.position[1]).toBeCloseTo(-1.2, 6);
+    expect(dry.position[1]).toBeCloseTo(-1.2, 6);
+    expect(wet.slowest_fall).toBeGreaterThan(dry.slowest_fall);
   });
 
-  it("never lets a jump from the bottom of deep water reach the surface", () => {
-    const deep = run(pool(-5), [0, -5, 0], 120, input({ jump: true }));
-    expect(deep.peak).toBeLessThan(-5 + 1.5);
-    expect(deep.peak + HEIGHT).toBeLessThan(0);
+  it("weakens a jump only once the water is deep", () => {
     // A wading jump still clears about as much as a dry one
     const shallow = run(pool(-0.3), [0, -0.3, 0], 60, input({ jump: true }));
     const dry = run(pool(1), [0, 1, 0], 60, input({ jump: true }));
     expect(shallow.peak + 0.3).toBeGreaterThan((dry.peak - 1) * 0.8);
     expect(dry.peak - 1).toBeCloseTo((JUMP_FORCE * JUMP_FORCE) / (2 * 25), 0);
+    // Chest deep (too shallow to swim in), much less
+    const deep = run(pool(-1.6), [0, -1.6, 0], 60, input({ jump: true }));
+    expect(deep.peak + 1.6).toBeLessThan((dry.peak - 1) * 0.8);
   });
 });
 

@@ -126,6 +126,12 @@ const BOW_CARRY_POSE = {
 export const BOW_FORWARD_TILT_RADIANS = 0.25 as const satisfies number;
 
 /**
+ * How far a carried fishing rod leans forward from upright: well out over
+ * the water ahead, its tip clear of the angler's head.
+ */
+export const FISHING_ROD_FORWARD_TILT_RADIANS = 0.85 as const satisfies number;
+
+/**
  * A flask (the glass flask, every potion) is held upright by its base, the
  * arm hanging like a block's, so the liquid sits level in it.
  */
@@ -219,6 +225,12 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
   },
   // The flasks, held upright
   ...Object.fromEntries(FLASK_ITEM_TYPE_IDS.map((item_type_id) => [item_type_id, FLASK_GRIP])),
+  // Held out in front like a staff but leaning well forward, the way an
+  // angler holds a rod out over the water
+  fishing_rod: {
+    forward_tilt_radians: FISHING_ROD_FORWARD_TILT_RADIANS,
+    ...STAFF_CARRY_POSE,
+  },
 };
 
 /** How an item of this type is held. */

@@ -138,6 +138,16 @@ export {
   type TSpawnPointLogEntry,
 } from "./simulation/spawn-points";
 export { resolveShearMob, type IShearMobOpts } from "./simulation/apply-shear-mob";
+export {
+  resolveCastFishingLine,
+  resolveReelFishingLine,
+  advanceFishingLines,
+  getFishingLine,
+  fishingWaterAt,
+  type IFishingSimulationOpts,
+  type IFishingCatchAnnouncement,
+  type TFishingLogEntry,
+} from "./simulation/fishing";
 export { resolveDyeItem } from "./simulation/apply-dye-item";
 export {
   applyInventoryOnDeathSetting,

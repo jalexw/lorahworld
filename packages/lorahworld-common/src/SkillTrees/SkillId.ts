@@ -132,6 +132,13 @@ export const skillIds = [
   "bountiful_brewing",
   "enduring_elixirs",
   "philosophers_touch",
+  // Fishing
+  "patient_angler",
+  "quick_reflexes",
+  "lucky_lure",
+  "bountiful_catch",
+  "steady_line",
+  "old_salt",
 ] as const satisfies readonly string[];
 
 export type SkillId = (typeof skillIds)[number];

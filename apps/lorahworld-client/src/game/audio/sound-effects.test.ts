@@ -10,6 +10,19 @@ import {
 
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
+/**
+ * The sounds that repeat as a body moves through the water, and the
+ * angler's own small ones (a float's plop, a fish getting away, the reel):
+ * quiet ones.
+ */
+const REPEATING_WATER_SOUNDS: readonly SoundEffectId[] = [
+  "wade",
+  "swim_stroke",
+  "float_plop",
+  "fish_escaped",
+  "fishing_reel",
+];
+
 describe("SOUND_EFFECTS registry", () => {
   test("covers the combat sounds, the strikes, the spell effects, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming, crafting and potions, the water, arriving in a world, a whisper arriving, and the shepherd's shearing, dyeing and bed", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
@@ -28,7 +41,13 @@ describe("SOUND_EFFECTS registry", () => {
       "earthshaker",
       "eat_food",
       "equip_swap",
+      "fish_bite",
+      "fish_caught",
+      "fish_escaped",
+      "fishing_cast",
+      "fishing_reel",
       "flame_roar",
+      "float_plop",
       "frost_chime",
       "gravity_hum",
       "ground_rumble",
@@ -46,6 +65,7 @@ describe("SOUND_EFFECTS registry", () => {
       "splash",
       "star_shower",
       "sunder",
+      "swim_stroke",
       "sword_slash",
       "sword_thrust",
       "take_damage",
@@ -62,8 +82,8 @@ describe("SOUND_EFFECTS registry", () => {
 
   // Flicking through the hotbar plays the swish on every handoff, so it must
   // sit under the combat sounds rather than compete with them. The wading
-  // slosh repeats every few steps through the shallows, so it sits under
-  // the swish in turn.
+  // slosh repeats every few steps through the shallows, and a swimmer's
+  // stroke every stroke, so they sit under the swish in turn.
   test("the equip swish is quieter than every combat sound", () => {
     const peakGainOf = (sound_effect_id: SoundEffectId): number =>
       getSoundEffectDefinition(sound_effect_id).layers.reduce(
@@ -72,11 +92,13 @@ describe("SOUND_EFFECTS registry", () => {
       );
     const swish = peakGainOf("equip_swap");
     for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {
-      if (sound_effect_id !== "equip_swap" && sound_effect_id !== "wade") {
+      if (!["equip_swap", ...REPEATING_WATER_SOUNDS].includes(sound_effect_id)) {
         expect(swish).toBeLessThan(peakGainOf(sound_effect_id));
       }
     }
-    expect(peakGainOf("wade")).toBeLessThan(swish);
+    for (const sound_effect_id of REPEATING_WATER_SOUNDS) {
+      expect(peakGainOf(sound_effect_id)).toBeLessThan(swish);
+    }
   });
 
   for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {

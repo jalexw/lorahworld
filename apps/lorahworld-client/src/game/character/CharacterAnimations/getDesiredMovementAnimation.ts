@@ -10,6 +10,9 @@ export type MovementAnimationClipId = Extract<
   | "jumping"
   | "crouching"
   | "crouch_walking"
+  | "treading_water"
+  | "swimming"
+  | "swimming_fast"
 >;
 
 /**
@@ -41,7 +44,14 @@ const RUNNING_HORIZONTAL_SPEED = 4.0;
 const RUNNING_SPEED_HYSTERESIS = 0.8;
 
 /**
- * Picks the animation a player's velocity, crouch and sprint state call for.
+ * A swimmer moving faster than this (horizontally, or diving and rising)
+ * strokes; slower, it treads water.
+ */
+const SWIMMING_SPEED = 0.6;
+
+/**
+ * Picks the animation a player's velocity, crouch, sprint and swimming
+ * state call for.
  *
  * @param velocity - the player's current velocity, or null when unknown
  * @param currentAnimation - the animation already playing, used to apply
@@ -57,13 +67,25 @@ const RUNNING_SPEED_HYSTERESIS = 0.8;
  *   whatever their exact speed — its playback rate follows the speed (see
  *   `locomotion-playback.ts`), so the first steps of a sprint simply read as
  *   a quickening stride.
+ * @param swimming - whether the player is swimming (in water too deep to
+ *   stand in; the same two sources): afloat it treads water, moving it
+ *   strokes — the front crawl while sprinting — and never jumps or crouches.
  */
 export function getDesiredMovementAnimation(
   velocity: readonly [number, number, number] | null,
   currentAnimation?: string | null,
   crouching?: boolean,
   sprinting?: boolean,
+  swimming?: boolean,
 ): MovementAnimationClipId {
+  if (swimming) {
+    if (!velocity) return "treading_water";
+    const [vx, vy, vz] = velocity;
+    const stroking: boolean =
+      Math.hypot(vx, vz) > SWIMMING_SPEED || Math.abs(vy) > SWIMMING_SPEED * 2;
+    if (!stroking) return "treading_water";
+    return sprinting ? "swimming_fast" : "swimming";
+  }
   if (!velocity) return crouching ? "crouching" : "idle";
   const [vx, vy, vz] = velocity;
   // Airborne (jumping or falling) — a crouching player who jumps is in the

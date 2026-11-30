@@ -1,11 +1,13 @@
 // CraftingMaterialGroup.ts
 //
 // Ingredients any of several items will do for: any log makes sticks, any
-// red flower a healing draught (or red dye), any planks a bed's frame. A recipe asking for a group takes whichever
+// red flower a healing draught (or red dye), any planks a bed's frame, any
+// common fish a grilled one. A recipe asking for a group takes whichever
 // of its items the crafter carries, in any mix.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import { FLOWER_ITEM_TYPE_IDS } from "@/Inventory/flower-item-types";
+import { RAW_FISH_ITEM_TYPE_IDS } from "@/Inventory/fishing-item-types";
 
 export const craftingMaterialGroupIds = [
   "logs",
@@ -18,6 +20,8 @@ export const craftingMaterialGroupIds = [
   "purple_flowers",
   "white_flowers",
   "planks",
+  "fibre",
+  "raw_fish",
 ] as const satisfies readonly string[];
 
 export type CraftingMaterialGroupId = (typeof craftingMaterialGroupIds)[number];
@@ -89,6 +93,16 @@ export const CRAFTING_MATERIAL_GROUPS: Record<CraftingMaterialGroupId, ICrafting
     group_id: "planks",
     display_name: "Any planks",
     item_type_ids: ["oak_planks", "cherry_planks", "birch_planks", "pine_planks"],
+  },
+  fibre: {
+    group_id: "fibre",
+    display_name: "Fibre to twist a line (tall grass or wool)",
+    item_type_ids: ["tall_grass", "wool"],
+  },
+  raw_fish: {
+    group_id: "raw_fish",
+    display_name: "Any common fish (a perch, trout, bass or salmon)",
+    item_type_ids: RAW_FISH_ITEM_TYPE_IDS,
   },
 };
 

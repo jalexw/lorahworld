@@ -14,7 +14,8 @@
 // cottagecore candles, picnic basket, tea table, rose trellis and white picket fence; the pantry shelf and
 // crockery dresser from their sides and the patchwork quilt and picnic blanket from their tops; and the
 // castle's portcullis, heraldic banner, suit of armour, weapon rack, ivy and cobweb, and the shepherd's
-// wool, shears and bed and the dyes — one pouch filled with each dye's colour)
+// wool, shears and bed and the dyes — one pouch filled with each dye's colour, and the angler's
+// fishing rod, the fish and grilled fish)
 // and from block face textures
 // (the dirt, sand, stone, snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone, oak plank and wizard totem blocks,
 // the cherry and birch planks, the hay bale, the bookshelf and the woven rug (its top),
@@ -82,6 +83,7 @@ import { FOUNTAIN_SPRITES } from "../src/game/world/textures/fountain-sprites";
 import { COTTAGE_DECOR_SPRITES } from "../src/game/world/textures/cottage-decor-sprites";
 import { FORTRESS_SPRITES } from "../src/game/world/textures/fortress-sprites";
 import { WOOL_SPRITES } from "../src/game/world/textures/wool-sprites";
+import { FISHING_SPRITES } from "../src/game/world/textures/fishing-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -272,6 +274,8 @@ const ICONS: Record<string, () => IPixelImage> = {
   // The shepherd's kit: wool, the shears and the bed, and the dyes — one
   // pouch filled with each dye's colour
   ...WOOL_SPRITES,
+  // The angler's kit: the fishing rod, the fish and grilled fish
+  ...FISHING_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

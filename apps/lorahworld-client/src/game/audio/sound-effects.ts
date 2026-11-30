@@ -33,6 +33,10 @@ import {
   SHEPHERD_SOUND_EFFECTS,
   type ShepherdSoundEffectId,
 } from "./shepherd-sound-effects";
+import {
+  FISHING_SOUND_EFFECTS,
+  type FishingSoundEffectId,
+} from "./fishing-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -51,6 +55,7 @@ export type SoundEffectId =
   | "harvest"
   | "splash"
   | "wade"
+  | "swim_stroke"
   | CraftingSoundEffectId
   | StrikeSoundEffectId
   | SpellSoundEffectId
@@ -58,7 +63,8 @@ export type SoundEffectId =
   | FieldSpellSoundEffectId
   | ArrivalSoundEffectId
   | SocialSoundEffectId
-  | ShepherdSoundEffectId;
+  | ShepherdSoundEffectId
+  | FishingSoundEffectId;
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -90,6 +96,8 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   // Shearing, dyeing and a bed made one's spawn point live in
   // shepherd-sound-effects.ts
   ...SHEPHERD_SOUND_EFFECTS,
+  // Casting, a bite, reeling in and a catch live in fishing-sound-effects.ts
+  ...FISHING_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

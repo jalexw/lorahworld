@@ -45,7 +45,15 @@ import {
   FARM_TEST_WORLD_ID,
   farmTestWorldLayout,
   listFarmTestWorldBlocks,
+  LakeTestWorld,
+  LAKE_TEST_WORLD_ID,
+  LAKE_TEST_WORLD_WATER_LEVEL,
+  lakeTestWorldLayout,
+  listLakeTestWorldBlocks,
 } from "./index";
+import { createWorldCollision } from "@/Blocks/block-collision";
+import { SWIM_FLOAT_SUBMERSION } from "@/physics/water/swimming";
+import { getPlayerCollisionBody } from "@/player/character-metrics";
 import { BEE_HIVE_FLOWER_RADIUS } from "@/Farming/farm-blocks/bee-hive";
 import { blockCellKey, type WorldBlockDefinition } from "@/Blocks";
 
@@ -113,6 +121,7 @@ describe("test world registry", () => {
     expect(BridgeTestWorld.mob_spawning).toBe("no-mobs");
     expect(ParkourTestWorld.mob_spawning).toBe("no-mobs");
     expect(FarmTestWorld.mob_spawning).toBe("no-mobs");
+    expect(LakeTestWorld.mob_spawning).toBe("no-mobs");
   });
 
   test("fixtures never despawn hand-placed mobs, so a test finds them where it left them", () => {
@@ -120,6 +129,7 @@ describe("test world registry", () => {
     expect(BridgeTestWorld.mob_despawning).toBe("never");
     expect(ParkourTestWorld.mob_despawning).toBe("never");
     expect(FarmTestWorld.mob_despawning).toBe("never");
+    expect(LakeTestWorld.mob_despawning).toBe("never");
   });
 
   test("ordinary world ids are not test worlds", () => {
@@ -132,6 +142,7 @@ describe("test world registry", () => {
     expect(resolveTestWorld(BRIDGE_TEST_WORLD_ID)).toBe(BridgeTestWorld);
     expect(resolveTestWorld(PARKOUR_TEST_WORLD_ID)).toBe(ParkourTestWorld);
     expect(resolveTestWorld(FARM_TEST_WORLD_ID)).toBe(FarmTestWorld);
+    expect(resolveTestWorld(LAKE_TEST_WORLD_ID)).toBe(LakeTestWorld);
   });
 });
 
@@ -342,5 +353,34 @@ describe("farm test world", () => {
     for (const { cell } of listFarmTestWorldBlocks()) {
       expect(cell[0] > 4 || cell[0] < -4 || cell[2] < 0).toBe(true);
     }
+  });
+});
+
+describe("lake test world", () => {
+  const area = { min: [-2, -2] as [number, number], max: [4, 2] as [number, number] };
+
+  test("lays out dry land round spawn, the beach, the deep water and the pier", () => {
+    const { blocks, terrains } = generateTestWorldArea(LakeTestWorld, area);
+    const expected = listLakeTestWorldBlocks();
+    expect(Object.keys(blocks.blocks)).toHaveLength(expected.length);
+    for (const block of expected) {
+      expect(blocks.blocks[blockCellKey(...block.position)]?.block_type).toBe("STONE_BRICKS");
+    }
+    const layout = lakeTestWorldLayout();
+    const world = createWorldCollision(terrains, blocks, chunk_size);
+    // generateRandomSpawnLocation: x in [-4, 4], z in [0, 8] — all dry land
+    for (const [x, z] of [[-4, 0], [4, 8], [0, 4]] as const) {
+      expect(world.sampleTerrainHeight(x, z)).toBeCloseTo(layout.land_y, 6);
+      expect(world.sampleWaterLevel!(x, z)).toBeNull();
+    }
+    // The shallows off the beach, then water deep enough to swim in
+    expect(world.sampleWaterLevel!(layout.beach_x + 3, 5)).toBe(LAKE_TEST_WORLD_WATER_LEVEL);
+    const float_depth = SWIM_FLOAT_SUBMERSION * getPlayerCollisionBody(null).height;
+    expect(LAKE_TEST_WORLD_WATER_LEVEL - world.sampleTerrainHeight(layout.beach_x + 3, 5)).toBeLessThan(float_depth);
+    expect(world.sampleTerrainHeight(layout.deep_x + 4, 5)).toBeCloseTo(layout.deep_floor_y, 6);
+    // The pier's deck a block over the water, out past the deep water's edge
+    expect(layout.pier.top_y - LAKE_TEST_WORLD_WATER_LEVEL).toBe(1);
+    expect(layout.pier.max_x).toBeGreaterThan(layout.deep_x + 4);
+    expect(blocks.blocks[blockCellKey(layout.pier.max_x, layout.pier.top_y - 1, layout.pier.min_z)]).toBeDefined();
   });
 });

@@ -37,6 +37,8 @@ import { FLASK_ITEM_TYPE_IDS, type FlaskItemTypeId } from "./potion-palettes";
 import WoolModel from "./wool/WoolModel";
 import ShearsModel from "./wool/ShearsModel";
 import DyePouchModel from "./wool/DyePouchModel";
+import FishingRodModel from "./fishing/FishingRodModel";
+import FishModel from "./fishing/FishModel";
 
 /** The glass flask and every potion: one flask, filled with its potion. */
 const FLASK_HELD_ITEM_MODELS = Object.fromEntries(
@@ -285,6 +287,16 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   wool: WoolModel,
   shears: ShearsModel,
   bed: () => <BlockItemModel block_type="BED" />,
+  // The angler's rod, and the catch held by the tail — grilled fish too
+  fishing_rod: FishingRodModel,
+  perch: () => <FishModel item_type_id="perch" />,
+  trout: () => <FishModel item_type_id="trout" />,
+  bass: () => <FishModel item_type_id="bass" />,
+  salmon: () => <FishModel item_type_id="salmon" />,
+  pufferfish: () => <FishModel item_type_id="pufferfish" />,
+  moonfish: () => <FishModel item_type_id="moonfish" />,
+  golden_carp: () => <FishModel item_type_id="golden_carp" />,
+  grilled_fish: () => <FishModel item_type_id="grilled_fish" />,
   ...DYE_HELD_ITEM_MODELS,
 };
 

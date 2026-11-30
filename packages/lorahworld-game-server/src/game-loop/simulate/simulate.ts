@@ -7,6 +7,7 @@ import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import type {
   TDungeonLogEntry,
   TSpawnPointLogEntry,
+  TFishingLogEntry,
   TTutorialLogEntry,
 } from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -46,6 +47,11 @@ export interface ISimulateResult {
    * the player's bed gone.
    */
   spawnPointLog: readonly TSpawnPointLogEntry[];
+  /**
+   * Fishing happenings from this tick's simulation: bites, fish getting
+   * away, lines snapped or dropped.
+   */
+  fishingLog: readonly TFishingLogEntry[];
 }
 
 function simulate(
@@ -156,6 +162,13 @@ function simulateWithCombatLog(
   measurePerfSpan("sim.farming", () => newState.advanceFarming());
 
   /**
+   * Fishing: lines dropped with the rod or snapped by walking off, fish
+   * biting when their time comes and getting away when nobody reels them
+   * in (see @lorahworld/common/Fishing).
+   */
+  measurePerfSpan("sim.fishing", () => newState.advanceFishing());
+
+  /**
    * Items on the ground: fly / land the drops, then let players standing
    * over collectable ones pocket them.
    */
@@ -179,6 +192,7 @@ function simulateWithCombatLog(
     dungeonLog: newState.drainDungeonLog(),
     tutorialLog: newState.drainTutorialLog(),
     spawnPointLog: newState.drainSpawnPointLog(),
+    fishingLog: newState.drainFishingLog(),
   };
 }
 

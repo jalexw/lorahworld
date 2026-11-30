@@ -13,9 +13,10 @@
  *   spells hit harder, never water ones (`Combat/spell-modifiers.ts`,
  *   `Combat/melee-modifiers.ts`).
  * - **Character modifiers** (the bow's, the body's, the harvest's, the
- *   potions') are summed over every tree, so whichever tree grants one, it
- *   stacks (`Archery/archery-modifiers.ts`, `PlayerStats/body-modifiers.ts`,
- *   `Farming/harvest-modifiers.ts`, `Potions/alchemy-modifiers.ts`).
+ *   potions', the angler's) are summed over every tree, so whichever tree
+ *   grants one, it stacks (`Archery/archery-modifiers.ts`,
+ *   `PlayerStats/body-modifiers.ts`, `Farming/harvest-modifiers.ts`,
+ *   `Potions/alchemy-modifiers.ts`, `Fishing/fishing-modifiers.ts`).
  */
 export const skillModifierIds = [
   /** Fraction taken off a bow's draw time. */
@@ -70,6 +71,14 @@ export const skillModifierIds = [
   "potion_duration",
   /** Chance a brew yields an extra potion. */
   "extra_potion_chance",
+  /** Fraction taken off the wait for a fish to bite. */
+  "fishing_bite_wait",
+  /** Fraction added to how long a biting fish stays on the hook. */
+  "fishing_bite_window",
+  /** Fraction added to the odds of rare fish and treasure (and taken off junk). */
+  "fishing_luck",
+  /** Chance a fish reeled in comes with a second. */
+  "double_catch_chance",
 ] as const satisfies readonly string[];
 
 export type SkillModifierId = (typeof skillModifierIds)[number];
@@ -133,6 +142,14 @@ export const SKILL_MODIFIERS: Record<SkillModifierId, SkillModifierDefinition> =
   extra_potion_chance: modifier(
     "extra_potion_chance",
     "Chance to brew an extra potion",
+    "percent_chance",
+  ),
+  fishing_bite_wait: modifier("fishing_bite_wait", "Wait for a bite", "percent_reduction"),
+  fishing_bite_window: modifier("fishing_bite_window", "Time to reel in a bite", "percent_bonus"),
+  fishing_luck: modifier("fishing_luck", "Luck with rare fish and treasure", "percent_bonus"),
+  double_catch_chance: modifier(
+    "double_catch_chance",
+    "Chance of a second fish",
     "percent_chance",
   ),
 };

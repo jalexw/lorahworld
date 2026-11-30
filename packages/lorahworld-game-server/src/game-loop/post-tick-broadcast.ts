@@ -13,6 +13,7 @@ import {
   type TNpcLogEntry,
   type TEmoteLogEntry,
   type TSpawnPointLogEntry,
+  type TFishingLogEntry,
 } from "@lorahworld/common/GameState";
 import {
   getDungeonObjectiveDefinition,
@@ -35,6 +36,7 @@ import { createTutorialBroadcasts } from "./broadcast-tutorial";
 import { createNpcBroadcasts } from "./broadcast-npcs";
 import { broadcastEmoteLog } from "./broadcast-emotes";
 import { broadcastSpawnPointLog } from "./broadcast-spawn-points";
+import { broadcastFishingLog, greetFishingArrival } from "./broadcast-fishing";
 import type {
   ServerDroppedItemState,
   TInventoryLogEntry,
@@ -109,6 +111,8 @@ export interface IPostTickBroadcastOptions {
   emoteLog?: readonly TEmoteLogEntry[];
   // players' spawn points made, lost or restored this tick; absent = none
   spawnPointLog?: readonly TSpawnPointLogEntry[];
+  // fishing lines cast, biting, reeled in or lost this tick; absent = none
+  fishingLog?: readonly TFishingLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -256,6 +260,7 @@ export default function postTickBroadcast({
       server_timestamp: timestamp,
       last_input_sequence: movementData.last_input_sequence ?? 0,
       crouching: movementData.crouching ?? false,
+      swimming: movementData.swimming ?? false,
       sprinting: movementData.sprinting ?? false,
       // As of the acknowledged input, for the client to reconcile its
       // predicted stamina to (and for the HUD's stamina bar)
@@ -830,6 +835,10 @@ export default function postTickBroadcast({
       { broadcaster, users: state.users, world_id, server_tick },
       opts.spawnPointLog ?? [],
     );
+    broadcastFishingLog(
+      { broadcaster, users: state.users, world_id, server_tick },
+      opts.fishingLog ?? [],
+    );
   });
 
   // A player who just joined has never heard of the drops already lying
@@ -843,6 +852,7 @@ export default function postTickBroadcast({
     greetDungeonArrival(uid);
     tutorialBroadcasts.greetTutorialArrival(uid);
     npcBroadcasts.greetNpcArrival(uid);
+    greetFishingArrival({ broadcaster, users: state.users, world_id, server_tick }, state, uid);
   }
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {

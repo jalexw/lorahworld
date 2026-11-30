@@ -103,4 +103,10 @@ export type ItemUseAction =
    * Left click mines, like any non-weapon (the shears' `mining_speed`
    * clips foliage quickly).
    */
-  | { readonly kind: "shear" };
+  | { readonly kind: "shear" }
+  /**
+   * A fishing rod: right click on open water within reach casts the line
+   * (see `@/Fishing`); right click again reels it in — landing whatever
+   * is biting, if a fish is. Left click mines, like any non-weapon.
+   */
+  | { readonly kind: "fish" };

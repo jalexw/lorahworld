@@ -19,6 +19,7 @@ import { FORTRESS_RECIPES } from "./recipes/fortress-recipes";
 import { CLOTHING_RECIPES } from "./recipes/clothing-recipes";
 import { WOOL_RECIPES } from "./recipes/wool-recipes";
 import { DYE_RECIPES } from "./recipes/dye-recipes";
+import { FISHING_RECIPES } from "./recipes/fishing-recipes";
 
 export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinition> = {
   ...MATERIAL_RECIPES,
@@ -34,6 +35,7 @@ export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinitio
   ...STATION_RECIPES,
   ...COOKING_RECIPES,
   ...POTION_RECIPES,
+  ...FISHING_RECIPES,
 };
 
 export function getCraftingRecipe(recipe_id: CraftingRecipeId): ICraftingRecipeDefinition {

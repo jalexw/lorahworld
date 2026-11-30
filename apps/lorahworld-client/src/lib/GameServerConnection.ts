@@ -20,6 +20,8 @@ import type {
   TalkToNpcRequest,
   ChooseDialogOptionRequest,
   ShearMobRequest,
+  CastFishingLineRequest,
+  ReelFishingLineRequest,
   SleepInBedRequest,
   DyeItemRequest,
   EquipItemRequest,
@@ -339,6 +341,18 @@ class GameServerConnection {
   /** Shear the woolly animal we aim at with the held shears. */
   public shearMob(request: ShearMobRequest): void {
     this.io.emit("shearMob", request);
+    return;
+  }
+
+  /** Cast the held fishing rod's line at the aimed point on the water. */
+  public castFishingLine(request: CastFishingLineRequest): void {
+    this.io.emit("castFishingLine", request);
+    return;
+  }
+
+  /** Reel our fishing line in, landing whatever bites on it. */
+  public reelFishingLine(request: ReelFishingLineRequest): void {
+    this.io.emit("reelFishingLine", request);
     return;
   }
 

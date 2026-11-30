@@ -3,8 +3,9 @@
 // Home cooking: hearty dishes made over a campfire from what a farm and the
 // woods give (see `@/Crafting/recipes/cooking-recipes.ts`) — a loaf of
 // bread from the wheat harvest, a berry tart sweetened with honey, a whole
-// pumpkin pie, a bowl of mushroom stew, a cut of game roasted on a spit
-// and a honey cake. Each mends more than the raw
+// pumpkin pie, a bowl of mushroom stew, a cut of game roasted on a spit,
+// a honey cake and a fish grilled from the day's catch (see `@/Fishing`).
+// Each mends more than the raw
 // ingredients would alone, which is why it is worth stopping by the fire.
 // Eaten like any food (the `consume` use action, see `apply-consume-item.ts`).
 // Their icons are pixel-art recipes in the client's
@@ -22,6 +23,7 @@ export const COOKING_ITEM_TYPE_IDS = [
   "mushroom_stew",
   "roast_meat",
   "honey_cake",
+  "grilled_fish",
 ] as const satisfies readonly ItemTypeId[];
 
 export type CookingItemTypeId = (typeof COOKING_ITEM_TYPE_IDS)[number];
@@ -49,6 +51,10 @@ export const ROAST_MEAT_HEAL_DURATION_SECONDS = 6 as const satisfies number;
 /** A honey cake: a sweet, quick bite. */
 export const HONEY_CAKE_HEAL_AMOUNT = 35 as const satisfies number;
 export const HONEY_CAKE_HEAL_DURATION_SECONDS = 4 as const satisfies number;
+
+/** Grilled fish: any common fish cooked over the fire mends far more than raw. */
+export const GRILLED_FISH_HEAL_AMOUNT = 45 as const satisfies number;
+export const GRILLED_FISH_HEAL_DURATION_SECONDS = 5 as const satisfies number;
 
 export const COOKING_ITEM_TYPES: Record<CookingItemTypeId, ItemTypeDefinition> = {
   bread: {
@@ -127,6 +133,19 @@ export const COOKING_ITEM_TYPES: Record<CookingItemTypeId, ItemTypeDefinition> =
       kind: "consume",
       heal_amount: HONEY_CAKE_HEAL_AMOUNT,
       heal_duration_seconds: HONEY_CAKE_HEAL_DURATION_SECONDS,
+    },
+  },
+  grilled_fish: {
+    item_type_id: "grilled_fish",
+    display_name: "Grilled Fish",
+    description:
+      "A fish from the day's catch grilled golden over a campfire, crisp-skinned and flaky. Mends far more than a fish eaten raw.",
+    icon_path: "/items/grilled_fish.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: GRILLED_FISH_HEAL_AMOUNT,
+      heal_duration_seconds: GRILLED_FISH_HEAL_DURATION_SECONDS,
     },
   },
 };

@@ -24,6 +24,7 @@ import { COTTAGE_DECOR_ITEM_TYPES } from "./cottage-decor-item-types";
 import { FORTRESS_ITEM_TYPES } from "./fortress-item-types";
 import { WOOL_ITEM_TYPES } from "./wool-item-types";
 import { DYE_ITEM_TYPES } from "./dye-item-types";
+import { FISHING_ITEM_TYPES } from "./fishing-item-types";
 import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
@@ -466,6 +467,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // dye-item-types.ts.
   ...WOOL_ITEM_TYPES,
   ...DYE_ITEM_TYPES,
+  // The fishing rod, the fish and grilled fish live in fishing-item-types.ts.
+  ...FISHING_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

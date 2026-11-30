@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   createSplashTracker,
+  SPLASH_STROKE_INTERVAL_SECONDS,
   SPLASH_WADE_INTERVAL_SECONDS,
   trackSplashes,
 } from "./splashes";
@@ -50,6 +51,35 @@ describe("trackSplashes", () => {
       quiet += trackSplashes(still, [{ id: "d", position: [3 + frame * 0.1, 1, 0] }], sampleWater, frame * dt, dt).length;
     }
     expect(quiet).toBe(0);
+  });
+
+  it("splashes with a swimmer's strokes, never wading, and not while diving or treading water", () => {
+    const tracker = createSplashTracker();
+    const dt = 1 / 60;
+    const kinds: string[] = [];
+    for (let frame = 0; frame < 120; frame++) {
+      const x = -20 + frame * 0.065; // swimming along at 3.9 a second
+      for (const splash of trackSplashes(
+        tracker,
+        [{ id: "s", position: [x, -1.7, 0], swimming: true }],
+        sampleWater,
+        frame * dt,
+        dt,
+      )) {
+        kinds.push(splash.kind);
+      }
+    }
+    expect(new Set(kinds)).toEqual(new Set(["stroke"]));
+    expect(kinds.length).toBeGreaterThanOrEqual(Math.floor(2 / SPLASH_STROKE_INTERVAL_SECONDS) - 1);
+    expect(kinds.length).toBeLessThanOrEqual(Math.ceil(2 / SPLASH_STROKE_INTERVAL_SECONDS) + 1);
+    const quiet = createSplashTracker();
+    let splashes = 0;
+    for (let frame = 0; frame < 60; frame++) {
+      // Diving along deep under, and treading water on the spot
+      splashes += trackSplashes(quiet, [{ id: "d", position: [-20 + frame * 0.065, -5, 0], swimming: true }], sampleWater, frame * dt, dt).length;
+      splashes += trackSplashes(quiet, [{ id: "t", position: [-8, -1.7, 0], swimming: true }], sampleWater, frame * dt, dt).length;
+    }
+    expect(splashes).toBe(0);
   });
 });
 

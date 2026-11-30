@@ -18,6 +18,8 @@ import {
 } from "./PlayerMovementEffects";
 import { terrainOnlyWorldCollision, type IWorldCollision } from "./collision/WorldCollision";
 import { waterWalkingCollision } from "./water/water-walking";
+import { SWIM_FLOAT_SUBMERSION } from "./water/swimming";
+import { DEFAULT_PLAYER_COLLISION_BODY } from "./updatePlayerPosition";
 
 /** A 40 × 40 world of flat ground at `floor` under water at 0. */
 function pool(floor: number): IWorldCollision {
@@ -129,13 +131,16 @@ describe("movement effects", () => {
     expect(feather.position[1]).toBeCloseTo(0, 6);
   });
 
-  it("water walking stands a player on the water's surface — and they sink without it", () => {
+  it("water walking stands a player on the water's surface — and they swim in it without", () => {
     const world = pool(-3);
     const walker = resolvePlayerMovementEffects([{ effect_id: "water_walking" }]);
     const standing = run(world, [0, 0, 0], 120, () => null, walker);
     expect(standing.position[1]).toBeCloseTo(0, 6);
-    const sinking = run(world, [0, 0, 0], 600, () => null, null);
-    expect(sinking.position[1]).toBeCloseTo(-3, 3);
+    const swimming = run(world, [0, 0, 0], 600, () => null, null);
+    expect(swimming.position[1]).toBeCloseTo(
+      -SWIM_FLOAT_SUBMERSION * DEFAULT_PLAYER_COLLISION_BODY.height,
+      3,
+    );
   });
 
   it("water walking runs across the water as fast as on land, and lifts a swimmer to the surface", () => {

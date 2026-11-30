@@ -13,6 +13,12 @@ export const serverPlayerMovementDataSchema = z
      */
     crouching: z.boolean().optional(),
     /**
+     * Whether this movement was simulated swimming (in open water too deep
+     * to stand in, see `physics/water/swimming.ts`), so every client can
+     * play the swimming animations for the player.
+     */
+    swimming: z.boolean().optional(),
+    /**
      * Whether this movement was simulated as a sprint (the input asked for
      * one, see `isSprintingInput`, and the player had the stamina for it),
      * so every client can play the running animation for the player

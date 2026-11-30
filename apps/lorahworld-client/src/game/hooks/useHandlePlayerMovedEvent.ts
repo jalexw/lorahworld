@@ -101,6 +101,7 @@ function useHandleOnPlayerMovedEvent(): void {
           max_stamina: playerMoveEvent.max_stamina,
           stamina_exhausted: playerMoveEvent.stamina_exhausted,
         },
+        playerMoveEvent.swimming,
       );
     }
 

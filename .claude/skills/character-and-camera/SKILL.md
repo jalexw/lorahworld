@@ -666,10 +666,12 @@ barrel, run the registry and ear tests. The editor's hair buttons read
 ## Animations (`game/character/CharacterAnimations/`)
 
 Clips are keyframe configs in `clips/` (`idle`, `walking`, `running`,
-`sprinting`, `jumping`, `crouching`, `crouch_walking`, one-shot
-`attacking`, `casting`, the upper-body `bow_drawing` / `bow_release`, and
-the melee strikes' own one-shots in `clips/strikes/` — see "Strike clips"
-below),
+`sprinting`, `jumping`, `crouching`, `crouch_walking`, the swimmer's
+`treading_water`, `swimming` and `swimming_fast` in `clips/swimming/` (see
+"Swimming" below), one-shot `attacking`, `casting`, the upper-body
+`bow_drawing` / `bow_release` and the angler's `fishing_cast` /
+`fishing_reel` (`clips/fishing/`), and the melee strikes' own one-shots in
+`clips/strikes/` — see "Strike clips" below),
 registered in `CharacterAnimationClipLoaders.ts` (which types
 `CharacterAnimationClipId`) and built into three.js `AnimationClip`s by
 `CharacterClipFactory/`. Registering a clip is enough for the character
@@ -691,8 +693,10 @@ appearance)` resolves the appearance's rig style and
 every animated rig — players, the editor preview, `MobRigAnimator`'s
 `appearance` prop — plays the clips built for its proportions.
 
-`getDesiredMovementAnimation.ts` picks the clip from velocity + crouch
-(airborne → jumping; crouching → crouching / crouch_walking; a moving
+`getDesiredMovementAnimation.ts` picks the clip from velocity + crouch +
+swimming (swimming → treading water afloat, the breaststroke moving — the
+front crawl sprinting —, never a jump; airborne → jumping; crouching →
+crouching / crouch_walking; a moving
 sprinter → sprinting; else idle / walking / running by horizontal speed with
 walk↔run hysteresis — normal movement at `WALK_SPEED` is the `running` jog,
 the walk covers setting off, coasting to a stop, slow stats and wandering
@@ -806,6 +810,24 @@ every broadcast (see `client-performance`). Crouch
 clips drop the torso *and* both legs (siblings in the rig) by what the bent
 legs give back; `clips/crouch-pose.test.ts` re-derives the ankle height from
 the model's joints.
+
+### Swimming (`clips/swimming/`)
+
+A swimmer floats with the waterline at its neck (the physics' float line,
+`SWIM_FLOAT_SUBMERSION` of its height — see `movement-physics`), and
+`playerMoved.swimming` (remote players) or the prediction's
+`isPlayerSwimming` (the local player, `useLocalPlayerSwimStore`, written by
+`useMovementControls`) says so. `treading_water` stays upright there, legs
+pedalling and hands sculling. The strokes lie the whole `body` group
+forward about the ground point under the hips — `swimBodyPlacement(shape,
+lean)` in `swim-poses.ts` lifts it so the eyes sit `SWIM_EYE_CLEARANCE`
+over that rig's own waterline and slides it back so the chest stays over
+the physics position, so the clips are factories of the rig's shape like
+the crouch's: `swimming` (a breaststroke, head up, `BREASTSTROKE_LEAN`,
+drawn for the swimming speed) and `swimming_fast` (a front crawl, flatter,
+`CRAWL_LEAN`, the sprint-swim speed). All three key every part they move
+and play with no carry pose. `clips/swimming/swim-clips.test.ts` checks
+the eyes stay over and the hips under the water on every rig.
 
 ### Strike clips (`clips/strikes/`)
 

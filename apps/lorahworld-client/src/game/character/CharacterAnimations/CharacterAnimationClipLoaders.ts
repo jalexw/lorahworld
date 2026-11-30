@@ -43,6 +43,24 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   bow_release: async (): Promise<AnimationClipConfig<"bow_release">> => {
     return await import('./clips/bow-release').then(mod => mod.default)
   },
+  // Casting a fishing line and reeling it in (upper body, like the bow's)
+  fishing_cast: async (): Promise<AnimationClipConfig<"fishing_cast">> => {
+    return await import('./clips/fishing/fishing-cast').then(mod => mod.default)
+  },
+  fishing_reel: async (): Promise<AnimationClipConfig<"fishing_reel">> => {
+    return await import('./clips/fishing/fishing-reel').then(mod => mod.default)
+  },
+  // Afloat: treading water, the breaststroke and (sprinting) the front
+  // crawl — the strokes lie the body forward at the rig's own waterline
+  treading_water: async (): Promise<AnimationClipConfig<"treading_water">> => {
+    return await import('./clips/swimming/treading-water').then(mod => mod.default)
+  },
+  swimming: async (shape: IPlayerModelShape): Promise<AnimationClipConfig<"swimming">> => {
+    return await import('./clips/swimming/swimming').then(mod => mod.createSwimmingClip(shape))
+  },
+  swimming_fast: async (shape: IPlayerModelShape): Promise<AnimationClipConfig<"swimming_fast">> => {
+    return await import('./clips/swimming/swimming-fast').then(mod => mod.createSwimmingFastClip(shape))
+  },
   // Each melee strike's own clip (the sword's and the battleaxe's)
   ...STRIKE_CLIP_LOADERS,
   // Each emote's own clip (and the sit's sitting down)

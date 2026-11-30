@@ -144,4 +144,20 @@ describe("getDesiredMovementAnimation", () => {
       );
     });
   });
+
+  describe("swimming", () => {
+    test("treads water afloat, whatever the crouch", () => {
+      expect(getDesiredMovementAnimation(null, null, false, false, true)).toBe("treading_water");
+      expect(getDesiredMovementAnimation([0, 0, 0], null, false, false, true)).toBe("treading_water");
+      expect(getDesiredMovementAnimation([0.2, 0.05, 0], null, true, false, true)).toBe("treading_water");
+    });
+
+    test("strokes along — the crawl when sprinting — and never jumps", () => {
+      expect(getDesiredMovementAnimation([3.9, 0, 0], null, false, false, true)).toBe("swimming");
+      expect(getDesiredMovementAnimation([6, 0, 0], null, false, true, true)).toBe("swimming_fast");
+      // Rising or diving fast reads as swimming, not a jump or a fall
+      expect(getDesiredMovementAnimation([0, 4, 0], null, false, false, true)).toBe("swimming");
+      expect(getDesiredMovementAnimation([0, -3.5, 0], null, true, false, true)).toBe("swimming");
+    });
+  });
 });

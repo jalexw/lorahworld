@@ -90,6 +90,29 @@ the same scene crisp.
   and a right click places or uses. Click the canvas only to take the
   lock. A headless pointer-locked mouse move turns the camera, so set the
   orientation again after any mouse action.
+- **Walking somewhere exact.** At 1280×720 a software-rendered frame takes
+  about 300 ms, and a screenshot more — a key held "for 500 ms" moves the
+  player for as long as the frames that saw it down, several seconds when
+  a shot is taken meanwhile. `getPlayerPositions()` is the server's echo, a
+  second or more behind on such a page, so stopping "when x passes 20"
+  overshoots. Walk in short pulses and wait for the position to stop
+  changing before the next; walk at a small viewport
+  (`page.setViewportSize`, ~480×270 draws 3–4× faster) and enlarge it for
+  the shots; crouch-walk (`KeyC` + `KeyW`, 0.3× speed) the last stretch to
+  an edge, which nothing stops you walking off. Never take a shot with a
+  movement key down.
+- **A test world offline:** `/play-offline` posts its Worker a
+  `{ type: "boot", options }` message whose `options.config` is laid over the
+  local server's config, so a drive can wrap `Worker.prototype.postMessage`
+  in an init script and set `default_world_id` and
+  `default_terrain_generator` to a test world's. Its other settings (no
+  mobs, keep inventory…) come from the dedicated server's config resolution
+  (`apps/lorahworld-server/src/utils/config.ts`), not the boot — pass
+  `default_mob_spawning: "no-mobs"` and the rest too.
+- **Timed reactions** (reeling in a bite, a 1.1 s window): the HUD and the
+  page's timers trail the event by up to a second on a slow page; react
+  from a wrapped `Worker` message listener (offline play) the moment the
+  event's packet arrives instead of watching the DOM.
 - **Software rendering is slow.** Headless Chromium draws with SwiftShader
   (`--use-angle=swiftshader --enable-unsafe-swiftshader`). Loading a render
   distance of 12 takes minutes, so give the waits generous timeouts rather

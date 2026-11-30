@@ -112,10 +112,17 @@ describe("the crafting registries", () => {
   test("every potion is brewed at an alchemy table, training alchemy", () => {
     for (const potion of listPotionDefinitions()) {
       const recipes = listRecipesMaking(potion.item_type_id);
-      expect(recipes.length).toBe(1);
-      expect(recipes[0]!.station).toBe("alchemy_table");
-      expect(recipes[0]!.training?.tree_id).toBe("alchemy");
+      expect(recipes.length).toBeGreaterThanOrEqual(1);
+      for (const recipe of recipes) {
+        expect(recipe.station).toBe("alchemy_table");
+        expect(recipe.training?.tree_id).toBe("alchemy");
+      }
     }
+    // Water breathing has a second brew, from a pufferfish
+    expect(listRecipesMaking("water_breathing_potion").map((recipe) => recipe.recipe_id).sort()).toEqual([
+      "pufferfish_water_breathing_potion",
+      "water_breathing_potion",
+    ]);
   });
 
   test("the stations can be made from the world: the workbench by hand, then the rest", () => {

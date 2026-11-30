@@ -56,6 +56,9 @@ export interface IPhysicsEngine {
   // Whether the latest step ran crouched: the input asked for it, or the
   // player is under a ceiling too low for them to stand up in.
   isPlayerCrouching(uid: string): boolean;
+  // Whether the latest step ran swimming: in open water too deep for the
+  // player to stand in (see water/swimming.ts).
+  isPlayerSwimming(uid: string): boolean;
 
   // Prediction (client-style: buffer inputs with sequence numbers)
   bufferInput(uid: string, input: ClientControlsInput): void;

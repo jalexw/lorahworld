@@ -48,9 +48,12 @@ import type {
   CraftItemRequest,
   TalkToNpcRequest,
   ShearMobRequest,
+  CastFishingLineRequest,
+  ReelFishingLineRequest,
   SleepInBedRequest,
   DyeItemRequest,
   AnnounceSpawnPointUpdatedEvent,
+  AnnounceFishingLineUpdatedEvent,
   ChooseDialogOptionRequest,
   SuicideRequest,
   PlayEmoteRequest,
@@ -193,6 +196,8 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "craftItem"; request: CraftItemRequest }
   | { type: "input"; kind: "talkToNpc"; request: TalkToNpcRequest }
   | { type: "input"; kind: "shearMob"; request: ShearMobRequest }
+  | { type: "input"; kind: "castFishingLine"; request: CastFishingLineRequest }
+  | { type: "input"; kind: "reelFishingLine"; request: ReelFishingLineRequest }
   | { type: "input"; kind: "sleepInBed"; request: SleepInBedRequest }
   | { type: "input"; kind: "dyeItem"; request: DyeItemRequest }
   | { type: "input"; kind: "chooseDialogOption"; request: ChooseDialogOptionRequest }
@@ -379,6 +384,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "npcsInWorld"; payload: AnnounceNpcsInWorldEvent }
   | { type: "broadcast"; event: "npcDialog"; payload: AnnounceNpcDialogEvent }
   | { type: "broadcast"; event: "spawnPointUpdated"; payload: AnnounceSpawnPointUpdatedEvent }
+  | { type: "broadcast"; event: "fishingLineUpdated"; payload: AnnounceFishingLineUpdatedEvent }
 );
 
 /**

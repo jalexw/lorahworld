@@ -31,6 +31,7 @@ import useNpcsStore from "@/stores/useNpcsStore";
 import useNpcDialogStore from "@/stores/useNpcDialogStore";
 import usePlayerEmotesStore from "@/stores/usePlayerEmotesStore";
 import useSpawnPointStore from "@/stores/useSpawnPointStore";
+import useFishingLinesStore from "@/stores/useFishingLinesStore";
 import { forgetLastLocalEmote } from "@/game/emotes/send-emote";
 import { forgetFight } from "@/game/audio/music/fight-memory";
 
@@ -71,6 +72,8 @@ export function clearWorldScopedStores(): void {
   usePlayerEmotesStore.getState().clearEmotes();
   // The bed names a cell in the old world
   useSpawnPointStore.getState().clearSpawnPoint();
+  // The lines out are in the old world's water
+  useFishingLinesStore.getState().clearLines();
   forgetLastLocalEmote();
   // A fight the music remembers was in the old world
   forgetFight();

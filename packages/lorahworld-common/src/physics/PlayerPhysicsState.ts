@@ -55,6 +55,11 @@ export interface PlayerPhysicsState {
    */
   crouching: boolean;
   /**
+   * Whether the latest step ran swimming: in open water too deep to stand
+   * in (see water/swimming.ts).
+   */
+  swimming: boolean;
+  /**
    * What is still shown of the last reconciliation's correction: added to
    * the rendered position and bled away over the following steps so a small
    * misprediction glides away instead of popping.
@@ -85,6 +90,7 @@ export function createPlayerPhysicsState(
     maxStamina: SPRINT_STAMINA_BASE_MAX,
     sprinting: false,
     crouching: false,
+    swimming: false,
     correction: [0, 0, 0],
   };
 }
@@ -122,4 +128,5 @@ export function advancePlayerPhysicsState(
   player.stamina = step.stamina;
   player.sprinting = step.sprinting;
   player.crouching = step.crouching;
+  player.swimming = step.swimming;
 }

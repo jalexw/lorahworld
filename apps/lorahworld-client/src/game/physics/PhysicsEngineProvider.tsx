@@ -10,6 +10,7 @@ import useBlocksStore from "@/stores/useBlocksStore";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
 import ClientWorldCollision from "./client-world-collision";
+import { setActiveWorldCollision } from "./active-world-collision";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -74,6 +75,7 @@ export function PhysicsEngineProvider({
     };
     applyWorldCollision();
     engine.setWorldCollision(world.collision);
+    setActiveWorldCollision(world.collision);
     const unsubscribeTerrain = useTerrainStore.subscribe(
       (store) => store.terrain_map,
       scheduleApplyWorldCollision,
@@ -95,6 +97,7 @@ export function PhysicsEngineProvider({
       unsubscribeTerrain();
       unsubscribeBlocks();
       engine.setWorldCollision(null);
+      setActiveWorldCollision(null);
     };
   }, [engine]);
 

@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { ArrowBigUp, ChevronsDown, Hand, Swords } from "lucide-react";
 import type { IGameActions } from "@/game/controls/game-actions";
 import useTouchInputStore from "@/stores/useTouchInputStore";
+import useLocalPlayerSwimStore from "@/stores/useLocalPlayerSwimStore";
 import TouchActionButton from "./TouchActionButton";
 
 export interface TouchActionClusterProps {
@@ -16,8 +17,9 @@ export interface TouchActionClusterProps {
  * held, like the left mouse button, to mine or draw a bow), Use (the "use"
  * hand: place, eat, open, harvest), Jump (held, like Space) and Crouch (a
  * toggle, where a keyboard holds Ctrl — a thumb cannot hold a third
- * button). Laid out as a square with the biggest, most-used button under
- * the thumb's resting place.
+ * button). Afloat they read Swim up and Dive, which is what they do there.
+ * Laid out as a square with the biggest, most-used button under the
+ * thumb's resting place.
  */
 export default function TouchActionCluster({
   actions,
@@ -25,6 +27,7 @@ export default function TouchActionCluster({
   const crouching: boolean = useTouchInputStore((state) => state.crouch);
   const setJump = useTouchInputStore((state) => state.setJump);
   const toggleCrouch = useTouchInputStore((state) => state.toggleCrouch);
+  const swimming: boolean = useLocalPlayerSwimStore((state) => state.swimming);
 
   return (
     <div
@@ -37,7 +40,7 @@ export default function TouchActionCluster({
       }
     >
       <TouchActionButton
-        label="Crouch"
+        label={swimming ? "Dive" : "Crouch"}
         icon={<ChevronsDown />}
         size="sm"
         active={crouching}
@@ -50,7 +53,7 @@ export default function TouchActionCluster({
         onPress={actions.pressSecondary}
       />
       <TouchActionButton
-        label="Jump"
+        label={swimming ? "Swim up" : "Jump"}
         icon={<ArrowBigUp />}
         size="md"
         onPress={(): void => setJump(true)}

@@ -63,6 +63,7 @@ import { openAimedCraftingStation } from "@/game/crafting/station-controls";
 import { talkToAimedNpc } from "@/game/npcs/npc-controls";
 import { sleepInAimedBed } from "@/game/beds/bed-controls";
 import { shearAimedMob } from "@/game/shearing/shear-controls";
+import { createFishingControls, type IFishingControls } from "@/game/fishing/fishing-controls";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 import createMapEditorControls, {
@@ -114,7 +115,8 @@ export function canItemMine(
     useAction.kind === "till" ||
     useAction.kind === "plant" ||
     useAction.kind === "study" ||
-    useAction.kind === "shear"
+    useAction.kind === "shear" ||
+    useAction.kind === "fish"
   ) {
     return true;
   }
@@ -226,6 +228,13 @@ export default function useCombatControls(): IGameActions {
           .getState()
           .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
       },
+    });
+
+    // A fishing rod's right click: cast at the water, or reel in
+    const fishing: IFishingControls = createFishingControls({
+      uid,
+      getConnection: (): GameServerConnection | null => connectionRef.current,
+      notify: toast,
     });
 
     // Hold-to-draw: begun on left mousedown, loosed on mouseup
@@ -362,6 +371,11 @@ export default function useCombatControls(): IGameActions {
           openAimedCraftingStation(uid) ||
           sleepInAimedBed(uid, connection)
         ) {
+          return;
+        }
+        // A fishing rod casts at the aimed water, or reels its line in
+        if (useAction?.kind === "fish") {
+          fishing.use(equippedSlot);
           return;
         }
         // Shears clip the aimed sheep's fleece (and do nothing else)
@@ -560,7 +574,8 @@ export default function useCombatControls(): IGameActions {
         useAction.kind === "till" ||
         useAction.kind === "plant" ||
         useAction.kind === "study" ||
-        useAction.kind === "shear"
+        useAction.kind === "shear" ||
+        useAction.kind === "fish"
       ) {
         return;
       }

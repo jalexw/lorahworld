@@ -100,8 +100,10 @@ export function getFirstPersonActionKind(
     case "attacking":
       return "swing";
     case "casting":
+    case "fishing_cast":
       return "cast";
     case "bow_release":
+    case "fishing_reel":
       return "loose";
     case "sword_slash":
       return "slash";

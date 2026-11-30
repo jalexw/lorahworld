@@ -15,6 +15,7 @@ import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import { useEquippedItem } from "@/stores/useInventoryStore";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import HeldBowDrawContext from "@/game/items/bow/HeldBowDrawContext";
+import HeldItemHolderContext, { type IHeldItemHolder } from "@/game/items/held-item-holder";
 import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
 import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
@@ -79,6 +80,9 @@ export default function PlayerRenderer({
   // Throws a shadow when shadows are on (see world/atmosphere/lights)
   useShadowCasterRoot(modelRef);
 
+  // Whose hand the rig's held item is in (a fishing rod says where its tip is)
+  const holder = useMemo((): IHeldItemHolder => ({ uid, view: "world" }), [uid]);
+
   // A bow in the local player's hand follows their draw: the string comes
   // back, an arrow sits on it, and the bow rights itself in the aim
   const bowDraw = useMemo(
@@ -87,6 +91,7 @@ export default function PlayerRenderer({
   );
 
   return (
+    <HeldItemHolderContext.Provider value={holder}>
     <HeldBowDrawContext.Provider value={isLocalPlayer ? bowDraw : null}>
       <CharacterModel
         ref={modelRef}
@@ -101,5 +106,6 @@ export default function PlayerRenderer({
         <PlayerStatusEffectVisuals uid={uid} appearance={appearance} />
       </CharacterModel>
     </HeldBowDrawContext.Provider>
+    </HeldItemHolderContext.Provider>
   );
 }

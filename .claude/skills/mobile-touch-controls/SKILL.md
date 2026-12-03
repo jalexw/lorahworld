@@ -104,7 +104,9 @@ fit between the thumbs on a phone held sideways, and `AbilityBar.tsx` rides
 it; `PlayerInfoPanel.tsx` moves to the top-left (the stick has the
 bottom-left), its status effect row (`hud/status-effects/`) under the bars
 there instead of above them, so the bars never move; `ChatOverlay.tsx` sits above the stick and shows four closed
-lines instead of eight; the minimap column drops under the menu row. The
+lines instead of eight; the minimap column drops under the menu row, and
+the party's frames (`hud/party/PartyFrames.tsx`, top-left without touch)
+join that column under the quests. The
 touch elements and these use `env(safe-area-inset-*)` offsets (Tailwind
 arbitrary values such as `left-[max(0.75rem,env(safe-area-inset-left))]`)
 so nothing hides under a notch or the home indicator.

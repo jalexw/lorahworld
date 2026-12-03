@@ -10,6 +10,7 @@ import GameServerCharactersWatcher from "./GameServerCharactersWatcher";
 import GameServerChatWatcher from "./GameServerChatWatcher";
 import GameServerAdminStatusWatcher from "./GameServerAdminStatusWatcher";
 import GameServerPlayerListWatcher from "./GameServerPlayerListWatcher";
+import GameServerPartyWatcher from "./GameServerPartyWatcher";
 import GameCodePrefetcher from "./GameCodePrefetcher";
 import ServerShutdownGate from "./ServerShutdownGate";
 
@@ -35,6 +36,9 @@ export default function GameServerConnectionProviders(
                   connection: the lobby's list, the in-game player list,
                   the chat's name completion. */}
               <GameServerPlayerListWatcher />
+              {/* The local player's party and the invitations out to them,
+                  with the party's chat: heard in the lobby too. */}
+              <GameServerPartyWatcher />
               {/* Admin status is read off that list, for the dashboard's
                   admin links and the chat's /help. */}
               <GameServerAdminStatusWatcher />

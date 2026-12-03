@@ -6,6 +6,7 @@ import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
 import isTypingIntoField from "@/game/controls/isTypingIntoField";
+import { toggleMenuDialog } from "@/game/controls/menu-dialog-toggles";
 
 /**
  * Holding Tab shows who is online (the player list overlay) for as long as
@@ -13,11 +14,19 @@ import isTypingIntoField from "@/game/controls/isTypingIntoField";
  * fight carries on under it. Not over a menu dialog or the game menu, whose
  * buttons Tab still moves between, nor while typing (the chat's own Tab
  * completes a name); over the game itself the browser never moves focus
- * with it.
+ * with it. O opens (and closes) the Players dialog — the list with its
+ * buttons: whisper, invite to the party, answer an invitation, run the
+ * party — freeing the mouse, like the other menu keys.
  */
 export default function usePlayerListKeyBindings(): void {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
+      if (event.code === "KeyO") {
+        if (!isKeyboardClaimedElsewhere(event) && toggleMenuDialog("players")) {
+          event.preventDefault();
+        }
+        return;
+      }
       if (event.code !== "Tab") {
         return;
       }

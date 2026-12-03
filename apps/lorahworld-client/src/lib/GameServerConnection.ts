@@ -72,6 +72,12 @@ import type {
   SendPrivateMessageRequest,
   SendPrivateMessageResponse,
   PlayEmoteRequest,
+  InviteToPartyRequest,
+  InviteToPartyResponse,
+  AnswerPartyInviteRequest,
+  PartyMemberRequest,
+  SendPartyMessageRequest,
+  PartyCommandResponse,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
@@ -128,6 +134,25 @@ export interface GameServerConnectionHandlers {
    * dead once this fires.
    */
   onConnectError?: (error: Error) => void;
+}
+
+/**
+ * The acknowledgement callback of a request sent with `timeout(timeoutMs)`:
+ * settles its promise with the server's answer, or rejects it when none
+ * came in time.
+ */
+function settleAcknowledged<TResponse>(
+  timeoutMs: number,
+  resolve: (response: TResponse) => void,
+  reject: (error: Error) => void,
+): (err: Error | null, response: TResponse) => void {
+  return (err: Error | null, response: TResponse): void => {
+    if (err) {
+      reject(new Error(`No response from the server within ${timeoutMs}ms.`));
+      return;
+    }
+    resolve(response);
+  };
 }
 
 class GameServerConnection {
@@ -511,6 +536,86 @@ class GameServerConnection {
           },
         );
     });
+  }
+
+  /**
+   * Invite the player named `to` into the local player's party (forming one
+   * around them if they have none): the chat's /party invite and /invite,
+   * the Players dialog's Invite. Resolves with whom the invitation reached,
+   * or the server's refusal.
+   */
+  public inviteToParty(
+    request: InviteToPartyRequest,
+    timeoutMs: number,
+  ): Promise<InviteToPartyResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit("inviteToParty", request, settleAcknowledged(timeoutMs, resolve, reject));
+    });
+  }
+
+  /** Accept or decline the invitation of the party `party_id`. */
+  public answerPartyInvite(
+    request: AnswerPartyInviteRequest,
+    timeoutMs: number,
+  ): Promise<PartyCommandResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit("answerPartyInvite", request, settleAcknowledged(timeoutMs, resolve, reject));
+    });
+  }
+
+  /** Leave the local player's party. */
+  public leaveParty(timeoutMs: number): Promise<PartyCommandResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io.timeout(timeoutMs).emit("leaveParty", settleAcknowledged(timeoutMs, resolve, reject));
+    });
+  }
+
+  /** As the party's leader, remove the member `uid`. */
+  public removeFromParty(
+    request: PartyMemberRequest,
+    timeoutMs: number,
+  ): Promise<PartyCommandResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit("removeFromParty", request, settleAcknowledged(timeoutMs, resolve, reject));
+    });
+  }
+
+  /** As the party's leader, hand the lead to the member `uid`. */
+  public promotePartyLeader(
+    request: PartyMemberRequest,
+    timeoutMs: number,
+  ): Promise<PartyCommandResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit("promotePartyLeader", request, settleAcknowledged(timeoutMs, resolve, reject));
+    });
+  }
+
+  /**
+   * Say something on the party's channel (the chat's /p). The message comes
+   * back as a `partyMessage`, like every other member's copy.
+   */
+  public sendPartyMessage(
+    request: SendPartyMessageRequest,
+    timeoutMs: number,
+  ): Promise<PartyCommandResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit("sendPartyMessage", request, settleAcknowledged(timeoutMs, resolve, reject));
+    });
+  }
+
+  /** Ask where the local player stands with parties (answered with a `partyUpdated`). */
+  public queryParty(): void {
+    this.io.emit("queryParty");
   }
 
   public sendChatMessage(request: SendChatMessageRequest): void {

@@ -128,8 +128,10 @@ Over a menu:
 | The dialog's own button (Y, View) | close it | I, M |
 
 In a conversation the D-pad moves the highlighted reply and A answers it
-(`GAMEPAD_DIALOG_BINDINGS`). The players list (Tab) and the chat (it needs
-typing) have no button yet.
+(`GAMEPAD_DIALOG_BINDINGS`). The players list (Tab, or O for its dialog)
+and the chat (it needs typing) have no button yet: a pad reaches the
+Players dialog — and the party in it — through the game menu's Players
+button.
 
 ## The aim and the HUD
 

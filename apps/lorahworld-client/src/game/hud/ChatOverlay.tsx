@@ -11,6 +11,7 @@ import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useIsActiveUserAdmin from "@/hooks/useIsActiveUserAdmin";
 import useChatStore, {
+  PARTY_MESSAGE_PREFIX,
   SERVER_MESSAGE_PREFIX,
   type IChatMessage,
 } from "@/stores/useChatStore";
@@ -127,6 +128,18 @@ function ChatMessageLine({
       ) : message.kind === "emote" ? (
         <span className="italic text-sky-200">
           {`* ${message.character_name} ${message.text}`}
+        </span>
+      ) : message.kind === "party" ? (
+        <span className="text-emerald-100">
+          <span className="font-semibold text-emerald-300">
+            {`${PARTY_MESSAGE_PREFIX} ${message.character_name}:`}
+          </span>{" "}
+          {message.text}
+        </span>
+      ) : message.kind === "party_notice" ? (
+        <span className="italic text-emerald-200">
+          <span className="font-semibold not-italic text-emerald-300">{PARTY_MESSAGE_PREFIX}</span>{" "}
+          {message.text}
         </span>
       ) : (
         <span className="italic text-yellow-200">{message.text}</span>

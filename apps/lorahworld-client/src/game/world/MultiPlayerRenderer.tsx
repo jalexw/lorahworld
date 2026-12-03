@@ -27,6 +27,7 @@ import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import { usePlayerHeldItem } from "@/stores/usePlayerHeldItemsStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import usePartyStore from "@/stores/usePartyStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
@@ -88,8 +89,9 @@ function useOverheadAnchorHeight(
  * The overhead health bar for a remote player, floating above their head.
  * Health arrives through the per-tick `playerStateUpdated` broadcasts and the
  * maximum comes from the server's public config; the bar renders once both
- * are known. (The controlled player reads their health off the HUD instead —
- * no bar over their own head.)
+ * are known, framed in the party's colour over a member of the local
+ * player's party. (The controlled player reads their health off the HUD
+ * instead — no bar over their own head.)
  */
 function RemotePlayerHealthBar({
   uid,
@@ -106,6 +108,9 @@ function RemotePlayerHealthBar({
   const maxHealth: number | undefined = usePlayerStatesStore(
     (state) => state.player_states[uid]?.max_health,
   );
+  const partyMember: boolean = usePartyStore(
+    (state) => state.party?.members.some((member) => member.uid === uid) ?? false,
+  );
 
   if (typeof health !== "number" || typeof maxHealth !== "number") {
     return null;
@@ -115,6 +120,7 @@ function RemotePlayerHealthBar({
       health={health}
       maxHealth={maxHealth}
       heightAboveBase={heightAboveBase}
+      partyMember={partyMember}
     />
   );
 }

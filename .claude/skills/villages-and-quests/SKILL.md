@@ -121,8 +121,10 @@ Dialog side (`Npcs/dialog/`): `TDialogCondition` gained `quest_status`,
 
 `state.player_quests` (uid → log) is set on join from
 `PersistedCharacterState.quests` (`character_states.quests`, migration
-`00030`), snapshotted on leave. Kills credit the killer
-(`onMobKilled` → `creditPlayerQuestKill`); a dungeon's clear credits every
+`00030`), snapshotted on leave. Kills credit the killer and the members
+of their party within `PARTY_SHARE_RADIUS` of them in the world
+(`onMobKilled` → `creditPartyQuestKill`, see the `social` skill's
+*Parties*); a dungeon's clear credits every
 participant (`onDungeonCleared` on the dungeon opts → 
 `creditPlayersQuestDungeonClear`). `quest-actions.ts` runs the dialog
 actions (`npc-dialog-actions.ts`). Everything logs `TQuestLogEntry`s

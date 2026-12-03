@@ -153,7 +153,7 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     href: "/docs/social",
     label: "Social",
     description:
-      "Whispering to another player, seeing who is online and where, and the emotes you can act out for everyone around you.",
+      "Forming a party, whispering to another player, seeing who is online and where, and the emotes you can act out for everyone around you.",
     icon: Smile,
   },
   {

@@ -25,6 +25,9 @@ import rift from "./commands/rift";
 import ping from "./commands/ping";
 import msg from "./commands/msg";
 import reply from "./commands/reply";
+import party from "./commands/party";
+import invite from "./commands/invite";
+import p from "./commands/p";
 import emote, { createEmoteShortcutCommands } from "./commands/emote";
 import portal from "./commands/portal";
 import suicide from "./commands/suicide";
@@ -41,6 +44,10 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   // Whispers: one player to another
   msg,
   r: reply,
+  // Parties: forming and running one (/party, /invite), and its channel (/p)
+  party,
+  invite,
+  p,
   // Emotes: /emote <name>, and each emote as its own command (/wave…)
   emote,
   ...createEmoteShortcutCommands(),

@@ -2,7 +2,11 @@
 
 import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
-import { SERVER_MESSAGE_PREFIX, type IChatMessage } from "@/stores/useChatStore";
+import {
+  PARTY_MESSAGE_PREFIX,
+  SERVER_MESSAGE_PREFIX,
+  type IChatMessage,
+} from "@/stores/useChatStore";
 import ChatCommandHelpTable from "./ChatCommandHelpTable";
 import { formatWhisperPrefix } from "@/game/chat/whispers";
 
@@ -66,6 +70,17 @@ export default function ChatPanelMessageLine({
       ) : message.kind === "emote" ? (
         <p className="min-w-0 break-words italic text-sky-700 dark:text-sky-300">
           {`* ${message.character_name} ${message.text}`}
+        </p>
+      ) : message.kind === "party" ? (
+        <p className="min-w-0 break-words text-emerald-700 dark:text-emerald-300">
+          <span className={cn("font-semibold", isSelf && "text-primary")}>
+            {`${PARTY_MESSAGE_PREFIX} ${message.character_name}:`}
+          </span>{" "}
+          {message.text}
+        </p>
+      ) : message.kind === "party_notice" ? (
+        <p className="min-w-0 break-words italic text-emerald-700 dark:text-emerald-300">
+          <span className="font-semibold not-italic">{PARTY_MESSAGE_PREFIX}</span> {message.text}
         </p>
       ) : (
         <p className="min-w-0 break-words italic text-muted-foreground">

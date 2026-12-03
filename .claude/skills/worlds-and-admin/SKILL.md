@@ -453,7 +453,9 @@ lands — `isPvpEnabled` in `apply-melee-attack.ts` (the strike skips the
 other players) and `simulate-projectiles.ts` (a player's damaging
 projectile flies through them), and `canSourceHarmPlayer` in
 `damagePlayer` as the backstop for any other player-dealt wound — so the
-switch decides the next blow. It does not ride `timeSync`: the client
+switch decides the next blow. Even with it `enabled`, members of one party
+never wound each other (`arePlayersInSameParty`, the same three places;
+see the `social` skill's *Parties*). It does not ride `timeSync`: the client
 predicts no damage. Migration 00028 added the column (`enabled`) and
 turned it off in the tutorial world's row; `describeDungeonWorld` copies
 the origin world's. The worlds page, the create-world dialog and the

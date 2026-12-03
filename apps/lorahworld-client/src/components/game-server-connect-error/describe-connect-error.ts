@@ -12,8 +12,11 @@ import {
 
 /** What the player can do about it, as the toast's button. */
 export type ConnectErrorRemedy =
-  /** Download a newer version of the desktop app. */
-  | { kind: "download"; url: string }
+  /**
+   * Update the desktop app: a link to the site's downloads page, which the
+   * app answers with its updater (lib/desktop-app.ts).
+   */
+  | { kind: "update-app"; url: string }
   /** Reload the page, for the site's latest build. */
   | { kind: "reload" };
 
@@ -26,7 +29,7 @@ export interface ConnectErrorNotice {
 export interface ConnectErrorContext {
   /** Whether the page runs in the desktop app (lib/desktop-app.ts). */
   isDesktopApp: boolean;
-  /** Where the desktop app's newer versions are downloaded. */
+  /** Where the desktop app gets its newer versions. */
   desktopDownloadUrl: string;
 }
 
@@ -40,8 +43,8 @@ function describeClientVersionRefusalNotice(
   if (isDesktopApp) {
     return {
       title: "Update Lorahworld to join this server",
-      description: `${accepts} Download the latest version of the app, then join again.`,
-      remedy: { kind: "download", url: desktopDownloadUrl },
+      description: `${accepts} Update the app, then join again.`,
+      remedy: { kind: "update-app", url: desktopDownloadUrl },
     };
   }
   return {

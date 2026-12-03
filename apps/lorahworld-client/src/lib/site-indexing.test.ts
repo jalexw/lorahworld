@@ -11,9 +11,10 @@ import {
 const SITE = "https://lorahworld.example" as const;
 
 describe("site indexing", () => {
-  test("lists the title screen, every wiki page and the wiki's tools once each", () => {
+  test("lists the title screen, the downloads, every wiki page and the wiki's tools once each", () => {
     const paths: string[] = listPublicPages().map((page) => page.path);
     expect(paths[0]).toBe("/");
+    expect(paths).toContain("/downloads");
     for (const entry of [...DOCS_NAVIGATION, ...DOCS_TOOL_LINKS]) {
       expect(paths).toContain(entry.href);
     }

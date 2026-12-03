@@ -8,7 +8,14 @@ describe("parseDesktopOptions", () => {
       devServerUrl: null,
       devTools: false,
       fullscreen: null,
+      updates: true,
     });
+  });
+
+  test("--no-updates is honoured in a packaged app: it only takes something away", () => {
+    expect(
+      parseDesktopOptions({ argv: ["lorahworld", "--no-updates"], env: {}, isPackaged: true }).updates,
+    ).toBe(false);
   });
 
   test("--windowed and --fullscreen choose how to open; the last one wins", () => {
@@ -35,6 +42,7 @@ describe("parseDesktopOptions", () => {
       devServerUrl: "http://localhost:4268",
       devTools: true,
       fullscreen: null,
+      updates: true,
     });
   });
 
@@ -48,7 +56,13 @@ describe("parseDesktopOptions", () => {
         },
         isPackaged: true,
       }),
-    ).toEqual({ webDirectory: null, devServerUrl: null, devTools: false, fullscreen: false });
+    ).toEqual({
+      webDirectory: null,
+      devServerUrl: null,
+      devTools: false,
+      fullscreen: false,
+      updates: true,
+    });
   });
 
   test("refuses a dev server URL that is not a web address", () => {

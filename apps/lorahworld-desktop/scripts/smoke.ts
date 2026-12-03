@@ -4,7 +4,7 @@
 // title screen of the client's static export, served under the export's own
 // origin, with the app answering what the site's server would, and offline
 // play on offer. It needs no network, no account and no game server, so CI
-// runs it on every build.
+// runs it on every build. It starts the app with `--no-updates`.
 //
 //   bun run smoke                  the app from source (`bun run build` first)
 //   bun run smoke --packaged       the unpacked app under release/
@@ -137,10 +137,13 @@ const CHECKS: readonly Check[] = [
       const statuses = await page.evaluate(async () => ({
         lobby: (await fetch("/game/lobby")).status,
         play: (await fetch("/game/play")).status,
+        // The site's downloads page: in the app, a link there is the updater's
+        downloads: (await fetch("/downloads")).status,
         missing: (await fetch("/no-such-page")).status,
       }));
       expectEqual(statuses.lobby, 200, "/game/lobby");
       expectEqual(statuses.play, 200, "/game/play");
+      expectEqual(statuses.downloads, 404, "/downloads");
       expectEqual(statuses.missing, 404, "/no-such-page");
     },
   },
@@ -184,6 +187,9 @@ const command: string[] = [
   `--remote-debugging-port=${port}`,
   `--user-data-dir=${profile}`,
   "--windowed",
+  // Never an update in a check: it would download a release, and install it
+  // over the app on quit
+  "--no-updates",
   ...(noSandbox ? ["--no-sandbox"] : []),
 ];
 

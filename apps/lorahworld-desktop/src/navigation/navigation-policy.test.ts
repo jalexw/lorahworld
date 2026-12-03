@@ -18,6 +18,19 @@ describe("classifyMainWindowNavigation", () => {
     ).toBe("app");
   });
 
+  test("the site's downloads page is a request to update, not a page of the app", () => {
+    for (const url of [
+      "https://lorahworld.example/downloads",
+      "https://lorahworld.example/downloads/",
+      "https://lorahworld.example/downloads?from=refusal",
+    ]) {
+      expect({ url, to: classifyMainWindowNavigation(url, ORIGINS) }).toEqual({ url, to: "downloads" });
+    }
+    expect(classifyMainWindowNavigation("https://lorahworld.example/downloadsx", ORIGINS)).toBe("app");
+    // Another site's downloads page is just another site
+    expect(classifyMainWindowNavigation("https://evil.test/downloads", ORIGINS)).toBe("external");
+  });
+
   test("the auth server opens in the sign-in window", () => {
     expect(
       classifyMainWindowNavigation("https://auth.example/api/oidc/authorize?client_id=x", ORIGINS),

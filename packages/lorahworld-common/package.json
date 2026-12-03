@@ -351,6 +351,11 @@
       "import": "./dist/StaticExport/index.js",
       "require": "./dist/StaticExport/index.js"
     },
+    "./DesktopRelease": {
+      "types": "./dist/DesktopRelease/index.d.ts",
+      "import": "./dist/DesktopRelease/index.js",
+      "require": "./dist/DesktopRelease/index.js"
+    },
     "./blank-example-uuid": {
       "types": "./dist/blank-example-uuid.d.ts",
       "import": "./dist/blank-example-uuid.js",

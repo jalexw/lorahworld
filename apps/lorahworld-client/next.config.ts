@@ -23,9 +23,6 @@ const nextConfig: NextConfig = {
     // (src/lib/client-version.ts) — they may refuse versions they do not
     // accept
     NEXT_PUBLIC_LORAHWORLD_CLIENT_VERSION: clientPackage.version,
-    // Where the desktop app's player downloads a newer version
-    // (src/lib/desktop-app.ts); unset, the repository's latest release
-    NEXT_PUBLIC_LORAHWORLD_DESKTOP_DOWNLOAD_URL: process.env.LORAHWORLD_DESKTOP_DOWNLOAD_URL ?? "",
     // What the pages read to know which build they are in
     // (src/lib/static-export/static-export-build.ts)
     NEXT_PUBLIC_LORAHWORLD_STATIC_EXPORT: isStaticExport ? "true" : "false",

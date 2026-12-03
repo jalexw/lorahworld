@@ -11,14 +11,16 @@ import {
 type Toast = ReturnType<typeof useToast>["toast"];
 
 function RemedyAction({ remedy }: { remedy: ConnectErrorRemedy }) {
-  if (remedy.kind === "download") {
+  if (remedy.kind === "update-app") {
     return (
       <ToastAction
-        altText="Download the latest version of Lorahworld"
-        // The desktop app opens other sites in the player's browser
+        altText="Update Lorahworld"
+        // The desktop app answers a link to /downloads with its updater: a
+        // restart into the downloaded update, or the site's page in the
+        // player's browser
         onClick={(): void => void window.open(remedy.url, "_blank", "noopener,noreferrer")}
       >
-        Download
+        Update
       </ToastAction>
     );
   }
@@ -31,8 +33,8 @@ function RemedyAction({ remedy }: { remedy: ConnectErrorRemedy }) {
 
 /**
  * Tells the player the game server refused their connection — and, when the
- * server does not accept this client's version, how to get one it does (a
- * download in the desktop app, a reload in a browser).
+ * server does not accept this client's version, how to get one it does (an
+ * update in the desktop app, a reload in a browser).
  */
 export default function toastGameServerConnectError(
   toast: Toast,

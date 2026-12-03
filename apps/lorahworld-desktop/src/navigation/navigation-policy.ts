@@ -6,6 +6,11 @@
 // the auth server's pages, in a window of its own that shares nothing with
 // the game's — and comes back the moment the auth server sends the player to
 // one of the app's pages.
+//
+// One page of the app's origin is not the app's: /downloads, the site's
+// downloads page (pruned from the export). The page links there to update a
+// refused app, so in the app the link means "update": the updater answers
+// it (updates/start-auto-updates.ts).
 
 export interface NavigationOrigins {
   /** The origin the app's pages are served under. */
@@ -14,9 +19,14 @@ export interface NavigationOrigins {
   authOrigin: string | null;
 }
 
+/** The site's downloads page: in the app, a request to update. */
+export const DOWNLOADS_PATH = "/downloads" as const;
+
 export type MainWindowNavigation =
   /** One of the app's own pages. */
   | "app"
+  /** The site's downloads page: the updater takes it. */
+  | "downloads"
   /** The auth server: continue in the sign-in window. */
   | "sign-in"
   /** Another site: hand it to the player's browser. */
@@ -49,7 +59,10 @@ export function classifyMainWindowNavigation(
     return "deny";
   }
   if (target.origin === appOrigin) {
-    return "app";
+    const { pathname } = target;
+    return pathname === DOWNLOADS_PATH || pathname.startsWith(`${DOWNLOADS_PATH}/`)
+      ? "downloads"
+      : "app";
   }
   if (authOrigin !== null && target.origin === authOrigin) {
     return "sign-in";

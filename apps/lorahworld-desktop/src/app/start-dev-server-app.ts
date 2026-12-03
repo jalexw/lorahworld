@@ -6,8 +6,9 @@
 // nothing is put in front of the session; signing in with the auth server
 // is the packaged app's business (start-static-export-app.ts).
 
-import { session as electronSession, type BrowserWindow } from "electron";
+import { session as electronSession, shell, type BrowserWindow } from "electron";
 import { guardMainWindow } from "../navigation/guard-main-window";
+import { DOWNLOADS_PATH } from "../navigation/navigation-policy";
 import { hardenGameSession } from "../security/harden-session";
 import { createMainWindow, type MainWindowOptions } from "../window/main-window";
 
@@ -30,6 +31,10 @@ export async function startDevServerApp({
     window,
     origins: { appOrigin: devServerUrl, authOrigin: null },
     signInSession: session,
+    // Nothing to update from source: the dev server's page, in the browser
+    onDownloadsRequested: (): void => {
+      shell.openExternal(`${devServerUrl}${DOWNLOADS_PATH}`).catch((): void => {});
+    },
   });
   await window.loadURL(`${devServerUrl}/`);
   return window;

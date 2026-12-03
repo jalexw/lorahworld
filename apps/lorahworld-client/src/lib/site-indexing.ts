@@ -1,9 +1,9 @@
 // site-indexing.ts
 //
 // What search engines are told about the client: the public pages listed in
-// sitemap.xml (the title screen, every wiki page and the tools the wiki links
-// out to — the same navigation lists the wiki renders, so a new wiki page is
-// listed by itself) and the robots.txt rules keeping crawlers out of the
+// sitemap.xml (the title screen, the desktop app's downloads, every wiki page
+// and the tools the wiki links out to — the same navigation lists the wiki
+// renders, so a new wiki page is listed by itself) and the robots.txt rules keeping crawlers out of the
 // pages that need an account or a game server. `app/sitemap.ts` and
 // `app/robots.ts` hand these the site's origin.
 
@@ -30,6 +30,7 @@ interface IPublicPage {
 export function listPublicPages(): IPublicPage[] {
   return [
     { path: "/", priority: 1 },
+    { path: "/downloads", priority: 0.8 },
     ...DOCS_NAVIGATION.map((entry) => ({
       path: entry.href,
       priority: entry.href === DOCS_HOME_HREF ? 0.8 : 0.7,

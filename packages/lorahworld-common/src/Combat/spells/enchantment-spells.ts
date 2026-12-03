@@ -65,7 +65,7 @@ export const ENCHANTMENT_SPELLS = {
     spell_id: "clarity",
     display_name: "Clarity",
     description:
-      "Stills the minds of you and everyone within eight blocks: for fifteen seconds your mana flows back three times as fast.",
+      "Stills the minds of you and your party within eight blocks: for fifteen seconds your mana flows back three times as fast.",
     icon_path: "/spells/clarity.png",
     governing_stat: "enchantment",
     skill_tree_id: "enchantment",
@@ -82,7 +82,7 @@ export const ENCHANTMENT_SPELLS = {
     spell_id: "aegis",
     display_name: "Aegis",
     description:
-      "Wraps you and everyone within eight blocks in warding light: for twelve seconds every hit any of you takes is softened by almost a third.",
+      "Wraps you and your party within eight blocks in warding light: for twelve seconds every hit any of you takes is softened by almost a third.",
     icon_path: "/spells/aegis.png",
     governing_stat: "enchantment",
     skill_tree_id: "enchantment",
@@ -99,7 +99,7 @@ export const ENCHANTMENT_SPELLS = {
     spell_id: "wayfarers_blessing",
     display_name: "Wayfarer's Blessing",
     description:
-      "The enchantment a hero's party crossed the continent with, from a grimoire: for forty-five seconds you and everyone within ten blocks are quickened, light on your feet, and walk on water.",
+      "The enchantment a hero's party crossed the continent with, from a grimoire: for forty-five seconds you and your party within ten blocks are quickened, light on your feet, and walk on water.",
     icon_path: "/spells/wayfarers_blessing.png",
     governing_stat: "enchantment",
     skill_tree_id: "enchantment",
@@ -120,7 +120,7 @@ export const ENCHANTMENT_SPELLS = {
     spell_id: "battle_hymn",
     display_name: "Battle Hymn",
     description:
-      "A rousing hymn rings out: for fifteen seconds you and everyone within seven blocks strike a quarter harder and move a little quicker.",
+      "A rousing hymn rings out: for fifteen seconds you and your party within seven blocks strike a quarter harder and move a little quicker.",
     icon_path: "/spells/battle_hymn.png",
     governing_stat: "enchantment",
     skill_tree_id: "enchantment",

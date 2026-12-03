@@ -16,9 +16,9 @@ export interface SpellSelfBuffConfig {
 }
 
 /**
- * A spell that lays status effects on the caster and every other living
- * player within `radius` of them — a whole party walks on water, or is
- * quickened, at once.
+ * A spell that lays status effects on the caster and every living member
+ * of their party (see @/Parties) within `radius` of them — a whole party
+ * walks on water, or is quickened, at once.
  */
 export interface SpellAuraBuffConfig {
   readonly kind: "aura_buff";

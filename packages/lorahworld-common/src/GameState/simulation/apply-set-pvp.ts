@@ -8,12 +8,14 @@
 // both ask `isPvpEnabled` — and `damagePlayer` refuses any wound one
 // player deals another (`canSourceHarmPlayer`), whatever dealt it.
 // Monsters still hurt players, and healing and buffing projectiles still
-// land on them. An admin's `setPvp` is applied here in game-loop order
-// like the other admin world commands.
+// land on them. Wherever PvP is on, the members of a party (see
+// parties.ts) still spare each other the same way. An admin's `setPvp` is
+// applied here in game-loop order like the other admin world commands.
 
 import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { PvpSetting } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "../game-state-schema";
+import { arePlayersInSameParty } from "./parties";
 
 /** Whether players may hurt each other in the world. */
 export function isPvpEnabled(
@@ -25,17 +27,18 @@ export function isPvpEnabled(
 /**
  * Whether a hit from `source` may wound the player `target_uid`: always
  * for anything but another player (a mob, the world, the player
- * themselves), and for another player only where PvP is enabled.
+ * themselves), and for another player only where PvP is enabled — and
+ * never for a member of the target's own party.
  */
 export function canSourceHarmPlayer(
-  state: Pick<ILorahworldServerGameState, "pvp">,
+  state: Pick<ILorahworldServerGameState, "pvp" | "player_parties">,
   source: TCombatEntityRef,
   target_uid: string,
 ): boolean {
   if (source.kind !== "player" || source.uid === target_uid) {
     return true;
   }
-  return isPvpEnabled(state);
+  return isPvpEnabled(state) && !arePlayersInSameParty(state, source.uid, target_uid);
 }
 
 export interface IApplyPvpSettingResult {

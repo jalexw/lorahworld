@@ -2,8 +2,9 @@
 //
 // Counting the objectives the server sees happen: a mob slain by a
 // player's killing blow counts for that player's slaying quests that ask
-// for it; a dungeon cleared counts for the clearing quests of everyone in
-// it taking part. Each step forward is a line in the player's chat ("Slime
+// for it — and for those of the members of their party standing near (see
+// @/Parties PARTY_SHARE_RADIUS); a dungeon cleared counts for the clearing
+// quests of everyone in it taking part. Each step forward is a line in the player's chat ("Slime
 // Trouble: 3 / 6"), and the last one sends them back to the giver.
 
 import type { MobTypeId } from "@/Combat/MobTypeDefinition";
@@ -14,6 +15,7 @@ import { questObjectiveTarget } from "@/Quests/quest-objectives";
 import { creditQuestDungeonClear, creditQuestKill, type IQuestCredit } from "@/Quests/quest-log-changes";
 import { getNpcTypeDefinition } from "@/Npcs/registry";
 import { playerQuestLog, setPlayerQuestLog } from "./player-quests";
+import { listPartyMembersNear } from "../parties";
 import type { IQuestSimulationOpts } from "./quest-simulation-opts";
 
 type TQuestCreditOpts = Pick<IQuestSimulationOpts, "state" | "logQuest">;
@@ -45,6 +47,18 @@ function describeQuestStep(log: IQuestLog, quest_id: QuestId): string {
 /** A mob slain by this player's killing blow. */
 export function creditPlayerQuestKill(opts: TQuestCreditOpts, uid: string, mob_type_id: MobTypeId): void {
   applyCredit(opts, uid, (log) => creditQuestKill(log, mob_type_id));
+}
+
+/**
+ * A mob slain by this player's killing blow, shared with their party: it
+ * counts for the killer and for every member of their party in the world
+ * standing within PARTY_SHARE_RADIUS of them.
+ */
+export function creditPartyQuestKill(opts: TQuestCreditOpts, uid: string, mob_type_id: MobTypeId): void {
+  creditPlayerQuestKill(opts, uid, mob_type_id);
+  for (const member of listPartyMembersNear(opts.state, uid, opts.state.users)) {
+    creditPlayerQuestKill(opts, member, mob_type_id);
+  }
 }
 
 /** A dungeon cleared with these players taking part in it. */

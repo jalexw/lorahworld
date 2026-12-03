@@ -56,6 +56,7 @@ import type {
   ISetInventoryOnDeathCommand,
   ISetBuildingCommand,
   ISetMobSpawningCommand,
+  ISetPlayerPartyCommand,
   ISetPvpCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -211,6 +212,8 @@ export interface IGameStateBuilder {
   ): IApplyDungeonPortalsSettingResult;
   /** The server closing the rift to a dungeon that is gone; false if none was open. */
   applyCloseDungeonPortal(command: ICloseDungeonPortalCommand): boolean;
+  /** The server putting a player in a party, or out of one; false if nothing changed. */
+  applySetPlayerParty(command: ISetPlayerPartyCommand): boolean;
   /** A dungeon world's step (no-op elsewhere): post the roster, count the slain, open the exit. */
   advanceDungeon(): void;
   /** An overworld's rifts: close the expired ones, maybe open one near a player. */

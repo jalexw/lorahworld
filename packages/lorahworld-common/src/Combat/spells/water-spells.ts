@@ -71,7 +71,7 @@ export const WATER_SPELLS = {
     spell_id: "water_walking",
     display_name: "Water Walking",
     description:
-      "An old travellers' spell: for thirty seconds open water bears you up like solid ground — you, and everyone standing within six blocks of you, so a whole party can cross a lake together. Mind where you stand when it fades.",
+      "An old travellers' spell: for thirty seconds open water bears you up like solid ground — you, and your party standing within six blocks of you, so you can all cross a lake together. Mind where you stand when it fades.",
     icon_path: "/spells/water_walking.png",
     governing_stat: "water_magic",
     skill_tree_id: "water_magic",

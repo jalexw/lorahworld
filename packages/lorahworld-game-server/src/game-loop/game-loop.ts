@@ -441,6 +441,15 @@ export class GameLoop implements IGameLoop {
   }
 
   /**
+   * Put a player in a party, or out of one (the main thread keeps the
+   * parties): queued as a discrete action like the world commands, so it
+   * applies in game-loop order — after the join that brought them here.
+   */
+  public setPlayerParty(uid: string, party_id: string | null): void {
+    this.actionInputQueue.push({ type: "setPlayerParty", uid, party_id });
+  }
+
+  /**
    * Rebase the world's clock: world time becomes real time elapsed since the
    * given epoch, from the next tick onwards. Used by the admin `setTime`
    * command, which resolves the epoch on the main thread.

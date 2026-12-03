@@ -28,8 +28,8 @@ export interface SpellSelfRegenConfig {
 }
 
 /**
- * A spell that starts mending the caster and every other living player
- * within `radius` of them over time (the health regeneration food starts,
+ * A spell that starts mending the caster and every living member of their
+ * party (see @/Parties) within `radius` of them over time (the health regeneration food starts,
  * stacking with it). Cannot be cast when nobody in reach is hurt.
  */
 export interface SpellAuraHealConfig {

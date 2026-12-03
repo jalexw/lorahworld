@@ -339,6 +339,12 @@ export default function processInputs({
         state.applyCloseDungeonPortal(input);
         continue;
 
+      // The main thread saying which party a player is in (it keeps the
+      // parties, across worlds)
+      case "setPlayerParty":
+        state.applySetPlayerParty(input);
+        continue;
+
       // Admin per-player commands: resolved against the pre-simulation state
       // like the actions above, each answered with exactly one result
       case "healPlayer":

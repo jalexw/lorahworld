@@ -5,14 +5,13 @@
 // `/weather`), its mob spawning setting (`/mobs`), its inventory-on-death
 // rule (`/ondeath`), whether rifts to dungeons open in it
 // (`/dungeonportals`), whether players may build in it (`/building`) or
-// whether they may hurt each other in it (`/pvp`) —
-// and the one the server itself sends a world: close
-// the rift to a dungeon that is gone. They ride the game
-// loop's discrete action queue like
-// the per-player commands in `admin-player-commands.ts`, so they apply in
-// game-loop order, but need no request-id round trip: whether a world can
-// take the command at all (is it loaded? can its atmosphere have that
-// weather?) is decided on the main thread from the world's atmosphere
+// whether they may hurt each other in it (`/pvp`) — and the ones the server
+// itself sends a world: close the rift to a dungeon that is gone, and say
+// which party a player is in. They ride the game loop's discrete action
+// queue like the per-player commands in `admin-player-commands.ts`, so they
+// apply in game-loop order, but need no request-id round trip: whether a
+// world can take the command at all (is it loaded? can its atmosphere have
+// that weather?) is decided on the main thread from the world's atmosphere
 // before the command is forwarded, so the loop's answer is never a surprise.
 
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
@@ -92,6 +91,18 @@ export interface ICloseDungeonPortalCommand {
   dungeon_world_id: WorldId;
 }
 
+/**
+ * Put a player in a party, or out of one (`party_id` null): the server's
+ * main thread keeps the parties (they span worlds) and tells the world of
+ * its players' as they join or leave one (see simulation/parties.ts).
+ * Ignored for a player no longer in the world.
+ */
+export interface ISetPlayerPartyCommand {
+  type: "setPlayerParty";
+  uid: string;
+  party_id: string | null;
+}
+
 export type TAdminWorldCommand =
   | ISetWeatherCommand
   | ISetMobSpawningCommand
@@ -99,7 +110,8 @@ export type TAdminWorldCommand =
   | ISetDungeonPortalsCommand
   | ISetBuildingCommand
   | ISetPvpCommand
-  | ICloseDungeonPortalCommand;
+  | ICloseDungeonPortalCommand
+  | ISetPlayerPartyCommand;
 
 export function isAdminWorldCommand(
   input: unknown,
@@ -114,6 +126,7 @@ export function isAdminWorldCommand(
     input.type === "setDungeonPortals" ||
     input.type === "setBuilding" ||
     input.type === "setPvp" ||
-    input.type === "closeDungeonPortal"
+    input.type === "closeDungeonPortal" ||
+    input.type === "setPlayerParty"
   );
 }

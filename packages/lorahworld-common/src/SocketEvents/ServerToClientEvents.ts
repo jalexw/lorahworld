@@ -23,6 +23,9 @@ import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterAc
 import type { AnnounceChatMessageEvent } from "./AnnounceChatMessageEvent";
 import type { AnnounceServerMessageEvent } from "./AnnounceServerMessageEvent";
 import type { AnnouncePrivateMessageEvent } from "./AnnouncePrivateMessageEvent";
+import type { AnnouncePartyUpdatedEvent } from "./AnnouncePartyUpdatedEvent";
+import type { AnnouncePartyMessageEvent } from "./AnnouncePartyMessageEvent";
+import type { AnnouncePartyNoticeEvent } from "./AnnouncePartyNoticeEvent";
 import type { AnnouncePlayerEmotedEvent } from "./AnnouncePlayerEmotedEvent";
 import type { AnnounceServerShuttingDownEvent } from "./AnnounceServerShuttingDownEvent";
 import type { AnnounceMobStateEvent } from "./AnnounceMobStateEvent";
@@ -150,6 +153,23 @@ export interface ServerToClientEvents {
    * from or to the other player, by whether `from` is themselves.
    */
   privateMessage: (event: AnnouncePrivateMessageEvent) => void;
+  /**
+   * Where the player stands with parties (see @/Parties): their party, or
+   * null, and the invitations they have not answered. To every connection
+   * of the player whenever either changes, and as the answer to a
+   * `queryParty`; always whole.
+   */
+  partyUpdated: (event: AnnouncePartyUpdatedEvent) => void;
+  /**
+   * A message on the player's party's channel (see `sendPartyMessage`), to
+   * every connection of every member alone.
+   */
+  partyMessage: (event: AnnouncePartyMessageEvent) => void;
+  /**
+   * Something that happened to the player's party — or an invitation to
+   * one — for the chat to word (see @/Parties describePartyNotice).
+   */
+  partyNotice: (event: AnnouncePartyNoticeEvent) => void;
   /**
    * A message from the server itself rather than from a player (e.g. an
    * admin's announcement), sent to every connected socket, lobby included.

@@ -301,6 +301,18 @@ export interface IWorldCloseDungeonPortalMessage {
 }
 
 /**
+ * Puts a player in a party, or out of one (`party_id` null): the main
+ * thread keeps the parties, which span worlds, and tells the world of its
+ * players' as they join or leave one (see the parties/ controller). The
+ * loop applies it in game-loop order; a player who has left is ignored.
+ */
+export interface IWorldSetPlayerPartyMessage {
+  type: "setPlayerParty";
+  uid: string;
+  party_id: string | null;
+}
+
+/**
  * Asks the worker to save every player whose state changed since its last
  * autosave: at the end of its next tick it answers with an
  * "autosavePlayerStates" (see player-state-autosave.ts), so a crash loses
@@ -326,6 +338,7 @@ export type TMainToWorkerMessage =
   | IWorldSetPvpMessage
   | IWorldSetDungeonPortalsMessage
   | IWorldCloseDungeonPortalMessage
+  | IWorldSetPlayerPartyMessage
   | IWorldAutosaveMessage
   | IWorldShutdownMessage;
 

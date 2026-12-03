@@ -90,6 +90,7 @@ import type {
   ISetInventoryOnDeathCommand,
   ISetBuildingCommand,
   ISetMobSpawningCommand,
+  ISetPlayerPartyCommand,
   ISetPvpCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -130,6 +131,8 @@ import {
   resolveGrantLoadout,
   resolveSetGodMode,
   setPlayerGodMode,
+  setPlayerParty,
+  applySetPlayerParty,
   getPlayerGameModeDefinition,
   resolveSetGameMode,
   setPlayerGameMode,
@@ -176,7 +179,7 @@ import {
   type TNpcLogEntry,
   setPlayerQuestLog,
   postVillageResidentsIfDue,
-  creditPlayerQuestKill,
+  creditPartyQuestKill,
   creditPlayersQuestDungeonClear,
   type IQuestSimulationOpts,
   type TQuestLogEntry,
@@ -491,6 +494,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       player_resume_states,
     };
     setPlayerGodMode(this.state, uid, joinReq.god_mode === true);
+    // The party they are in, which the main thread keeps across worlds
+    setPlayerParty(this.state, uid, joinReq.party_id ?? null);
     setPlayerGameMode(this.state, uid, joinReq.game_mode ?? DEFAULT_GAME_MODE_ID);
     // In the tutorial, they pick up the step they left on (or start it)
     startPlayerTutorial(this.state, uid, restored.tutorial);
@@ -588,6 +593,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_stats[uid];
     delete this._state.player_skills[uid];
     setPlayerGodMode(this._state, uid, false);
+    setPlayerParty(this._state, uid, null);
     setPlayerGameMode(this._state, uid, DEFAULT_GAME_MODE_ID);
     // A break in progress goes with the player; tell the room to clear
     // the cracks it was drawing for them
@@ -1132,9 +1138,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         if (source.kind === "player" && creditTutorialDefeat(this._state, mob, source)) {
           this.tutorialLog.push({ kind: "tutorialProgress", uid: source.uid });
         }
-        // ...and towards its killer's quests that ask for it
+        // ...and towards the quests that ask for it of its killer and of
+        // their party members near them
         if (source.kind === "player") {
-          creditPlayerQuestKill(this.questSimulationOpts(), source.uid, mob.mob_type_id);
+          creditPartyQuestKill(this.questSimulationOpts(), source.uid, mob.mob_type_id);
         }
       },
       // A shot spends an arrow; a missed arrow is left lying on the ground
@@ -1796,6 +1803,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   /** The server closing the rift to a dungeon that is gone. */
   public applyCloseDungeonPortal(command: ICloseDungeonPortalCommand): boolean {
     return closeDungeonPortalSite(this.dungeonSimulationOpts(), command.dungeon_world_id);
+  }
+
+  /** The server telling the world a player joined or left a party. */
+  public applySetPlayerParty(command: ISetPlayerPartyCommand): boolean {
+    return applySetPlayerParty(this._state, command);
   }
 
   public drainDungeonLog(): readonly TDungeonLogEntry[] {

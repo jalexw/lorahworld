@@ -57,6 +57,7 @@ export type {
   ISetPvpCommand,
   ISetDungeonPortalsCommand,
   ICloseDungeonPortalCommand,
+  ISetPlayerPartyCommand,
   TAdminWorldCommand,
 } from "./admin-world-commands";
 export {
@@ -159,6 +160,7 @@ export {
   abandonPlayerQuest,
   describeQuestRewards,
   creditPlayerQuestKill,
+  creditPartyQuestKill,
   creditPlayersQuestDungeonClear,
   type TQuestLogEntry,
   type TQuestLogUpdatedEntry,
@@ -191,6 +193,11 @@ export {
   isPvpEnabled,
   type IApplyPvpSettingResult,
 } from "./simulation/apply-set-pvp";
+export {
+  getPlayerPartyId,
+  arePlayersInSameParty,
+  listPartyMembersNear,
+} from "./simulation/parties";
 export {
   dropInventoryOnDeath,
   type IDeathDrops,

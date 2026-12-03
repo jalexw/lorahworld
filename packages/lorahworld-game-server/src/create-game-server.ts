@@ -31,6 +31,7 @@ import DungeonController from "@/dungeons/DungeonController";
 import ServerPerfMonitor from "@/perf/ServerPerfMonitor";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import { ServerPlayerListBroadcaster } from "@/socket-handlers/server-info/ServerPlayerListBroadcaster";
+import { PartyController } from "@/parties/PartyController";
 import type { IGameServerStorage } from "@/storage/IGameServerStorage";
 import type { IGameServer } from "@/transport/GameServerTransport";
 import tutorialWorldRowOpts from "@/tutorial/tutorial-world-row";
@@ -219,11 +220,15 @@ export async function createGameServer(
     onWorldClosed: (summary): void => {
       dungeonController.onWorldClosed(summary);
     },
-    // Who plays where changed: everyone's player list is sent again
-    // (closure over the broadcaster declared below, like the portals')
+    // Who plays where changed: everyone's player list is sent again, and
+    // the parties' views catch up with their members (closures over the
+    // broadcaster and the parties declared below, like the portals')
     onPlayersChanged: (): void => {
       playerList.schedule();
+      parties.onPlayersChanged();
     },
+    // Each world a player joins hears which party they are in
+    getPlayerPartyId: (uid: string): string | null => parties.getPartyId(uid),
     perf: opts.perf,
     onPerfReport: (report): void => perfMonitor.onWorldReport(report),
   });
@@ -234,6 +239,14 @@ export async function createGameServer(
     server,
     worlds: worldManager,
     admins: storage.admins,
+    logger,
+  });
+
+  // Parties: kept here on the main thread, since they span worlds (see
+  // parties/PartyController.ts)
+  const parties = new PartyController({
+    server,
+    worlds: worldManager,
     logger,
   });
 
@@ -365,6 +378,7 @@ export async function createGameServer(
       autosaveTimer.stop();
       perfMonitor.stop();
       playerList.dispose();
+      parties.dispose();
       const summary: IWorldManagerShutdownSummary = await worldManager.shutdown();
       logger.log(
         `Game server stopped: closed ${summary.worlds} world(s), saving ${summary.players} player(s) still in them.`,
@@ -394,6 +408,7 @@ export async function createGameServer(
     listWorldDungeons: () => storage.dungeons.list(),
     perf: perfMonitor,
     playerList,
+    parties,
     config: opts.publicConfig ?? config,
   });
 

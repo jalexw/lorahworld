@@ -16,6 +16,7 @@ import { worldCollisionForGameState } from "../ground-sampler";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { applyProjectileImpact, leaveProjectileDrop } from "./projectile-impact";
 import { isPvpEnabled } from "./apply-set-pvp";
+import { arePlayersInSameParty } from "./parties";
 
 function pointAlongSegment(
   from: readonly [number, number, number],
@@ -123,6 +124,14 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
     for (const otherUid of players) {
       // Casters are immune to their own projectiles
       if (isSameCombatEntity(projectile.owner, { kind: "player", uid: otherUid })) {
+        continue;
+      }
+      // ...and a party member's damaging one flies through them
+      if (
+        projectile.impact.kind === "damage" &&
+        projectile.owner.kind === "player" &&
+        arePlayersInSameParty(state, projectile.owner.uid, otherUid)
+      ) {
         continue;
       }
       const otherMovement = state.player_positions[otherUid];

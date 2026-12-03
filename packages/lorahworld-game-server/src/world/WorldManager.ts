@@ -229,6 +229,12 @@ export interface IWorldManagerOpts {
    * player list can be sent out again.
    */
   onPlayersChanged?: () => void;
+  /**
+   * The party a player is in (see parties/PartyController.ts, which keeps
+   * the parties across worlds), handed to each world they join; unset
+   * means nobody is in a party.
+   */
+  getPlayerPartyId?: (uid: string) => string | null;
   /** How world workers' game loop profilers report (unset = the defaults). */
   perf?: IPerfReportingConfig;
   /** Each world worker's game loop performance over each report window. */
@@ -473,6 +479,8 @@ export class WorldManager {
       character_appearance: character.appearance,
     });
     this.opts.onPlayersChanged?.();
+    // The party they are in goes with them (the parties span worlds)
+    const party_id: string | null = this.opts.getPlayerPartyId?.(req.uid) ?? null;
     // Enqueue the join before awaiting room membership so it is ordered ahead
     // of any later inputs from this socket.
     const resolved: WorldJoinRequest = {
@@ -489,6 +497,7 @@ export class WorldManager {
       ...(this.playerGameModes.has(req.uid)
         ? { game_mode: this.getPlayerGameMode(req.uid) }
         : {}),
+      ...(party_id ? { party_id } : {}),
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
     // Mark the start of this world session in the socket's event stream
@@ -1130,6 +1139,40 @@ export class WorldManager {
       }
     }
     return null;
+  }
+
+  /**
+   * The player `uid` as they are playing — their character's name and the
+   * world they are in — or null while they play in no world (in the
+   * lobby, or gone).
+   */
+  public getConnectedPlayer(uid: string): IConnectedPlayer | null {
+    for (const [, association] of this.sockets.entries()) {
+      if (association.uid === uid && association.character_name) {
+        return {
+          uid,
+          world_id: association.world_id,
+          character_name: association.character_name,
+        };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Tell every world `uid` plays in which party they are in now (null:
+   * none). The party controller keeps the parties; a world they join
+   * later hears it with the join (`getPlayerPartyId`).
+   */
+  public setPlayerParty(uid: string, party_id: string | null): void {
+    const told: Set<string> = new Set();
+    for (const [, association] of this.sockets.entries()) {
+      if (association.uid !== uid || told.has(association.world_id)) {
+        continue;
+      }
+      told.add(association.world_id);
+      this.worlds.get(association.world_id)?.setPlayerParty(uid, party_id);
+    }
   }
 
   /** The tutorial world's id, when the server runs a tutorial. */

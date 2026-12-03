@@ -210,6 +210,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // the join (the main thread remembers it across worlds) and the
       // setGameMode command; dropped on leave.
       player_game_modes: z.record(uuidSchema, createGameModeIdSchema(z)).optional(),
+      // uid => the party the player is in (see @/Parties), for players in
+      // one. Set by the join (the main thread keeps the parties, across
+      // worlds) and the setPlayerParty command; dropped on leave.
+      player_parties: z.record(uuidSchema, z.string().uuid()).optional(),
       // uid => the hotbar slot the player holds and the item last announced
       // in their hand (see held-item-state.ts); set on join, dropped on leave
       player_held_items: z.record(uuidSchema, createHeldItemStateSchema(z)).optional(),

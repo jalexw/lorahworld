@@ -32,5 +32,9 @@ export default function setupConnectionHandlers(
     socket.on("disconnect", createDisconnectListener(context));
     // Everyone's player list gains the newcomer
     dependencies.playerList?.schedule();
+    // A party member who was away is back
+    if (socket.data.uid) {
+      dependencies.parties?.onSocketConnected(socket.data.uid);
+    }
   });
 }

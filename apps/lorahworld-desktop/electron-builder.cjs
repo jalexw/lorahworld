@@ -28,6 +28,7 @@
 //   - macOS: CSC_LINK / CSC_KEY_PASSWORD (a Developer ID Application
 //     certificate, .p12) sign the app; APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD
 //     and APPLE_TEAM_ID (or an App Store Connect API key) notarize it.
+//     Without a certificate the app is still signed, ad hoc (macSigning()).
 //   - Windows: Azure Trusted Signing with AZURE_TRUSTED_SIGNING_ENDPOINT,
 //     _ACCOUNT, _CERTIFICATE_PROFILE and _PUBLISHER_NAME (the Entra app's
 //     AZURE_TENANT_ID / AZURE_CLIENT_ID / AZURE_CLIENT_SECRET authenticate),
@@ -72,9 +73,45 @@ function azureSignOptions() {
 }
 
 /**
- * Whether this platform's package is signed: the app reads it back
- * (src/updates/build-facts.ts) — macOS installs updates only over a signed
- * app.
+ * How the macOS app is signed when no certificate is given: ad hoc ("-").
+ *
+ * An app with no signature at all cannot be: Electron ships its framework
+ * signed, and packaging rewrites the bundle — the renamed executable, the
+ * Info.plist, the app's files and, above all, the fuses flipped in the
+ * framework binary — so the old signature no longer matches. Once
+ * downloaded (quarantined), Gatekeeper calls such an app "damaged" and
+ * offers only to move it to the Trash, and on Apple silicon there is no
+ * getting past that. electron-builder does not fall back to ad hoc signing
+ * by itself: without an identity it skips signing.
+ *
+ * An ad hoc signature is whole and valid, just not tied to a developer:
+ * macOS asks the player to allow the app once (System Settings → Privacy &
+ * Security → Open Anyway; a right click → Open before macOS 15) and then
+ * opens it like any other. Only a Developer ID certificate and
+ * notarization take that step away (README.md, "Signing").
+ *
+ * A certificate (CSC_LINK), or an identity in the keychain named with
+ * CSC_NAME on a Mac of your own, signs for real instead.
+ */
+function macSigning() {
+  if (process.env.CSC_LINK || process.env.CSC_NAME) {
+    return {};
+  }
+  return {
+    identity: "-",
+    // The hardened runtime is for notarization, which an ad hoc signature
+    // cannot have; and its library validation would refuse Electron's
+    // framework, whose signature names no team the app's does
+    hardenedRuntime: false,
+    // No timestamp authority countersigns an ad hoc signature
+    timestamp: "none",
+  };
+}
+
+/**
+ * Whether this platform's package is signed by a developer: the app reads it
+ * back (src/updates/build-facts.ts) — macOS installs updates only over an app
+ * signed with a Developer ID, which an ad hoc signature is not.
  */
 function isSigned() {
   switch (process.platform) {
@@ -148,5 +185,6 @@ module.exports = {
     target: ["dmg", "zip"],
     category: "public.app-category.role-playing-games",
     artifactName: "Lorahworld-${version}-macos-${arch}.${ext}",
+    ...macSigning(),
   },
 };

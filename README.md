@@ -94,7 +94,7 @@ once signing is set up.
 
 | Platform | What it takes | Secrets / variables |
 | --- | --- | --- |
-| macOS | A Developer ID Application certificate (Apple Developer Program), and notarization. macOS only installs updates over a signed app. | `MACOS_CERTIFICATE` (the `.p12`, base64), `MACOS_CERTIFICATE_PASSWORD`; notarizing with an App Store Connect API key: `APPLE_API_KEY` (the `.p8`'s text), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` — or with an Apple ID: `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` |
+| macOS | A Developer ID Application certificate (Apple Developer Program), and notarization. macOS only installs updates over a signed app. Without them the app is signed ad hoc — never left unsigned, which macOS reports as "damaged" — and players allow it once (System Settings → Privacy & Security → Open Anyway); it then only says when a new version is out. | `MACOS_CERTIFICATE` (the `.p12`, base64), `MACOS_CERTIFICATE_PASSWORD`; notarizing with an App Store Connect API key: `APPLE_API_KEY` (the `.p8`'s text), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` — or with an Apple ID: `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` |
 | Windows | Azure Trusted Signing (or a code signing certificate file). Without it SmartScreen warns on every new version. | Variables `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_TRUSTED_SIGNING_ACCOUNT`, `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE`, `AZURE_TRUSTED_SIGNING_PUBLISHER_NAME`; secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` — or secrets `WINDOWS_CERTIFICATE` (base64) and `WINDOWS_CERTIFICATE_PASSWORD` |
 | Linux | Nothing: the AppImage and the `.tar.gz` are not signed; the updater checks each download's SHA-512 against the release's metadata. | — |
 

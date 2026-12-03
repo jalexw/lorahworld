@@ -259,6 +259,7 @@ jobs:
             fi
           }
           signed=false
+          notarized=false
           case "$PLATFORM" in
             macos)
               if [ -n "$MACOS_CERTIFICATE" ]; then
@@ -266,12 +267,14 @@ jobs:
                 export_set CSC_LINK "$MACOS_CERTIFICATE"
                 export_set CSC_KEY_PASSWORD "$MACOS_CERTIFICATE_PASSWORD"
                 if [ -n "$APPLE_API_KEY_TEXT" ]; then
+                  notarized=true
                   key_file="$RUNNER_TEMP/apple-api-key.p8"
                   printf '%s\n' "$APPLE_API_KEY_TEXT" > "$key_file"
                   export_set APPLE_API_KEY "$key_file"
                   export_set APPLE_API_KEY_ID "$APPLE_API_KEY_ID"
                   export_set APPLE_API_ISSUER "$APPLE_API_ISSUER"
                 elif [ -n "$APPLE_ID" ]; then
+                  notarized=true
                   export_set APPLE_ID "$APPLE_ID"
                   export_set APPLE_APP_SPECIFIC_PASSWORD "$APPLE_APP_SPECIFIC_PASSWORD"
                   export_set APPLE_TEAM_ID "$APPLE_TEAM_ID"
@@ -302,10 +305,16 @@ jobs:
                 echo "::error::No signing credentials for ${PLATFORM}, and LORAHWORLD_DESKTOP_REQUIRE_SIGNING is set."
                 exit 1
               fi
-              echo "::warning::No signing credentials for ${PLATFORM}: building it unsigned."
+              if [ "$PLATFORM" = "macos" ]; then
+                # electron-builder.cjs signs it ad hoc: whole, but no developer's
+                echo "::warning::No signing credentials for macos: signing it ad hoc. Players must allow it once (Privacy & Security → Open Anyway), and it cannot update itself."
+              else
+                echo "::warning::No signing credentials for ${PLATFORM}: building it unsigned."
+              fi
             fi
           fi
           echo "signed=${signed}" >> "$GITHUB_OUTPUT"
+          echo "notarized=${notarized}" >> "$GITHUB_OUTPUT"
 
       # `publish` in electron-builder.cjs names the releases repository: it
       # is written into the app as its update feed. Nothing is uploaded from
@@ -316,6 +325,33 @@ jobs:
         run: |
           bunx electron-builder --publish never
           echo "${{ steps.signing.outputs.signed }}" > "release/signed-${{ matrix.platform }}.txt"
+          echo "${{ steps.signing.outputs.notarized }}" > "release/notarized-${{ matrix.platform }}.txt"
+
+      # An app whose signature does not hold over the whole bundle is
+      # "damaged" to Gatekeeper once downloaded, and on Apple silicon there
+      # is no opening it (every release up to 0.0.43 shipped so: packaging
+      # rewrites Electron's signed framework, and nothing signed it again).
+      # Check the copy players install — the one in the disk image — and,
+      # once notarized, Gatekeeper's own verdict on it.
+      - name: Verify the app's signature (macOS)
+        if: runner.os == 'macOS'
+        env:
+          NOTARIZED: ${{ steps.signing.outputs.notarized }}
+        run: |
+          dmg="$(find release -maxdepth 1 -name '*.dmg' | head -n 1)"
+          if [ -z "$dmg" ]; then
+            echo "::error::No disk image in release/"
+            exit 1
+          fi
+          mount_point="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount_point" "$dmg" > /dev/null
+          trap 'hdiutil detach "$mount_point" > /dev/null || true' EXIT
+          app="$(find "$mount_point" -maxdepth 1 -name '*.app' | head -n 1)"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Format|Signature|Authority|TeamIdentifier|Runtime)' || true
+          if [ "$NOTARIZED" = "true" ]; then
+            spctl --assess --type execute --verbose=2 "$app"
+          fi
 
       # Starts the packaged app itself. Linux has no display on a runner, and
       # its unprivileged user namespaces cannot host Chromium's sandbox.
@@ -342,6 +378,7 @@ jobs:
             apps/lorahworld-desktop/release/*.blockmap
             apps/lorahworld-desktop/release/latest*.yml
             apps/lorahworld-desktop/release/signed-*.txt
+            apps/lorahworld-desktop/release/notarized-*.txt
             apps/lorahworld-desktop/release/title-screen.png
           if-no-files-found: error
           retention-days: 30
@@ -393,15 +430,19 @@ jobs:
             fi
           done
           printf '%s\n' "${assets[@]}"
-          is_signed() {
-            [ "$(cat "packages/lorahworld-desktop-$1/signed-$1.txt" 2>/dev/null)" = "true" ]
+          # is_marked <platform> <signed|notarized>: what that platform's job recorded
+          is_marked() {
+            [ "$(cat "packages/lorahworld-desktop-$1/$2-$1.txt" 2>/dev/null)" = "true" ]
           }
           signing_notes=""
-          if ! is_signed windows; then
+          if ! is_marked windows signed; then
             signing_notes+="The Windows packages are not signed: SmartScreen asks to confirm (More info → Run anyway). "
           fi
-          if ! is_signed macos; then
-            signing_notes+="The macOS app is not signed: it needs a right click → Open the first time, and cannot install updates itself (it says when one is out). "
+          if ! is_marked macos notarized; then
+            signing_notes+="The macOS app is not notarized by Apple, so macOS will not open it until you allow it once: open it, choose Done, then in System Settings → Privacy & Security click Open Anyway (on macOS 14 and earlier, right click the app → Open instead). "
+          fi
+          if ! is_marked macos signed; then
+            signing_notes+="It cannot install updates itself either: it says when a new version is out. "
           fi
           notes="$(cat <<NOTES
           Lorahworld ${VERSION} for Windows, macOS and Linux — the game client as a desktop app, built from ${SOURCE_REPOSITORY}@${GITHUB_SHA}.

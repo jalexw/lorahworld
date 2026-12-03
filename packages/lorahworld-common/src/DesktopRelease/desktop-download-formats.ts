@@ -72,7 +72,8 @@ export const DESKTOP_DOWNLOAD_FORMATS: readonly DesktopDownloadFormat[] = [
     platform: "macos",
     suffix: ".dmg",
     label: "Disk image",
-    description: "Open it and drag Lorahworld into Applications.",
+    description:
+      "Open it and drag Lorahworld into Applications. If macOS says it cannot verify the app, click Open Anyway in System Settings → Privacy & Security.",
     updatesItself: true,
     primary: true,
   },
@@ -81,7 +82,8 @@ export const DESKTOP_DOWNLOAD_FORMATS: readonly DesktopDownloadFormat[] = [
     platform: "macos",
     suffix: ".zip",
     label: "App (.zip)",
-    description: "The app itself, zipped: unzip it into Applications.",
+    description:
+      "The app itself, zipped: unzip it into Applications. If macOS says it cannot verify the app, click Open Anyway in System Settings → Privacy & Security.",
     updatesItself: true,
     primary: false,
   },

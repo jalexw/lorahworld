@@ -48,7 +48,7 @@ function name(player: PartyPlayer, self_uid: string | null): string {
 export function describePartyNotice(notice: PartyNotice, self_uid: string | null): string {
   switch (notice.kind) {
     case "invite_received":
-      return `${notice.from.character_name} invited you to their party: answer on the invitation card, or type /party accept.`;
+      return `${notice.from.character_name} invited you to their party.`;
     case "invited":
       return notice.by.uid === self_uid
         ? `You invited ${notice.who.character_name} to the party.`

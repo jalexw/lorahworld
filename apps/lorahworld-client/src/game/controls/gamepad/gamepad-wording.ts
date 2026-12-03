@@ -47,8 +47,9 @@ export const GAMEPAD_WORDING_TOKENS = {
   inventory: worldButtonsFor((command) => command.kind === "toggle_dialog" && command.dialog === "inventory"),
   map: worldButtonsFor((command) => command.kind === "toggle_dialog" && command.dialog === "map"),
   hotbar: worldButtonsFor((command) => command.kind === "cycle_hotbar"),
+  menu: worldButtonsFor((command) => command.kind === "open_game_menu"),
 } as const satisfies Record<
-  TutorialGamepadToken | "back" | "tabs" | "close" | "map",
+  TutorialGamepadToken | "back" | "tabs" | "close" | "map" | "menu",
   readonly GamepadButtonName[]
 >;
 

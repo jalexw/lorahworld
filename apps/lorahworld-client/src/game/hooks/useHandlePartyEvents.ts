@@ -10,16 +10,28 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import usePartyStore from "@/stores/usePartyStore";
 import useChatStore from "@/stores/useChatStore";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
+import useGamepadStore from "@/stores/useGamepadStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { playSoundEffectNow } from "@/game/audio/GameAudioPlayer";
+import { describePartyInviteAnswer, partyInviteInput } from "@/game/party/party-invite-answer";
+
+/** How to answer an invitation with the input the player is using right now. */
+function describeInviteAnswerNow(): string {
+  const pad = useGamepadStore.getState();
+  return describePartyInviteAnswer(
+    partyInviteInput(useTouchControlsStore.getState().enabled, pad.active ? pad.family : null),
+  );
+}
 
 /**
  * Keeps `usePartyStore` current for as long as the connection lives — asks
  * the server where the local player stands once, then takes every
  * `partyUpdated` it sends — and writes the party's channel into the chat:
  * its members' messages (`partyMessage`) and what happens to it
- * (`partyNotice`, worded for the local player). An invitation, and a
- * message from another member, chime like a whisper. Mounted once per
+ * (`partyNotice`, worded for the local player, an invitation's with how
+ * to answer it from the input in use). An invitation, and a message from
+ * another member, chime like a whisper. Mounted once per
  * connection by `GameServerPartyWatcher`, so the lobby hears it too; the
  * party is forgotten when the connection goes.
  */
@@ -48,9 +60,12 @@ function useHandlePartyEvents(): void {
           "onPartyNotice handler triggered without event 'type' set to 'partyNotice'!",
         );
       }
-      useChatStore.getState().addPartyNotice(describePartyNotice(event.notice, uid));
+      const line: string = describePartyNotice(event.notice, uid);
       if (event.notice.kind === "invite_received") {
+        useChatStore.getState().addPartyNotice(`${line} ${describeInviteAnswerNow()}`);
         playSoundEffectNow("whisper_received");
+      } else {
+        useChatStore.getState().addPartyNotice(line);
       }
     }
 

@@ -9,9 +9,13 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePartyStore from "@/stores/usePartyStore";
 import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
+import useActiveGamepadFamily from "@/game/controls/gamepad/useActiveGamepadFamily";
+import type { GamepadFamily } from "@/game/controls/gamepad/gamepad-family";
 import { usePlayerIsDead } from "@/game/hooks/usePlayerAlive";
 import { describePartyMemberWhereabouts } from "@/game/party/party-roster";
 import usePartyActions, { type IPartyActions } from "@/game/party/usePartyActions";
+import { partyInviteCardHint, partyInviteInput } from "@/game/party/party-invite-answer";
 import { getHealthBarFill } from "../health-bar";
 import { getManaBarFill } from "../mana-bar";
 
@@ -97,7 +101,16 @@ function MemberFrame({
   );
 }
 
-function InviteCard({ invite, actions }: { invite: PartyInviteView; actions: IPartyActions }): ReactElement {
+function InviteCard({
+  invite,
+  actions,
+  hint,
+}: {
+  invite: PartyInviteView;
+  actions: IPartyActions;
+  /** How to answer where the buttons are out of reach (the mouse held by the game, a gamepad). */
+  hint: string | null;
+}): ReactElement {
   return (
     <li className="flex flex-col gap-1 rounded-md border border-emerald-400/50 bg-black/40 p-1.5">
       <p className="text-xs">
@@ -123,6 +136,7 @@ function InviteCard({ invite, actions }: { invite: PartyInviteView; actions: IPa
           Decline
         </Button>
       </div>
+      {hint && <p className="text-[10px] leading-none text-white/60">{hint}</p>}
     </li>
   );
 }
@@ -136,8 +150,10 @@ export interface PartyFramesProps {
  * The local player's party on the HUD: every other member's name (the
  * leader crowned) with their health and mana while they play in the same
  * world — or where they are, or that they are away — and the invitations
- * waiting on the player, to accept or decline (O opens the Players dialog
- * for the rest). Nothing outside a party with none waiting.
+ * waiting on the player, to accept or decline (with how to reach them
+ * where the buttons are out of reach: O at a keyboard, whose mouse the
+ * game holds, the game menu on a gamepad). Nothing outside a party with
+ * none waiting.
  */
 export default function PartyFrames({ placement }: PartyFramesProps): ReactElement | null {
   const uid: string = useActiveUserUid();
@@ -145,6 +161,9 @@ export default function PartyFrames({ placement }: PartyFramesProps): ReactEleme
   const invites = usePartyStore((state) => state.invites);
   const local_world: string | null = useJoinedWorldStore((state) => state.world);
   const actions: IPartyActions = usePartyActions();
+  const touch: boolean = useTouchControlsStore((state) => state.enabled);
+  const gamepad: GamepadFamily | null = useActiveGamepadFamily();
+  const inviteHint: string | null = partyInviteCardHint(partyInviteInput(touch, gamepad));
   const others: PartyMemberView[] = party?.members.filter((member) => member.uid !== uid) ?? [];
   if (others.length === 0 && invites.length === 0) {
     return null;
@@ -170,7 +189,7 @@ export default function PartyFrames({ placement }: PartyFramesProps): ReactEleme
       {invites.length > 0 && (
         <ul aria-label="Party invitations" className="flex flex-col gap-1">
           {invites.map((invite) => (
-            <InviteCard key={invite.party_id} invite={invite} actions={actions} />
+            <InviteCard key={invite.party_id} invite={invite} actions={actions} hint={inviteHint} />
           ))}
         </ul>
       )}

@@ -89,7 +89,10 @@ action queue (`WorldHandle` → world worker → `GameLoop.setPlayerParty` →
   chat as the `party_notice` and `party` kinds of `useChatStore`, drawn
   green after `PARTY_MESSAGE_PREFIX` by `ChatOverlay` and
   `ChatPanelMessageLine`; an invitation and another member's message chime
-  like a whisper.
+  like a whisper. An invitation's line ends with how to answer it from the
+  input in use (`party/party-invite-answer.ts`): O at a keyboard (the
+  card's buttons take a click only once Esc frees the mouse), the card on
+  a touch screen, the game menu's Players on a gamepad.
 - Requests: `GameServerConnection`'s `inviteToParty` … `sendPartyMessage`
   (`settleAcknowledged`), wrapped by `game/party/party-actions.ts`, which
   prints only refusals and failures (the notices say what happened; a
@@ -104,7 +107,8 @@ action queue (`WorldHandle` → world worker → `GameLoop.setPlayerParty` →
 - HUD: `hud/party/PartyFrames.tsx` — every other member (the leader
   crowned) with their health and mana from `usePlayerStatesStore` while in
   the same world ("Fallen" while dead), else where they are or "away"; and
-  each invitation with Accept / Decline — in the top-left corner, or under
+  each invitation with Accept / Decline (and, where those are out of
+  reach, `partyInviteCardHint`'s line) — in the top-left corner, or under
   the quests with the touch controls. The Players dialog (O in
   `usePlayerListKeyBindings`, the touch menu, the game menu's Players
   button — a pad's way there) leads with `players/PartySection.tsx`

@@ -144,7 +144,9 @@ with a pad (`MouseLookHint` hides while the pad is active). Prompts in the
 pad's names: the tutorial panel (`describeTutorialStatus` with a
 `TutorialWording`), the minimap's "{map} opens the map", the crosshair's
 chest / station / NPC / farm hints (`gamepadUsePrompt`), the NPC panel's
-highlighted reply and its footer line.
+highlighted reply and its footer line, and a party invitation's chat line
+and card ("{menu}, then Players" — the card itself is out of the pad's
+reach).
 
 ## Not done yet
 

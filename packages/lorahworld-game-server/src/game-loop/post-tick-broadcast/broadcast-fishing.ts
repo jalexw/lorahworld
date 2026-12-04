@@ -10,15 +10,9 @@ import type {
   TFishingLogEntry,
 } from "@lorahworld/common/GameState";
 import { snapshotFishingLine } from "@lorahworld/common/Fishing";
-import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { IBroadcastContext } from "./broadcast-context";
 
-export interface IFishingBroadcastOpts {
-  broadcaster: IGameTickStateBroadcaster;
-  /** Who is in the world after the tick (a line of someone who left is not told). */
-  users: readonly string[];
-  world_id: string;
-  server_tick: number;
-}
+export type IFishingBroadcastOpts = Pick<IBroadcastContext, "broadcaster" | "users" | "world_id" | "server_tick">;
 
 /** Announce the tick's line changes to the world. */
 export function broadcastFishingLog(

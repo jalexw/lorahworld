@@ -240,7 +240,7 @@ queue → `process-inputs.ts` → `builder.applyPlayEmote` →
 for players whose game mode is not `visible`, and inside the cooldown;
 otherwise `player_emotes[uid]` is set and an `emotePlayed` entry (with the
 wrapped facing) logged. `game-tick.ts` drains the emote log after the
-inputs and `game-loop/broadcast-emotes.ts` announces each as `playerEmoted`
+inputs and `game-loop/post-tick-broadcast/broadcast-emotes.ts` announces each as `playerEmoted`
 to the world room (the performer included).
 
 **Client**:

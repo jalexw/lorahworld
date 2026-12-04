@@ -148,7 +148,7 @@ the owner's `inventoryUpdated`. Menus work for the dead too.
   `apply-craft-item.ts` grants a recipe's `training` tree (alchemy, for a
   brew) its experience per craft.
 - **Wire:** `spendSkillPoint { tree_id, skill_id }`, `resetSkillTree { tree_id }`
-  and `setItemAbility` are world inputs. `post-tick-broadcast.ts` turns the
+  and `setItemAbility` are world inputs. `post-tick-broadcast/broadcast-skills.ts` turns the
   log into one deduplicated `skillsUpdated { skills }` **to that player
   only**, and sends joiners their snapshot the tick they arrive.
 - **Persistence:** `character_states.skills` (jsonb, migration

@@ -6,15 +6,9 @@
 // (`spawnPointUpdated`).
 
 import type { TSpawnPointLogEntry } from "@lorahworld/common/GameState";
-import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { IBroadcastContext } from "./broadcast-context";
 
-export interface ISpawnPointBroadcastOpts {
-  broadcaster: IGameTickStateBroadcaster;
-  /** Who is in the world after the tick (nobody who left is told). */
-  users: readonly string[];
-  world_id: string;
-  server_tick: number;
-}
+export type ISpawnPointBroadcastOpts = Pick<IBroadcastContext, "broadcaster" | "users" | "world_id" | "server_tick">;
 
 /** Tell each player of their spawn point's changes this tick. */
 export function broadcastSpawnPointLog(

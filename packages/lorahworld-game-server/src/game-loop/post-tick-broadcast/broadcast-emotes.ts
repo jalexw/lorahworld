@@ -6,15 +6,9 @@
 // the announcement like everyone else's.
 
 import type { TEmoteLogEntry } from "@lorahworld/common/GameState";
-import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { IBroadcastContext } from "./broadcast-context";
 
-export interface IEmoteBroadcastOpts {
-  broadcaster: IGameTickStateBroadcaster;
-  /** Who is in the world after the tick (an emote from someone who left is not told). */
-  users: readonly string[];
-  world_id: string;
-  server_tick: number;
-}
+export type IEmoteBroadcastOpts = Pick<IBroadcastContext, "broadcaster" | "users" | "world_id" | "server_tick">;
 
 /** Announce the tick's emotes. */
 export function broadcastEmoteLog(

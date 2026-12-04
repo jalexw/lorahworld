@@ -17,7 +17,7 @@ with one server resolution and its wire event.
 | `Combat/ServerMobState.ts` | `shorn_until_tick`: the tick a sheared mob's fleece is back by (left on the mob afterwards — harmless; `isMobShorn` compares). |
 | `GameState/simulation/apply-shear-mob.ts` | `resolveShearMob`: alive, shears (`use_action.kind === "shear"`) in the request's hotbar slot, a living mob with a fleece, not shorn, within reach → the wool pops out towards the shearer (`spawnDroppedItem`, origin `loot`) and `shorn_until_tick` is set. The sheep is not startled. |
 | `GameState/simulation/apply-mob-loot.ts` | `dropMobLoot` adds the fleece's `slain_quantity` to the loot table of a woolly mob slain unshorn. |
-| wire | `shearMob { mob_id, inventory_slot }` (a world interaction — spectators' are dropped); `mobStateUpdated.shorn: true` while shorn (`post-tick-broadcast.ts`). |
+| wire | `shearMob { mob_id, inventory_slot }` (a world interaction — spectators' are dropped); `mobStateUpdated.shorn: true` while shorn (`post-tick-broadcast/broadcast-mobs.ts`). |
 | items | `Inventory/wool-item-types.ts`: `wool` (bulk material), `shears` (tool, `{ kind: "shear" }`, gear for `keep_equipment`, `SHEARS_MINING_SPEED` foliage ×3 — they clip leaves), `bed`. Shears are knapped at a workbench from 2 stones and a stick (`Crafting/recipes/wool-recipes.ts`). |
 
 Wool makes the knit cap (3, by hand — `clothing-recipes.ts`; it comes off

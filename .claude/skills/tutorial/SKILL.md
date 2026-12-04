@@ -251,7 +251,7 @@ harmless, lootless and never a random spawn.
 
 `tutorialStatus` (`SocketEvents/AnnounceTutorialStatusEvent.ts`: world,
 `step_id`, `defeated`) goes to the player's own room only: on arrival with
-the greeting (`game-loop/broadcast-tutorial.ts`, `TUTORIAL_GREETING` — the
+the greeting (`game-loop/post-tick-broadcast/broadcast-tutorial.ts`, `TUTORIAL_GREETING` — the
 story's opening) and
 whenever their place changes; tutorial chat lines are `serverMessage`s.
 The tick drains `drainTutorialLog()` after both the inputs and the

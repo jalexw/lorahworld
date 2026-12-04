@@ -5,23 +5,18 @@
 // the tutorial (`tutorialStatus`, to them alone) whenever it changed, and
 // the greeting a player arriving in it gets with their place.
 
-import type {
-  ILorahworldServerGameState,
-  TTutorialLogEntry,
-} from "@lorahworld/common/GameState";
-import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { TTutorialLogEntry } from "@lorahworld/common/GameState";
+import type { IBroadcastContext } from "./broadcast-context";
+import { sendServerMessage } from "./server-message";
 
 /** What a player arriving in the tutorial is told first. */
 export const TUTORIAL_GREETING =
   "You wake in a meadow in Hollowmere, a hidden vale, where a rift flickered shut last night. The Demon King has woken, and his monsters pour through the rifts — but you are no monster. Follow the steps at the top of the screen: once you are through, a rift will take you out into the world." as const satisfies string;
 
-export interface ITutorialBroadcastOpts {
-  broadcaster: IGameTickStateBroadcaster;
-  state: ILorahworldServerGameState;
-  world_id: string;
-  server_tick: number;
-  timestamp: number;
-}
+export type ITutorialBroadcastOpts = Pick<
+  IBroadcastContext,
+  "broadcaster" | "state" | "world_id" | "server_tick" | "timestamp"
+>;
 
 export interface ITutorialBroadcasts {
   /** The tick's tutorial log: chat lines, and the places that changed. */
@@ -32,10 +27,6 @@ export interface ITutorialBroadcasts {
 
 export function createTutorialBroadcasts(opts: ITutorialBroadcastOpts): ITutorialBroadcasts {
   const { broadcaster, state, world_id, server_tick, timestamp } = opts;
-
-  function sendMessage(uid: string, message: string): void {
-    broadcaster.serverMessage({ type: "serverMessage", server_timestamp: timestamp, message }, uid);
-  }
 
   function sendStatus(uid: string): void {
     const progress = state.tutorial?.progress[uid];
@@ -63,7 +54,7 @@ export function createTutorialBroadcasts(opts: ITutorialBroadcastOpts): ITutoria
         if (entry.kind === "tutorialProgress") {
           progressed.add(entry.uid);
         } else {
-          sendMessage(entry.uid, entry.message);
+          sendServerMessage(opts, entry.message, entry.uid);
         }
       }
       for (const uid of progressed) {
@@ -74,7 +65,7 @@ export function createTutorialBroadcasts(opts: ITutorialBroadcastOpts): ITutoria
       if (!state.tutorial?.progress[uid]) {
         return;
       }
-      sendMessage(uid, TUTORIAL_GREETING);
+      sendServerMessage(opts, TUTORIAL_GREETING, uid);
       sendStatus(uid);
     },
   };

@@ -32,7 +32,7 @@ client emit ──▶ socket-handlers/<group>/<event>.ts (Zod safeParse, socket-
            ──▶ worker input message (world/world-messages.ts, TWorldInputMessage)
            ──▶ GameLoop input queues (game-loop/game-loop.ts)
            ──▶ process-inputs.ts ──▶ GameStateBuilder / GameState/simulation/*
-           ──▶ post-tick-broadcast.ts ──▶ TWorldBroadcastMessage ──▶ main thread
+           ──▶ post-tick-broadcast/ ──▶ TWorldBroadcastMessage ──▶ main thread
            ──▶ server.to(room).emit(...)  (world room, or a per-player room)
 ```
 
@@ -50,7 +50,7 @@ Server files (`packages/lorahworld-game-server/src/` — the game server package
 | `world/room-names.ts` | World rooms and per-player rooms (heavy or private payloads — terrain chunks, inventory snapshots — go to the recipient's room, not the world). |
 | `game-loop/game-loop.ts` | Input queues: join, leave, movement inputs in arrival order, terrain queries, and the discrete action queue (combat, block edits, inventory, admin player commands). Movement inputs are queued per player and consumed one per fixed physics step (see the `game-server` skill); discrete actions are never dropped. |
 | `game-loop/process-inputs.ts` | Dispatches queued inputs to the state builder in game-loop order. |
-| `game-loop/post-tick-broadcast.ts` | Turns the builder's logs (combat log, block edit log, inventory log, dropped item changes) and state deltas into events. |
+| `game-loop/post-tick-broadcast/` | Turns the builder's logs (combat log, block edit log, inventory log, dropped item changes…) and state deltas into events, one `broadcast-<part>.ts` per part, called in order by `post-tick-broadcast.ts` there (see `game-server`). |
 | `admin/*Controller.ts` | Acknowledged admin commands that need the DB run on the main thread (see the `worlds-and-admin` skill). |
 
 Client files (`apps/lorahworld-client/src/`):
@@ -84,7 +84,7 @@ Client files (`apps/lorahworld-client/src/`):
 ## Adding a server→client event
 
 1. Create `SocketEvents/Announce<Name>Event.ts` (type + schema), export it, add it to `ServerToClientEvents.ts`.
-2. Add a variant to `TWorldBroadcastMessage` in `world/world-messages.ts` (the relay is an exhaustive switch — the compiler will point at it), and emit it from `post-tick-broadcast.ts` (or the main thread for lobby/admin events), choosing world room vs. per-player room.
+2. Add a variant to `TWorldBroadcastMessage` in `world/world-messages.ts` (the relay is an exhaustive switch — the compiler will point at it), and emit it from the post-tick broadcast — a handler in a log's table, or a `broadcast-<part>.ts` of its own called from the orchestrator, in `game-loop/post-tick-broadcast/` — or from the main thread for lobby/admin events, choosing world room vs. per-player room.
 3. Handle it on the client in a `game/hooks/useHandle*Event.ts` hook mounted by `GameLogicProvider`, writing to a store; frame-loop consumers read stores through ref subscriptions rather than React re-renders.
 4. A new event older clients can do without is additive (Socket.IO drops events nothing listens for). Changing an existing event's payload — or sending ids from a registry entry older clients do not have — strands them: raise the server's minimum client version with it (the `client-versions` skill).
 

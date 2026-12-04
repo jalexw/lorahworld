@@ -39,7 +39,7 @@ All paths are under `packages/lorahworld-common/src/` unless noted.
 | Physics tests | `physics/updatePlayerPositionSpeedStat.test.ts`, `physics/updatePlayerPositionFriction.test.ts` | Top speed scales with the multiplier (times `WALK_SPEED`, sprint and crouch multipliers); friction only changes how quickly it is reached |
 | Spell hook | `Combat/Spell.ts` | Every `SpellDefinition` names a `governing_stat: PlayerStatId`, scaling its projectile `impact.amount` or its `self_heal` amount |
 | Wire event | `player/PlayerStateUpdatedEvent.ts` | `playerStateUpdated` carries `health`, `max_health`, `mana`, `max_mana`, `stats`, `friction_multiplier` per tick |
-| Server broadcast | `packages/lorahworld-game-server/src/game-loop/post-tick-broadcast.ts` | Reads `state.player_stats[uid]` into the event |
+| Server broadcast | `packages/lorahworld-game-server/src/game-loop/post-tick-broadcast/player-state-event.ts` | Reads `state.player_stats[uid]` into the event |
 | Client store | `apps/lorahworld-client/src/game/stores/usePlayerStatesStore.ts` | Mirrors the latest event per uid |
 | Client speed sync | `apps/lorahworld-client/src/game/hooks/useSyncLocalPlayerSpeedStat.ts` | Pushes the local player's Speed into the prediction engine (also re-applied after `addPlayer` in `useHandlePlayerMovedEvent.ts`) |
 | Client friction sync | `apps/lorahworld-client/src/game/hooks/useSyncLocalPlayerFrictionMultiplier.ts` | Same pattern for `friction_multiplier` (the world's own friction arrives on `timeSync` via `providers/TimeSyncProvider.tsx`) |

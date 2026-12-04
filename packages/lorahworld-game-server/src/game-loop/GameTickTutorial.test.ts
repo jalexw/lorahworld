@@ -27,7 +27,7 @@ import { TerrainMap } from "@lorahworld/common/Terrain";
 import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import { resolveTerrainGenerator } from "@lorahworld/common/ChunkTerrainGenerator";
 import gameTick from "./game-tick";
-import { TUTORIAL_GREETING } from "./broadcast-tutorial";
+import { TUTORIAL_GREETING } from "./post-tick-broadcast/broadcast-tutorial";
 import ServerConfigLoader from "@/tests/test-config";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 

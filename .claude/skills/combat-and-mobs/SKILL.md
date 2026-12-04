@@ -78,7 +78,7 @@ so an "attack" flag would drop swings): `meleeAttack` (camera yaw, the
 weapon's `inventory_slot` and the `strike_id` selected on the ability bar)
 and `castSpell` (`spell_id`, the focus's `inventory_slot`, yaw + pitch) are
 validated, uid-stamped and queued (see `socket-events`). Everything combat does goes into the combat
-log, which `post-tick-broadcast.ts` turns into `projectileSpawned` /
+log, which the post-tick broadcast (`game-loop/post-tick-broadcast/`: `broadcast-combat-log.ts`, `broadcast-mobs.ts`, `player-state-event.ts`) turns into `projectileSpawned` /
 `projectileRemoved` / `entityDamaged` / `entityHealed` / `mobStateUpdated` (carrying the mob's `variant_id` when its type has variants) / `mobDespawned`
 and the per-tick `playerStateUpdated` (health + mana with per-player maxima,
 the stat block, and `health_regen_remaining` while eaten food is still

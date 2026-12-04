@@ -11,7 +11,7 @@ const stopBreakingBlock: TSocketEventHandler<"stopBreakingBlock"> = createWorldI
   event: "stopBreakingBlock",
   schema: createStopBreakingBlockRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.stopBreakingBlock(socket_id, request);
+    worlds.forwardInput(socket_id, "stopBreakingBlock", request);
   },
 });
 

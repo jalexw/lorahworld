@@ -11,7 +11,7 @@ const sleepInBed: TSocketEventHandler<"sleepInBed"> = createWorldInputHandler({
   event: "sleepInBed",
   schema: createSleepInBedRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.sleepInBed(socket_id, request);
+    worlds.forwardInput(socket_id, "sleepInBed", request);
   },
 });
 

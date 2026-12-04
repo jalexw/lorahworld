@@ -12,7 +12,7 @@ const setItemAbility: TSocketEventHandler<"setItemAbility"> = createWorldInputHa
   event: "setItemAbility",
   schema: createSetItemAbilityRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.setItemAbility(socket_id, request);
+    worlds.forwardInput(socket_id, "setItemAbility", request);
   },
 });
 

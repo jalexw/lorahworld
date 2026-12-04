@@ -11,7 +11,7 @@ const releaseBow: TSocketEventHandler<"releaseBow"> = createWorldInputHandler({
   event: "releaseBow",
   schema: createReleaseBowRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.releaseBow(socket_id, request);
+    worlds.forwardInput(socket_id, "releaseBow", request);
   },
 });
 

@@ -11,7 +11,7 @@ const startDrawingBow: TSocketEventHandler<"startDrawingBow"> = createWorldInput
   event: "startDrawingBow",
   schema: createStartDrawingBowRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.startDrawingBow(socket_id, request);
+    worlds.forwardInput(socket_id, "startDrawingBow", request);
   },
 });
 

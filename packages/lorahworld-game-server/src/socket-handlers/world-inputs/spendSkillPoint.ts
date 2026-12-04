@@ -11,7 +11,7 @@ const spendSkillPoint: TSocketEventHandler<"spendSkillPoint"> = createWorldInput
   event: "spendSkillPoint",
   schema: createSpendSkillPointRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.spendSkillPoint(socket_id, request);
+    worlds.forwardInput(socket_id, "spendSkillPoint", request);
   },
 });
 

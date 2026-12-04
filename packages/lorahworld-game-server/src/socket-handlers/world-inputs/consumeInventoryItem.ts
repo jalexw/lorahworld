@@ -11,7 +11,7 @@ const consumeInventoryItem: TSocketEventHandler<"consumeInventoryItem"> = create
   event: "consumeInventoryItem",
   schema: createConsumeInventoryItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.consumeInventoryItem(socket_id, request);
+    worlds.forwardInput(socket_id, "consumeInventoryItem", request);
   },
 });
 

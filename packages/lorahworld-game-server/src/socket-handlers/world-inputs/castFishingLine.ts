@@ -11,7 +11,7 @@ const castFishingLine: TSocketEventHandler<"castFishingLine"> = createWorldInput
   event: "castFishingLine",
   schema: createCastFishingLineRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.castFishingLine(socket_id, request);
+    worlds.forwardInput(socket_id, "castFishingLine", request);
   },
 });
 

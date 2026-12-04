@@ -11,7 +11,7 @@ const shearMob: TSocketEventHandler<"shearMob"> = createWorldInputHandler({
   event: "shearMob",
   schema: createShearMobRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.shearMob(socket_id, request);
+    worlds.forwardInput(socket_id, "shearMob", request);
   },
 });
 

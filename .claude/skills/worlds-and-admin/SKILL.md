@@ -591,7 +591,7 @@ common `GameModes/GameModes.test.ts`, `GameState/Spectators.test.ts`,
 client `commands/gamemode.test.ts`.
 
 Player commands (no admin gating) live in the same registry: `/suicide` →
-the fire-and-forget `suicide` event (`WorldManager.suicide` stamps the uid,
+the fire-and-forget `suicide` event (`WorldManager.forwardInput` stamps the uid,
 the loop's `applySuicide` kills the player outright, unmitigated by Defense,
 and the ordinary respawn flow takes over — see the `combat-and-mobs` skill);
 `/exit` (alias `/disconnect`) is client-local: the chat context's

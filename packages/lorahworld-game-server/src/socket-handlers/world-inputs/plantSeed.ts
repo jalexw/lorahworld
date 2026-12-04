@@ -11,7 +11,7 @@ const plantSeed: TSocketEventHandler<"plantSeed"> = createWorldInputHandler({
   event: "plantSeed",
   schema: createPlantSeedRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.plantSeed(socket_id, request);
+    worlds.forwardInput(socket_id, "plantSeed", request);
   },
 });
 

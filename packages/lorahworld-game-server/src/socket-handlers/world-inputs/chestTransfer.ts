@@ -11,7 +11,7 @@ const chestTransfer: TSocketEventHandler<"chestTransfer"> = createWorldInputHand
   event: "chestTransfer",
   schema: createChestTransferRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.chestTransfer(socket_id, request);
+    worlds.forwardInput(socket_id, "chestTransfer", request);
   },
 });
 

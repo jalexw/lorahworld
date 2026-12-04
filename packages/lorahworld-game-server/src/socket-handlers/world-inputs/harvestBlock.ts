@@ -11,7 +11,7 @@ const harvestBlock: TSocketEventHandler<"harvestBlock"> = createWorldInputHandle
   event: "harvestBlock",
   schema: createHarvestBlockRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.harvestBlock(socket_id, request);
+    worlds.forwardInput(socket_id, "harvestBlock", request);
   },
 });
 

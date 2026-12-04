@@ -11,7 +11,7 @@ const dropInventoryItem: TSocketEventHandler<"dropInventoryItem"> = createWorldI
   event: "dropInventoryItem",
   schema: createDropInventoryItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.dropInventoryItem(socket_id, request);
+    worlds.forwardInput(socket_id, "dropInventoryItem", request);
   },
 });
 

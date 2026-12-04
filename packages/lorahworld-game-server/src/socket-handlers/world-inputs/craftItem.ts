@@ -11,7 +11,7 @@ const craftItem: TSocketEventHandler<"craftItem"> = createWorldInputHandler({
   event: "craftItem",
   schema: createCraftItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.craftItem(socket_id, request);
+    worlds.forwardInput(socket_id, "craftItem", request);
   },
 });
 

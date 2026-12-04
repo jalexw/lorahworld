@@ -234,7 +234,7 @@ to it while the emote plays (see *Client*).
 
 **Server**: `playEmote` (`PlayEmoteRequest.ts`) is a world input like
 `suicide` — `socket-handlers/world-inputs/playEmote.ts` →
-`WorldManager.playEmote` (uid stamped) → the world worker → the action
+`WorldManager.forwardInput` (uid stamped) → the world worker → the action
 queue → `process-inputs.ts` → `builder.applyPlayEmote` →
 `GameState/simulation/emotes/apply-play-emote.ts`: dropped for the dead,
 for players whose game mode is not `visible`, and inside the cooldown;

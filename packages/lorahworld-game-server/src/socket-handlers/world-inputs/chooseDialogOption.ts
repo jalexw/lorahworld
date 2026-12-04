@@ -11,7 +11,7 @@ const chooseDialogOption: TSocketEventHandler<"chooseDialogOption"> = createWorl
   event: "chooseDialogOption",
   schema: createChooseDialogOptionRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.chooseDialogOption(socket_id, request);
+    worlds.forwardInput(socket_id, "chooseDialogOption", request);
   },
 });
 

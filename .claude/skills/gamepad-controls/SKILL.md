@@ -128,8 +128,10 @@ Over a menu:
 | The dialog's own button (Y, View) | close it | I, M |
 
 In a conversation the D-pad moves the highlighted reply and A answers it
-(`GAMEPAD_DIALOG_BINDINGS`). The players list (Tab) and the chat (it needs
-typing) have no button yet.
+(`GAMEPAD_DIALOG_BINDINGS`). The players list (Tab, or O for its dialog)
+and the chat (it needs typing) have no button yet: a pad reaches the
+Players dialog — and the party in it — through the game menu's Players
+button.
 
 ## The aim and the HUD
 
@@ -142,7 +144,9 @@ with a pad (`MouseLookHint` hides while the pad is active). Prompts in the
 pad's names: the tutorial panel (`describeTutorialStatus` with a
 `TutorialWording`), the minimap's "{map} opens the map", the crosshair's
 chest / station / NPC / farm hints (`gamepadUsePrompt`), the NPC panel's
-highlighted reply and its footer line.
+highlighted reply and its footer line, and a party invitation's chat line
+and card ("{menu}, then Players" — the card itself is out of the pad's
+reach).
 
 ## Not done yet
 

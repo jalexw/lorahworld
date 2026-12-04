@@ -56,6 +56,7 @@ import ArrivalHudReveal from "./ArrivalHudReveal";
 import NpcDialogPanel from "./npcs/NpcDialogPanel";
 import PlayerListOverlay from "./players/PlayerListOverlay";
 import PlayersDialog from "./players/PlayersDialog";
+import PartyFrames from "./party/PartyFrames";
 import EmoteMenuDialog from "./emotes/EmoteMenuDialog";
 import GamepadControlsHint from "./GamepadControlsHint";
 import GamepadMenuHint from "./GamepadMenuHint";
@@ -107,7 +108,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-32 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Right click someone to talk · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · G emotes · Hold Tab for who's online · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · Right click someone to talk · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · G emotes · Hold Tab for who's online · O for players &amp; your party · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -147,7 +148,8 @@ export function HeadsUpDisplay(): ReactElement {
   // F3 shows frame timing and what caused recent dropped frames
   usePerfOverlayKeyBinding();
 
-  // Holding Tab shows who is online; G opens the emote menu
+  // Holding Tab shows who is online, O opens the Players dialog (and the
+  // party); G opens the emote menu
   usePlayerListKeyBindings();
   useEmoteMenuKeyBindings();
 
@@ -212,8 +214,14 @@ export function HeadsUpDisplay(): ReactElement {
         >
           <Minimap />
           <QuestTracker />
+          {/* With the touch controls, the party under the quests (the
+              player's own card has the top-left corner) */}
+          {touch && <PartyFrames placement="column" />}
           {debug && <LocalPlayerMovementDebugPanel />}
         </div>
+
+        {/* The party's members and the invitations waiting, top left */}
+        {!touch && <PartyFrames placement="corner" />}
 
         {/* Character name, headshot, and health */}
         <PlayerInfoPanel />

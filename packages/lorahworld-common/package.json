@@ -261,6 +261,11 @@
       "import": "./dist/Emotes/*.js",
       "require": "./dist/Emotes/*.js"
     },
+    "./Parties": {
+      "types": "./dist/Parties/index.d.ts",
+      "import": "./dist/Parties/index.js",
+      "require": "./dist/Parties/index.js"
+    },
     "./Npcs": {
       "types": "./dist/Npcs/index.d.ts",
       "import": "./dist/Npcs/index.js",

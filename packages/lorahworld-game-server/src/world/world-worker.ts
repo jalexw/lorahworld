@@ -36,6 +36,7 @@ import type {
   IWorldSetPvpMessage,
   IWorldSetDungeonPortalsMessage,
   IWorldCloseDungeonPortalMessage,
+  IWorldSetPlayerPartyMessage,
   TMainToWorkerMessage,
   TWorkerToMainMessage,
   TWorldInputMessage,
@@ -607,6 +608,14 @@ export function startWorldWorker(
     gameLoop.closeDungeonPortal(msg.dungeon_world_id);
   }
 
+  function handleSetPlayerParty(msg: IWorldSetPlayerPartyMessage): void {
+    if (!gameLoop) {
+      // Nobody can be in a world that has not started
+      return;
+    }
+    gameLoop.setPlayerParty(msg.uid, msg.party_id);
+  }
+
   function handleAutosave(): void {
     if (!gameLoop) {
       // Nobody can be in a world that has not started
@@ -657,6 +666,9 @@ export function startWorldWorker(
         return;
       case "closeDungeonPortal":
         handleCloseDungeonPortal(msg);
+        return;
+      case "setPlayerParty":
+        handleSetPlayerParty(msg);
         return;
       case "autosave":
         handleAutosave();

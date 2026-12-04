@@ -56,6 +56,10 @@ export function createWorldJoinRequestSchema(z: typeof zod) {
       // The player's game mode when it is not survival (the admin
       // `/gamemode`, which the main thread remembers across worlds too)
       game_mode: createGameModeIdSchema(z).optional(),
+      // The party the player is in (see @/Parties), which the main thread
+      // keeps across worlds: their party's auras reach them here, and
+      // they cannot wound one another
+      party_id: z.string().uuid().optional(),
     })
     .required({
       type: true,

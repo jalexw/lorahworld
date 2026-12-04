@@ -101,7 +101,7 @@ export const LIFE_SPELLS = {
     spell_id: "sanctuary",
     display_name: "Sanctuary",
     description:
-      "Hallowed ground: you and everyone within eight blocks of you are mended over eight seconds, stacking with food and Renewal. Cannot be cast when nobody in reach is hurt.",
+      "Hallowed ground: you and your party within eight blocks of you are mended over eight seconds, stacking with food and Renewal. Cannot be cast when nobody in reach is hurt.",
     icon_path: "/spells/sanctuary.png",
     governing_stat: "life_magic",
     skill_tree_id: "life_magic",

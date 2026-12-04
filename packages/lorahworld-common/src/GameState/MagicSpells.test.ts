@@ -1,5 +1,5 @@
 // The new kinds of spell, cast in the builder: buffs on the caster and on
-// a party, spells with a recast of their own, wands, strikes that land
+// their party, spells with a recast of their own, wands, strikes that land
 // round a point, projectiles that buff an ally or lay debuffs on a mob, and
 // a party heal.
 
@@ -21,8 +21,10 @@ import {
   placeMob,
 } from "@/tests/magic-test-world";
 import isValidGameState from "./is-valid-game-state";
+import { setPlayerParty } from "./simulation/parties";
 
 const ticks = (seconds: number): number => secondsToTicks(seconds, config.tickrate);
+const PARTY = "8a1d4f3e-2b6c-4d7e-9f80-1a2b3c4d5e6f";
 
 describe("buffs on the caster", () => {
   test("Defensive Magic raises a barrier on its caster, with a recast of its own that other spells do not wait on", () => {
@@ -92,28 +94,50 @@ describe("buffs on the caster", () => {
 });
 
 describe("auras", () => {
-  test("Water Walking reaches the caster and everyone close by, and no one farther", () => {
+  test("Water Walking reaches the caster and their party close by, and no one farther or outside it", () => {
     const builder = magicBuilder();
     const uid = addMagicPlayer(builder);
     const near = addMagicPlayer(builder, [4, 0, 0]);
+    const stranger = addMagicPlayer(builder, [0, 0, 4]);
     const far = addMagicPlayer(builder, [20, 0, 0]);
     const state = builder.exportState();
+    for (const member of [uid, near, far]) {
+      setPlayerParty(state, member, PARTY);
+    }
     learnSkills(state, uid, "water_magic", { water_walking: 1 });
     holdFocus(state, uid, "water_staff", ["water_walking"]);
     builder.applyCastSpell(castFromFirstSlot(uid, "water_walking"));
     expect(hasStatusEffect(state.player_states[uid]!.status_effects, "water_walking")).toBe(true);
     expect(hasStatusEffect(state.player_states[near]!.status_effects, "water_walking")).toBe(true);
+    expect(state.player_states[stranger]!.status_effects).toBeUndefined();
     expect(state.player_states[far]!.status_effects).toBeUndefined();
     const effect = builder.drainCombatLog().find((entry) => entry.kind === "spellEffect")!;
     expect(effect).toMatchObject({ spell_id: "water_walking", radius: 6 });
     expect(effect.kind === "spellEffect" ? effect.targets : []).toHaveLength(2);
   });
 
+  test("an aura cast outside any party reaches its caster alone", () => {
+    const builder = magicBuilder();
+    const uid = addMagicPlayer(builder);
+    const near = addMagicPlayer(builder, [4, 0, 0]);
+    const state = builder.exportState();
+    learnSkills(state, uid, "water_magic", { water_walking: 1 });
+    holdFocus(state, uid, "water_staff", ["water_walking"]);
+    builder.applyCastSpell(castFromFirstSlot(uid, "water_walking"));
+    expect(hasStatusEffect(state.player_states[uid]!.status_effects, "water_walking")).toBe(true);
+    expect(state.player_states[near]!.status_effects).toBeUndefined();
+  });
+
   test("Sanctuary is refused with nobody hurt in reach, and mends the hurt party over time", () => {
     const builder = magicBuilder();
     const uid = addMagicPlayer(builder);
     const ally = addMagicPlayer(builder, [3, 0, 0]);
+    const stranger = addMagicPlayer(builder, [0, 0, 3]);
     const state = builder.exportState();
+    setPlayerParty(state, uid, PARTY);
+    setPlayerParty(state, ally, PARTY);
+    // A stranger's wounds are not the party's: nobody in reach is hurt
+    state.player_states[stranger]!.health = 50;
     learnSkills(state, uid, "life_magic", { sanctuary: 1 });
     holdFocus(state, uid, "healing_staff", ["sanctuary"]);
     const mana = state.player_states[uid]!.mana;
@@ -125,6 +149,7 @@ describe("auras", () => {
     expect(state.player_states[uid]!.mana).toBe(mana - getSpellDefinition("sanctuary").mana_cost);
     expect(state.player_states[ally]!.health_regen?.remaining).toBeCloseTo(60, 6);
     expect(state.player_states[uid]!.health_regen?.remaining).toBeCloseTo(60, 6);
+    expect(state.player_states[stranger]!.health_regen).toBeUndefined();
   });
 });
 

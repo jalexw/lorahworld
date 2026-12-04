@@ -11,4 +11,8 @@ export {
   abandonPlayerQuest,
   describeQuestRewards,
 } from "./quest-actions";
-export { creditPlayerQuestKill, creditPlayersQuestDungeonClear } from "./quest-credit";
+export {
+  creditPlayerQuestKill,
+  creditPartyQuestKill,
+  creditPlayersQuestDungeonClear,
+} from "./quest-credit";

@@ -167,6 +167,22 @@ browsers would need a system-browser flow with a redirect of its own.
   set, and turns discovery off only when it signs nothing.
 - electron-builder skips signing in a build it detects as a pull request's;
   the workflow runs on pushes.
+- **A macOS app must never ship unsigned.** Packaging rewrites Electron's
+  signed bundle (the renamed executable, the Info.plist, the app's files,
+  the fuses flipped in the framework binary), and electron-builder, finding
+  no identity, skips signing — it has no ad hoc fallback of its own. Such an
+  app runs where it was built, but once downloaded (quarantined) Gatekeeper
+  calls it "damaged" and offers only the Trash; on Apple silicon there is no
+  way past that. Releases up to 0.0.43 shipped so. `electron-builder.cjs`'s
+  `macSigning()` signs ad hoc (`identity: "-"`, no hardened runtime — its
+  library validation refuses Electron's framework under an ad hoc
+  signature —, `timestamp: "none"`) whenever no certificate is given
+  (`CSC_LINK`, or `CSC_NAME` for a keychain identity), and the workflow's
+  "Verify the app's signature" step runs `codesign --verify --deep
+  --strict` on the app inside the disk image (and `spctl --assess` once
+  notarized). An ad hoc app opens after the player allows it once (System
+  Settings → Privacy & Security → Open Anyway; a right click → Open before
+  macOS 15) and is still "unsigned" to the updater (notify, not install).
 - electron-updater bundles into `dist/main.cjs` like everything else (only
   `electron` and Node's own modules stay external), so it is a
   devDependency: a `dependencies` entry would make electron-builder collect
@@ -284,7 +300,10 @@ bun run package                                          # this platform's insta
   is private). Linked from the site's title screen, listed in the sitemap.
 - **Signing**: when the credentials are set (the workflow's header, and
   README.md "Signing"): macOS with a Developer ID certificate and
-  notarization (electron-builder's default hardened-runtime entitlements);
+  notarization (electron-builder's default hardened-runtime entitlements),
+  and ad hoc without one (see *Pitfalls*; the release notes then tell
+  players how to allow it — each platform job records `signed-<platform>.txt`
+  and `notarized-<platform>.txt` for the release job);
   Windows with Azure Trusted Signing (`win.azureSignOptions`, from the
   `AZURE_TRUSTED_SIGNING_*` variables) or a certificate file. Once a signed
   Windows version is installed, electron-updater accepts only installers

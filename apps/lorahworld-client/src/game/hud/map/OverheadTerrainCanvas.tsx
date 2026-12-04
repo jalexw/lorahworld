@@ -6,6 +6,8 @@ import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useBlocksStore from "@/stores/useBlocksStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import usePartyStore from "@/stores/usePartyStore";
+import { listOtherPartyMemberUids } from "@/game/party/party-lookup";
 import {
   OVERHEAD_MAP_BACKGROUND_COLOR,
   type OverheadTerrainRaster,
@@ -17,6 +19,11 @@ import {
 } from "./map-view";
 import useOverheadTerrainRaster from "./useOverheadTerrainRaster";
 import { drawMapDungeonRifts, mapDungeonRiftsFor } from "./draw-map-dungeon-rifts";
+import {
+  drawMapPartyMembers,
+  mapPartyMembers,
+  partyMemberPositionsKey,
+} from "./draw-map-party-members";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 export interface OverheadTerrainCanvasProps {
@@ -40,9 +47,10 @@ function rasterToCanvas(raster: OverheadTerrainRaster): HTMLCanvasElement {
 
 /**
  * The overhead terrain view centred on the local player, north up, with a
- * marker showing which way the camera faces and one on every open dungeon
- * rift. Re-blits the shared terrain raster whenever the player moves or
- * turns or the blocks change (coalesced to one draw per animation frame) —
+ * marker showing which way the camera faces, one on every open dungeon
+ * rift and one on every member of their party in the world. Re-blits the
+ * shared terrain raster whenever the player moves or turns, a party member
+ * moves or the blocks change (coalesced to one draw per animation frame) —
  * the raster itself only rebuilds when terrain loads.
  */
 export default function OverheadTerrainCanvas({
@@ -72,6 +80,11 @@ export default function OverheadTerrainCanvas({
       ? measurePerf("map.rasterToCanvas", () => rasterToCanvas(raster))
       : null;
 
+    // The other members of the local player's party (their positions are
+    // known while they play in this world)
+    const partyMemberUids = (): ReadonlySet<string> =>
+      listOtherPartyMemberUids(usePartyStore.getState().party, uid);
+
     let frame = 0;
     const draw = (): void => measurePerf("map.draw", (): void => {
       frame = 0;
@@ -98,6 +111,11 @@ export default function OverheadTerrainCanvas({
         view,
         mapDungeonRiftsFor(useBlocksStore.getState().block_chunks),
       );
+      drawMapPartyMembers(
+        context,
+        view,
+        mapPartyMembers(usePlayerMovementsStore.getState().player_positions, partyMemberUids()),
+      );
       if (markerRef.current) {
         const yaw = useCameraOrientationStore.getState().yaw;
         markerRef.current.style.transform = `translate(-50%, -50%) rotate(${playerMarkerRotationDegrees(yaw)}deg)`;
@@ -113,6 +131,12 @@ export default function OverheadTerrainCanvas({
       schedule,
     );
     const unsubscribeOrientation = useCameraOrientationStore.subscribe(schedule);
+    // Party members walking about, and the party's comings and goings
+    const unsubscribePartyMovement = usePlayerMovementsStore.subscribe(
+      (state) => partyMemberPositionsKey(state.player_positions, partyMemberUids()),
+      schedule,
+    );
+    const unsubscribeParty = usePartyStore.subscribe(schedule);
     // Rifts open and close as blocks
     const unsubscribeBlocks = useBlocksStore.subscribe(
       (state) => state.block_chunks,
@@ -122,6 +146,8 @@ export default function OverheadTerrainCanvas({
     return () => {
       unsubscribeMovement();
       unsubscribeOrientation();
+      unsubscribePartyMovement();
+      unsubscribeParty();
       unsubscribeBlocks();
       if (frame) {
         cancelAnimationFrame(frame);

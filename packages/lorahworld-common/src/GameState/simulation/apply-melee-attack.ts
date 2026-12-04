@@ -20,6 +20,7 @@ import {
 } from "./combat-simulation-opts";
 import { resolveMeleeAttackStrike } from "./melee-strike-source";
 import { isPvpEnabled } from "./apply-set-pvp";
+import { arePlayersInSameParty } from "./parties";
 
 /**
  * Resolve one melee swing: everything inside the strike's arc in front of
@@ -118,10 +119,11 @@ export function resolveMeleeAttack(
     }
   }
 
-  // With PvP disabled the strike passes over the other players
+  // With PvP disabled the strike passes over the other players, and with
+  // it enabled over the striker's party
   const playerTargets: readonly string[] = isPvpEnabled(state) ? opts.livingPlayers : [];
   for (const otherUid of playerTargets) {
-    if (otherUid === uid) {
+    if (otherUid === uid || arePlayersInSameParty(state, uid, otherUid)) {
       continue;
     }
     const otherMovement = state.player_positions[otherUid];

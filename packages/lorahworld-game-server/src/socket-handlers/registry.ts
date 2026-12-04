@@ -53,6 +53,14 @@ import queryTerrain from "./world-inputs/queryTerrain";
 import sendChatMessage from "./chat/sendChatMessage";
 import chatPing from "./chat/chatPing";
 import sendPrivateMessage from "./chat/sendPrivateMessage";
+// Parties (kept on the main thread: they span worlds)
+import inviteToParty from "./party/inviteToParty";
+import answerPartyInvite from "./party/answerPartyInvite";
+import leaveParty from "./party/leaveParty";
+import removeFromParty from "./party/removeFromParty";
+import promotePartyLeader from "./party/promotePartyLeader";
+import sendPartyMessage from "./party/sendPartyMessage";
+import queryParty from "./party/queryParty";
 // Acknowledged admin commands
 import setTime from "./admin/setTime";
 import setWeather from "./admin/setWeather";
@@ -121,6 +129,13 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   sendChatMessage,
   sendPrivateMessage,
   chatPing,
+  inviteToParty,
+  answerPartyInvite,
+  leaveParty,
+  removeFromParty,
+  promotePartyLeader,
+  sendPartyMessage,
+  queryParty,
   setTime,
   setWeather,
   setMobSpawning,

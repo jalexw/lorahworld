@@ -1,8 +1,9 @@
 // spell-buff-effects.ts
 //
 // What a paid-for buff or aura does: lay its status effects on the caster
-// alone, or on the caster and every living player within its radius (a
-// party walks on water together), or start mending them all over time.
+// alone, or on the caster and every living member of their party within
+// its radius (a party walks on water together — see @/Parties), or start
+// mending them all over time.
 // Weaving buffs trains the spell's school by the seconds laid
 // (`getEnchantmentExperience`); a party heal trains it by the health it
 // will restore. Each logs a `spellEffect` so clients can show it.
@@ -24,6 +25,7 @@ import { healthRegenForFood, stackHealthRegen } from "./apply-consume-item";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import type { ISpellCaster } from "./spell-effects";
 import { grantPlayerStatusEffects, type IStatusEffectCaster } from "./status-effects";
+import { arePlayersInSameParty } from "./parties";
 
 function effectCaster(caster: ISpellCaster, spell: SpellDefinition): IStatusEffectCaster {
   return {
@@ -39,8 +41,10 @@ function casterPosition(opts: ICombatSimulationOpts, uid: string): [number, numb
 }
 
 /**
- * The caster and every other living player standing within `radius` of
- * them (measured between their feet), the caster first.
+ * The caster and every living member of their party standing within
+ * `radius` of them (measured between their feet), the caster first. A
+ * caster in no party reaches nobody else: an aura is shared with one's
+ * party, never with strangers (or foes, where PvP is on).
  */
 export function listPlayersInAura(
   opts: ICombatSimulationOpts,
@@ -52,7 +56,7 @@ export function listPlayersInAura(
     return [];
   }
   const others: string[] = opts.livingPlayers.filter((other): boolean => {
-    if (other === uid) {
+    if (!arePlayersInSameParty(opts.state, uid, other)) {
       return false;
     }
     const position = opts.state.player_positions[other]?.position;
@@ -103,7 +107,7 @@ export function applySelfBuff(
   logSpellEffect(opts, spell, caster.uid, 0, [caster.uid]);
 }
 
-/** Lay the spell's buffs on the caster and every living player near them. */
+/** Lay the spell's buffs on the caster and every living party member near them. */
 export function applyAuraBuff(
   opts: ICombatSimulationOpts,
   caster: ISpellCaster,
@@ -132,8 +136,8 @@ export function isAnyoneInAuraHurt(
 }
 
 /**
- * Start mending the caster and every living player near them over the
- * spell's duration — the regeneration food starts, stacked onto any
+ * Start mending the caster and every living party member near them over
+ * the spell's duration — the regeneration food starts, stacked onto any
  * already running. Trains the school by what it will restore to each (what
  * they are missing, up to the spell's amount).
  */

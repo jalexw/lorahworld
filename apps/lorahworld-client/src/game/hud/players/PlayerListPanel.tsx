@@ -2,8 +2,9 @@
 
 import type { ReactElement } from "react";
 import { Badge, Button, cn } from "@schemavaults/ui";
-import { MessageSquareMore } from "lucide-react";
+import { MessageSquareMore, UserPlus } from "lucide-react";
 import CharacterHeadshot from "@/components/character-headshot";
+import type { TPartyStanding } from "@/game/party/party-lookup";
 import {
   countPlayersOnline,
   describeWhereabouts,
@@ -19,10 +20,24 @@ export interface PlayerListPanelProps {
   tone: "overlay" | "dialog";
   /** Offered on every other playing player's row: start a whisper to them. */
   onWhisper?: (character_name: string) => void;
+  /** Where each player stands with the local player's party, for its badges. */
+  partyStanding?: (uid: string) => TPartyStanding;
+  /** Offered on every other playing player's row outside the party: invite them into it. */
+  onInvite?: (character_name: string) => void;
 }
 
-/** Who is online: a headshot, name and badges, and where each one is. */
-export default function PlayerListPanel({ rows, tone, onWhisper }: PlayerListPanelProps): ReactElement {
+/**
+ * Who is online: a headshot, name and badges (the local player's party
+ * marked), and where each one is — with Whisper and Invite buttons where
+ * the dialog offers them.
+ */
+export default function PlayerListPanel({
+  rows,
+  tone,
+  onWhisper,
+  partyStanding,
+  onInvite,
+}: PlayerListPanelProps): ReactElement {
   const { playing, online } = countPlayersOnline(rows);
   const overlay: boolean = tone === "overlay";
   return (
@@ -35,6 +50,9 @@ export default function PlayerListPanel({ rows, tone, onWhisper }: PlayerListPan
           const whereabouts: string = describeWhereabouts(row);
           const whisperTo: string | null =
             onWhisper !== undefined && !row.is_you ? row.character_name : null;
+          const standing: TPartyStanding = row.is_you ? null : (partyStanding?.(row.uid) ?? null);
+          const inviteName: string | null =
+            onInvite !== undefined && !row.is_you && standing === null ? row.character_name : null;
           return (
             <li
               key={row.uid}
@@ -66,6 +84,14 @@ export default function PlayerListPanel({ rows, tone, onWhisper }: PlayerListPan
                     </Badge>
                   )}
                   {row.is_you && <Badge className="h-4 shrink-0 px-1 text-[10px]">You</Badge>}
+                  {standing !== null && (
+                    <Badge
+                      variant="outline"
+                      className="h-4 shrink-0 border-emerald-400/70 px-1 text-[10px] text-emerald-400"
+                    >
+                      {standing === "member" ? "Party" : "Invited"}
+                    </Badge>
+                  )}
                 </div>
                 <span
                   className={cn(
@@ -80,6 +106,22 @@ export default function PlayerListPanel({ rows, tone, onWhisper }: PlayerListPan
                   {whereabouts}
                 </span>
               </div>
+              {inviteName !== null && onInvite && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 gap-1"
+                  aria-label={`Invite ${inviteName} to your party`}
+                  title="Invite to your party"
+                  onClick={(): void => {
+                    onInvite(inviteName);
+                  }}
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span className="hidden sm:inline">Invite</span>
+                </Button>
+              )}
               {whisperTo !== null && onWhisper && (
                 <Button
                   type="button"
@@ -87,12 +129,13 @@ export default function PlayerListPanel({ rows, tone, onWhisper }: PlayerListPan
                   variant="outline"
                   className="shrink-0 gap-1"
                   aria-label={`Whisper to ${whisperTo}`}
+                  title="Whisper"
                   onClick={(): void => {
                     onWhisper(whisperTo);
                   }}
                 >
                   <MessageSquareMore className="h-4 w-4" />
-                  Whisper
+                  <span className="hidden sm:inline">Whisper</span>
                 </Button>
               )}
             </li>

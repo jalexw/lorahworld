@@ -9,7 +9,10 @@ import type { IChatCommandHelpEntry } from "@/game/chat/chat-commands/help-entri
  * `command_help`: the /help command reference, rendered as a table rather
  * than as text. `whisper`: a private message to or from the local player
  * (`whisper_direction`, `whisper_party`). `emote`: someone acting out an
- * emote within sight ("Wren waves.": the name, then the text).
+ * emote within sight ("Wren waves.": the name, then the text). `party`: a
+ * message on the local player's party channel (`uid`, `character_name`).
+ * `party_notice`: something that happened to their party ("Wren joined
+ * the party.").
  */
 export type ChatMessageKind =
   | "player"
@@ -17,7 +20,9 @@ export type ChatMessageKind =
   | "system"
   | "command_help"
   | "whisper"
-  | "emote";
+  | "emote"
+  | "party"
+  | "party_notice";
 
 /** Whether a whisper was sent to the local player or by them. */
 export type WhisperDirection = "incoming" | "outgoing";
@@ -25,11 +30,11 @@ export type WhisperDirection = "incoming" | "outgoing";
 export interface IChatMessage {
   id: number;
   kind: ChatMessageKind;
-  /** uid of the sending player (player messages only). */
+  /** uid of the sending player (player, emote and party messages only). */
   uid?: string;
   /** id of the character the sender is playing as (player messages only). */
   character_id?: string;
-  /** Character name shown before the message (player messages only). */
+  /** Character name shown before the message (player, emote and party messages only). */
   character_name?: string;
   /** The message; for command_help, the table's caption. */
   text: string;
@@ -76,6 +81,10 @@ export interface IChatStore {
   }) => void;
   /** Add someone's emote as a line ("Wren" + "waves."). */
   addEmoteLine: (line: { uid: string; character_name: string; text: string }) => void;
+  /** Add a message said on the party's channel (a `partyMessage` event). */
+  addPartyMessage: (message: { uid: string; character_name: string; text: string }) => void;
+  /** Add a line saying what happened to the party (a `partyNotice` event). */
+  addPartyNotice: (text: string) => void;
   addSystemMessage: (text: string) => void;
   /** Add the /help command reference table. */
   addCommandHelp: (commands: readonly IChatCommandHelpEntry[]) => void;
@@ -85,6 +94,9 @@ export interface IChatStore {
 
 /** What server messages are prefixed with in the chat. */
 export const SERVER_MESSAGE_PREFIX = "[SERVER]" as const satisfies string;
+
+/** What the party's messages and notices are prefixed with in the chat. */
+export const PARTY_MESSAGE_PREFIX = "[Party]" as const satisfies string;
 
 /** Caption of the /help table (and its text wherever it is read as text). */
 export const COMMAND_HELP_CAPTION = "Available commands" as const satisfies string;
@@ -143,6 +155,19 @@ const useChatStore = create<IChatStore>((set) => ({
         character_name,
         text,
       }),
+    })),
+  addPartyMessage: ({ uid, character_name, text }) =>
+    set((state) => ({
+      messages: appendMessage(state.messages, {
+        kind: "party",
+        uid,
+        character_name,
+        text,
+      }),
+    })),
+  addPartyNotice: (text: string) =>
+    set((state) => ({
+      messages: appendMessage(state.messages, { kind: "party_notice", text }),
     })),
   addSystemMessage: (text: string) =>
     set((state) => ({

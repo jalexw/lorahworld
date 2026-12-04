@@ -3,8 +3,10 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
 import usePlayerListStore from "@/stores/usePlayerListStore";
+import usePartyStore from "@/stores/usePartyStore";
 import PlayerListPanel from "./PlayerListPanel";
 import useLocalPlayerListRows from "./useLocalPlayerListRows";
+import { partyStandingOf } from "@/game/party/party-lookup";
 
 /**
  * Who is online, shown at the top of the screen for as long as Tab is
@@ -21,6 +23,7 @@ export default function PlayerListOverlay(): ReactElement | null {
     }
   }, [peeking]);
   const rows = useLocalPlayerListRows();
+  const party = usePartyStore((state) => state.party);
 
   if (!shownOnce && !peeking) {
     return null;
@@ -39,10 +42,15 @@ export default function PlayerListOverlay(): ReactElement | null {
       {rows === null ? (
         <p className="text-xs text-white/70">Asking the server who is online…</p>
       ) : (
-        <PlayerListPanel rows={rows} tone="overlay" />
+        <PlayerListPanel
+          rows={rows}
+          tone="overlay"
+          partyStanding={(uid: string) => partyStandingOf(party, uid)}
+        />
       )}
       <p className="mt-2 text-[11px] text-white/60">
         /msg &lt;name&gt; &lt;message&gt; whispers to someone — Tab in the chat completes a name.
+        O opens the Players dialog: invite someone into your party there.
       </p>
     </div>
   );

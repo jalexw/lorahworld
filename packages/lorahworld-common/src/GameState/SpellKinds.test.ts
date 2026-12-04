@@ -19,6 +19,7 @@ import type LorahworldServerGameStateBuilder from "./game-state-builder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import { planSkyBarrage, SKY_BARRAGE_SLANT } from "./simulation/spell-sky-barrage";
 import { PULL_STOP_DISTANCE } from "./simulation/mob-knockback";
+import { setPlayerParty } from "./simulation/parties";
 import {
   MAGIC_TEST_CONFIG as config,
   addMagicPlayer,
@@ -345,12 +346,15 @@ describe("Entangling Roots and Battle Hymn", () => {
     expect(state.mobs[mob.mob_id]!.health).toBeCloseTo(500 - 10, 6);
   });
 
-  test("the hymn empowers and quickens the caster and everyone near them", () => {
+  test("the hymn empowers and quickens the caster and their party near them", () => {
     const builder = magicBuilder();
     const uid = addMagicPlayer(builder);
     const friend = addMagicPlayer(builder, [3, 0, 3]);
     const far = addMagicPlayer(builder, [20, 0, 0]);
     const state = builder.exportState();
+    for (const member of [uid, friend, far]) {
+      setPlayerParty(state, member, "8a1d4f3e-2b6c-4d7e-9f80-1a2b3c4d5e6f");
+    }
     learnSkills(state, uid, "enchantment", { battle_hymn: 1 });
     holdFocus(state, uid, "enchanter_wand", ["battle_hymn"]);
     builder.applyCastSpell(castFromFirstSlot(uid, "battle_hymn"));

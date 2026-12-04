@@ -10,6 +10,14 @@ import type {
   SendPrivateMessageRequest,
   SendPrivateMessageResponse,
 } from "./SendPrivateMessageRequest";
+import type {
+  InviteToPartyRequest,
+  InviteToPartyResponse,
+} from "./InviteToPartyRequest";
+import type { AnswerPartyInviteRequest } from "./AnswerPartyInviteRequest";
+import type { PartyMemberRequest } from "./PartyMemberRequest";
+import type { SendPartyMessageRequest } from "./SendPartyMessageRequest";
+import type { PartyCommandResponse } from "./PartyCommandResponse";
 import type { PlayEmoteRequest } from "./PlayEmoteRequest";
 import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
@@ -300,6 +308,58 @@ export interface ClientToServerEvents {
     request: SendPrivateMessageRequest,
     ack: (response: SendPrivateMessageResponse) => void,
   ) => void;
+  /**
+   * Invite another player into one's party (see @/Parties), found among the
+   * players in a world like a whisper's recipient — by character name, any
+   * case, or uid. A player in no party forms one around themselves. The
+   * player asked hears a `partyNotice` and finds the invitation in their
+   * `partyUpdated` until they answer or it lapses; asking again renews it.
+   * The acknowledgement names them, or refuses with a reason: the inviter
+   * has not joined a world, nobody by that name is playing, they are
+   * already in a party, the party is full (invitations count), or it is the
+   * inviter themselves.
+   */
+  inviteToParty: (
+    request: InviteToPartyRequest,
+    ack: (response: InviteToPartyResponse) => void,
+  ) => void;
+  /**
+   * Accept or decline an invitation (`party_id` names the party). Accepting
+   * joins it — refused while in another party, or once the invitation has
+   * lapsed or the party broken up; everyone in it hears `joined` and gets
+   * the new `partyUpdated`.
+   */
+  answerPartyInvite: (
+    request: AnswerPartyInviteRequest,
+    ack: (response: PartyCommandResponse) => void,
+  ) => void;
+  /**
+   * Leave the party. The lead passes to the next member to have joined; a
+   * party left with one member and no invitation out breaks up.
+   */
+  leaveParty: (ack: (response: PartyCommandResponse) => void) => void;
+  /** The party's leader removes a member. Refused to anyone else. */
+  removeFromParty: (
+    request: PartyMemberRequest,
+    ack: (response: PartyCommandResponse) => void,
+  ) => void;
+  /** The party's leader hands the lead to another member. Refused to anyone else. */
+  promotePartyLeader: (
+    request: PartyMemberRequest,
+    ack: (response: PartyCommandResponse) => void,
+  ) => void;
+  /**
+   * Say something to the party alone (the chat's `/p`): to every connection
+   * of every member as a `partyMessage`, whichever world they are in.
+   * Refused outside a party, and in the lobby (a message is signed with the
+   * character played).
+   */
+  sendPartyMessage: (
+    request: SendPartyMessageRequest,
+    ack: (response: PartyCommandResponse) => void,
+  ) => void;
+  /** Where the player stands with parties, answered with a `partyUpdated`. */
+  queryParty: () => void;
   /**
    * Latency probe used by the chat's /ping command: the server invokes the
    * acknowledgement immediately, so the caller's elapsed time is the

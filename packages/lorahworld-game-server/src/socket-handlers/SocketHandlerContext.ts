@@ -25,6 +25,7 @@ import type { IWorldSwapController } from "@/world/WorldSwapController";
 import type { IAdminPlayerCommandController } from "@/admin/AdminPlayerCommandController";
 import type { IServerPerfReporter } from "@/perf/ServerPerfMonitor";
 import type { IServerPlayerListBroadcaster } from "./server-info/ServerPlayerListBroadcaster";
+import type { PartyController } from "@/parties/PartyController";
 
 /** A connected client, typed with the shared wire protocol. */
 export type TGameServerSocket = IGameServerSocket;
@@ -75,6 +76,13 @@ export interface ISocketHandlerDependencies {
    * only goes out when asked for.
    */
   playerList?: IServerPlayerListBroadcaster;
+  /**
+   * The parties (they span worlds, so the main thread keeps them): the
+   * party commands, party chat, and a player's connections opening and
+   * closing (an away member keeps their place a while). Omitted (tests)
+   * means parties are not available.
+   */
+  parties?: PartyController;
   /**
    * Public (wire-safe) config, already stripped of server-only flags — see
    * toPublicServerConfig in utils/config.ts.

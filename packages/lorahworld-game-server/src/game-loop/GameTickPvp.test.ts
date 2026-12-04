@@ -89,4 +89,26 @@ describe("Game tick PvP setting", () => {
     expect(state.pvp).toBe("disabled");
     expect(state.player_states[VICTIM]!.health).toBe(server_config.max_health);
   });
+
+  test("a setPlayerParty input puts both in one party that same tick, and the swing passes over", () => {
+    const party_id = "55555555-5555-4555-8555-555555555555";
+    const state = tick(stateWithTwoPlayers("enabled"), [
+      { type: "setPlayerParty", uid: ATTACKER, party_id },
+      { type: "setPlayerParty", uid: VICTIM, party_id },
+      swing,
+    ]);
+    expect(state.player_parties).toEqual({ [ATTACKER]: party_id, [VICTIM]: party_id });
+    expect(state.player_states[VICTIM]!.health).toBe(server_config.max_health);
+  });
+
+  test("taken out of the party by a setPlayerParty input, the victim is fair game again", () => {
+    const party_id = "55555555-5555-4555-8555-555555555555";
+    const partied = tick(stateWithTwoPlayers("enabled"), [
+      { type: "setPlayerParty", uid: ATTACKER, party_id },
+      { type: "setPlayerParty", uid: VICTIM, party_id },
+    ]);
+    const state = tick(partied, [{ type: "setPlayerParty", uid: VICTIM, party_id: null }, swing]);
+    expect(state.player_parties).toEqual({ [ATTACKER]: party_id });
+    expect(state.player_states[VICTIM]!.health).toBeLessThan(server_config.max_health);
+  });
 });

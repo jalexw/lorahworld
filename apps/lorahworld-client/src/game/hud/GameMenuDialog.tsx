@@ -21,7 +21,8 @@ import GameDialogContent from "./dialog/GameDialogContent";
 import type { ReactElement } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useLeaveGame from "@/hooks/useLeaveGame";
-import { LogOut } from "lucide-react";
+import { LogOut, Users } from "lucide-react";
+import usePlayerListStore from "@/stores/usePlayerListStore";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useCameraSettingsStore from "@/stores/useCameraSettingsStore";
@@ -100,6 +101,23 @@ function GameMenuDialog(): ReactElement {
           <div className="flex flex-row justify-between items-center">
             <Label htmlFor="display-character-name-field">Character</Label>
             <code id="display-character-name-field">{player.character_name}</code>
+          </div>
+          {/* Who is online and the party (O) — the way there with a gamepad */}
+          <div className="flex flex-row justify-between items-center">
+            <Label htmlFor="open-players-dialog">Players and party (O)</Label>
+            <Button
+              id="open-players-dialog"
+              variant="outline"
+              size="sm"
+              className="gap-1 hover:cursor-pointer pointer-events-auto"
+              onClick={(): void => {
+                setOpen(false);
+                usePlayerListStore.getState().setOpen(true);
+              }}
+            >
+              <Users className="h-4 w-4" />
+              Players
+            </Button>
           </div>
           <div className="flex flex-row justify-between items-center">
             <Label htmlFor="render-grid">Render Grid</Label>

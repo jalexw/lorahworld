@@ -11,7 +11,7 @@
     },
     "apps/lorahworld-client": {
       "name": "@lorahworld/client",
-      "version": "0.0.43",
+      "version": "0.0.44",
       "dependencies": {
         "@hookform/resolvers": "3.9.0",
         "@lorahworld/common": "workspace:*",

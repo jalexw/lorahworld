@@ -63,7 +63,7 @@ export function buildSpellEffectWikiStats(spell: SpellDefinition): WikiStat[] {
         {
           label: "Aura radius",
           value: formatDistance(effect.radius),
-          hint: "The caster and every other living player this close (feet to feet) gets every effect at once",
+          hint: "The caster and every living member of their party this close (feet to feet) gets every effect at once",
         },
       ];
     case "aura_heal":
@@ -71,7 +71,7 @@ export function buildSpellEffectWikiStats(spell: SpellDefinition): WikiStat[] {
         {
           label: "Aura radius",
           value: formatDistance(effect.radius),
-          hint: "The caster and every other living player this close is mended, stacking with food's healing. Cannot be cast when nobody in reach is hurt",
+          hint: "The caster and every living member of their party this close is mended, stacking with food's healing. Cannot be cast when nobody in reach is hurt",
         },
       ];
     case "area_strike":

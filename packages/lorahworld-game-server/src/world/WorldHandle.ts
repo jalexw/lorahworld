@@ -355,6 +355,16 @@ export class WorldHandle {
   }
 
   /**
+   * Put a player in a party, or out of one (`party_id` null): the main
+   * thread keeps the parties and tells each world of its players' (see
+   * parties/PartyController.ts). Buffered like any other input until the
+   * worker is ready.
+   */
+  public setPlayerParty(uid: string, party_id: string | null): void {
+    this.sendInput({ type: "setPlayerParty", uid, party_id });
+  }
+
+  /**
    * Run an admin per-player command (heal, give item) in this world and
    * resolve with the game loop's answer. Never rejects: a world that is
    * going away answers `world_unavailable`, one that never answers

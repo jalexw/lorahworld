@@ -30,10 +30,10 @@ entity's state with the server tick it wears off at.
 
 | Effect | Read in |
 | --- | --- |
-| `haste`, `featherfall`, `water_walking` | the movement step — `game-state-builder.ts` `updatePlayerPositions` passes `effects` to `stepPlayerMovement` (server) and the client's `useSyncLocalPlayerMovementEffects` sets them on the prediction engine (`IPhysicsEngine.setPlayerMovementEffects`), so prediction holds. Water walking wraps the collision (`physics/water/water-walking.ts`: open water's surface becomes terrain, no submersion — a walker cast under water is lifted to the surface). See `movement-physics`. |
+| `haste`, `featherfall`, `water_walking` | the movement step — `GameState/simulation/step-player-movements.ts` (the builder's `updatePlayerPositions`) passes `effects` to `stepPlayerMovement` (server) and the client's `useSyncLocalPlayerMovementEffects` sets them on the prediction engine (`IPhysicsEngine.setPlayerMovementEffects`), so prediction holds. Water walking wraps the collision (`physics/water/water-walking.ts`: open water's surface becomes terrain, no submersion — a walker cast under water is lifted to the surface). See `movement-physics`. |
 | `barrier`, `stoneskin` | `simulation/apply-damage.ts` `damagePlayer`: after Defense and Hardy, × stoneskin, then the barrier soaks what it can; a hit soaked whole logs nothing. |
 | `empowered`, `concealed` | `apply-damage.ts` `strikeFromPlayer`: a player's blow on anyone else is × empowered, and **ends their concealment**. `simulate-mobs.ts` `findAggroTarget` skips concealed players (a mob already after them loses them). |
-| `clarity` | `game-state-builder.ts` `regenerateMana`. |
+| `clarity` | `GameState/simulation/mana-regen.ts` (the builder's `regenerateMana`). |
 | `lumen` | client only (a light at the player's shoulder). |
 | `water_breathing` | `simulation/apply-drowning.ts`: `breathesWater` steps the breath as if above water, so it refills and the player never drowns. |
 | `flame_ward` | `simulate-mobs.ts`, right after a mob's melee `damagePlayer`: `status-effects/flame-ward.ts` `retaliateWithFlameWard` burns the attacker back (the ward's magnitude as damage from the ward's `source`, training its `skill_tree_id`, then `FLAME_WARD_BURN` — burning 4/s for 3 s). Ranged hits are not returned. |

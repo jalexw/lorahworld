@@ -125,7 +125,7 @@ the owner's `inventoryUpdated`. Menus work for the dead too.
 ## Game state, wire and persistence
 
 - **State:** `player_skills` (uid → `PlayerSkills`), written on join from the
-  persisted character and deleted on leave (`game-state-builder.ts`).
+  persisted character and deleted on leave (`GameState/player-lifecycle/`).
   `player_states[uid].sprint_training_seconds` banks sprinting between
   stamina grants.
 - **Simulation:** `GameState/simulation/apply-skill-actions.ts` writes

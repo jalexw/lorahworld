@@ -94,7 +94,8 @@ action queue (`WorldHandle` → world worker → `GameLoop.setPlayerParty` →
   card's buttons take a click only once Esc frees the mouse), the card on
   a touch screen, the game menu's Players on a gamepad.
 - Requests: `GameServerConnection`'s `inviteToParty` … `sendPartyMessage`
-  (`settleAcknowledged`), wrapped by `game/party/party-actions.ts`, which
+  (`lib/game-server-connection/SocialRequests.ts`, each an `emitAcknowledged`),
+  wrapped by `game/party/party-actions.ts`, which
   prints only refusals and failures (the notices say what happened; a
   decline says itself, as the decliner hears no notice), and
   `usePartyActions` for the buttons. Pure: `party-lookup.ts` (standing,

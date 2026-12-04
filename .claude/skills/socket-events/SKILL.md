@@ -58,7 +58,8 @@ Client files (`apps/lorahworld-client/src/`):
 | File | Role |
 | --- | --- |
 | `game/GameLogicProvider.tsx` | Mounts every `game/hooks/useHandle*Event.ts` hook — one per server event family — which subscribe on the socket and write into `game/stores/*` Zustand stores. The one exception is chat: `useHandleChatMessageEvent` is mounted for the whole connection by `app/(authenticated)/game/GameServerChatWatcher.tsx`, so the lobby's chat panel fills up before the player joins a world. |
-| `game/hooks/useSendPlayerInputs.ts`, `game/controls/useCombatControls.ts`, `game/hud/inventory/*`, `game/chat/chat-commands/commands/*` | Where the client emits. |
+| `lib/GameServerConnection.ts` | The connection: a method per client→server request, built up in layers, one concern per file in `lib/game-server-connection/` — `GameServerConnectionCore` (the socket, `handshake-auth.ts`, `open-game-server-socket.ts`, connect, ping), `WorldActionRequests`, `InventoryRequests`, `LobbyRequests`, `SocialRequests`, `WorldAdminCommands`, `PlayerAdminCommands`. A fire-and-forget request is a `this.io.emit`; an acknowledged one is `emitAcknowledged(this.io, timeoutMs, event, ...args)` (`emit-acknowledged.ts`), whose arguments and answer are typed from the event's `ack` in `ClientToServerEvents`. |
+| `game/hooks/useSendPlayerInputs.ts`, `game/controls/useCombatControls.ts`, `game/hud/inventory/*`, `game/chat/chat-commands/commands/*` | Where the client emits, through the connection's methods. |
 | `app/(authenticated)/game/(dashboard)/lobby/`, `(dashboard)/characters/`, `game/welcome/`, `hooks/useWatchMyCharacters.ts`, `hooks/useGameServerPlayerList.ts`, `components/game-server-chat/` | Lobby-level events (characters — listed and created from the characters page and the first-join welcome flow —, server player list) and the lobby's chat panel, which shares `game/chat/submit-chat-input.ts` with the in-game overlay. |
 
 ## Conventions
@@ -76,7 +77,7 @@ Client files (`apps/lorahworld-client/src/`):
 2. Add the signature to `ClientToServerEvents.ts` with a doc comment (semantics, gating, ack shape).
 3. If it reaches a world: add a `kind` to `TWorldInputMessage` in `world/world-messages.ts`, a queue/forwarder in `WorldManager` + `WorldHandle`, a queue entry in `game-loop/game-loop.ts`, a `case` in `process-inputs.ts`, and the resolving function in `packages/lorahworld-common/src/GameState/simulation/` (see the existing `apply-*.ts` files) wired through a one-line builder method.
 4. Write the handler module under `socket-handlers/<group>/` (parse, gate, forward — use `createWorldInputHandler` for a plain world input, `createAdminCommandHandler` for an acknowledged admin command) and add it to `socket-handlers/registry.ts`; the registry's type will not compile until you do.
-5. Emit from the client (usually a `game/controls/*` or HUD hook) through the typed socket.
+5. Give `GameServerConnection` a method for it in the layer of its concern (`lib/game-server-connection/`: a `this.io.emit` line, or `emitAcknowledged` for an acknowledged request), and call that from the client (usually a `game/controls/*` or HUD hook).
 6. Tests: a `GameTick*.test.ts` in `packages/lorahworld-game-server/src/game-loop/` for the loop behaviour, `setup-connection-handlers.test.ts` for socket gating (it drives the real registry through fake sockets), and a common-package test for the simulation function.
 7. A brand-new event is additive (older clients never send it), but changing an existing request — a field removed, renamed, retyped or made required — strands older clients: raise the server's minimum client version with it (the `client-versions` skill).
 

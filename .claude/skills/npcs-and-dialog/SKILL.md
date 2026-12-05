@@ -80,7 +80,7 @@ The server alone walks a conversation (`state.npc_conversations`: uid →
   shows `next` or ends the talk. Out of earshot (or dead) ends it.
 - Each change logs a `TNpcDialogLogEntry` (`builder.drainNpcLog()`, drained
   after the inputs in `game-tick.ts`) → `npcDialog` to that player alone
-  (`game-loop/broadcast-npcs.ts`): `node_id` and the offered `choices`, or
+  (`game-loop/post-tick-broadcast/broadcast-npcs.ts`): `node_id` and the offered `choices`, or
   `node_id: null` once over. Leaving forgets the talk.
 - `npcsInWorld` (every NPC of the world) goes to each arriving player
   (`greetNpcArrival`, in the post-tick broadcast's join pass), and to

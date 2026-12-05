@@ -11,7 +11,7 @@ const reelFishingLine: TSocketEventHandler<"reelFishingLine"> = createWorldInput
   event: "reelFishingLine",
   schema: createReelFishingLineRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.reelFishingLine(socket_id, request);
+    worlds.forwardInput(socket_id, "reelFishingLine", request);
   },
 });
 

@@ -11,7 +11,7 @@ const equipItem: TSocketEventHandler<"equipItem"> = createWorldInputHandler({
   event: "equipItem",
   schema: createEquipItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.equipItem(socket_id, request);
+    worlds.forwardInput(socket_id, "equipItem", request);
   },
 });
 

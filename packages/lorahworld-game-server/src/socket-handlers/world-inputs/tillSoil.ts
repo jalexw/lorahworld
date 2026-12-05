@@ -11,7 +11,7 @@ const tillSoil: TSocketEventHandler<"tillSoil"> = createWorldInputHandler({
   event: "tillSoil",
   schema: createTillSoilRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.tillSoil(socket_id, request);
+    worlds.forwardInput(socket_id, "tillSoil", request);
   },
 });
 

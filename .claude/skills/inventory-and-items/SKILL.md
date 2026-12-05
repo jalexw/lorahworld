@@ -196,7 +196,7 @@ models are `items/cooking/CookingModels.tsx`, their icons
 `joinGame` from the character's persisted state (see "Persistence across
 leave and join" below) — a character that has never played spawns with
 empty pockets and everything comes from the world — and dropped on leave,
-after being snapshotted for persistence. The builder logs *what* changed; `post-tick-broadcast.ts`
+after being snapshotted for persistence. The builder logs *what* changed; the post-tick broadcast (`post-tick-broadcast/broadcast-inventory-log.ts`)
 reads the final inventory out of state and unicasts one `inventoryUpdated`
 snapshot per changed inventory to its owner's room. The client store
 (`game/stores/useInventoryStore.ts`) mirrors the latest snapshot plus the

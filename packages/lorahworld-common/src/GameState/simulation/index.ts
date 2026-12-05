@@ -127,6 +127,12 @@ export {
   healthRegenForFood,
   stackHealthRegen,
 } from "./apply-consume-item";
+export { regeneratePlayerMana } from "./mana-regen";
+export {
+  stepPlayerMovements,
+  physicsSubstepsForTick,
+  type IStepPlayerMovementsOpts,
+} from "./step-player-movements";
 export { drinkPotionFromSlot } from "./apply-drink-potion";
 export {
   resolveCraftItem,

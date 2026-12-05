@@ -5,18 +5,10 @@
 // whenever they change (villagers coming out or going home) —, and where
 // each player's conversation now stands (`npcDialog`, to them alone).
 
-import type {
-  ILorahworldServerGameState,
-  TNpcLogEntry,
-} from "@lorahworld/common/GameState";
-import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { TNpcLogEntry } from "@lorahworld/common/GameState";
+import type { IBroadcastContext } from "./broadcast-context";
 
-export interface INpcBroadcastOpts {
-  broadcaster: IGameTickStateBroadcaster;
-  state: ILorahworldServerGameState;
-  world_id: string;
-  server_tick: number;
-}
+export type INpcBroadcastOpts = Pick<IBroadcastContext, "broadcaster" | "state" | "world_id" | "server_tick">;
 
 export interface INpcBroadcasts {
   /** The tick's conversations: each node shown, each talk ended. */

@@ -29,8 +29,15 @@ import setupConnectionHandlers from "./setup-connection-handlers";
 import type { IGameServer } from "@/transport/GameServerTransport";
 import type {
   IJoinedCharacterReference,
+  TStampedWorldInputKind,
+  TStampedWorldInputRequest,
   WorldManager,
 } from "@/world/WorldManager";
+
+/** A stamped input the fake WorldManager was asked to forward, by kind. */
+type TForwardedInput = {
+  [K in TStampedWorldInputKind]: { kind: K; request: TStampedWorldInputRequest<K> };
+}[TStampedWorldInputKind];
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { Character } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
@@ -413,28 +420,35 @@ function setup(
       }
       return null;
     },
-    playEmote: (socket_id: string, request: PlayEmoteRequest): void => {
-      emoteCalls.push({ socket_id, request });
-    },
     leave: (): void => {},
     getWorld: (worldId: string) => loadedWorlds.get(worldId),
-    placeBlock: (_socketId: string, request: PlaceBlockRequest): void => {
-      placeBlockCalls.push(request);
-    },
-    suicide: (socket_id: string, request: SuicideRequest): void => {
-      suicideCalls.push({ socket_id, request });
-    },
-    setItemAbility: (socket_id: string, request: SetItemAbilityRequest): void => {
-      setItemAbilityCalls.push({ socket_id, request });
-    },
-    chestTransfer: (socket_id: string, request: ChestTransferRequest): void => {
-      chestTransferCalls.push({ socket_id, request });
-    },
-    talkToNpc: (socket_id: string, request: TalkToNpcRequest): void => {
-      npcCalls.push({ socket_id, request });
-    },
-    chooseDialogOption: (socket_id: string, request: ChooseDialogOptionRequest): void => {
-      npcCalls.push({ socket_id, request });
+    forwardInput: <K extends TStampedWorldInputKind>(
+      socket_id: string,
+      kind: K,
+      request: TStampedWorldInputRequest<K>,
+    ): void => {
+      const forwarded = { kind, request } as TForwardedInput;
+      switch (forwarded.kind) {
+        case "playEmote":
+          emoteCalls.push({ socket_id, request: forwarded.request });
+          return;
+        case "placeBlock":
+          placeBlockCalls.push(forwarded.request);
+          return;
+        case "suicide":
+          suicideCalls.push({ socket_id, request: forwarded.request });
+          return;
+        case "setItemAbility":
+          setItemAbilityCalls.push({ socket_id, request: forwarded.request });
+          return;
+        case "chestTransfer":
+          chestTransferCalls.push({ socket_id, request: forwarded.request });
+          return;
+        case "talkToNpc":
+        case "chooseDialogOption":
+          npcCalls.push({ socket_id, request: forwarded.request });
+          return;
+      }
     },
   } as unknown as WorldManager;
 

@@ -30,7 +30,7 @@ All paths are under `packages/lorahworld-common/src/` unless noted.
 | Public exports | `PlayerStats/index.ts` | Consumed as `@lorahworld/common/PlayerStats` (export mapped in the package's `package.json`) |
 | Tests | `PlayerStats/PlayerStats.test.ts` | Registry invariants, schema, formulas |
 | Game state | `GameState/game-state-schema.ts` | `player_stats: Record<uid, PlayerStats>` |
-| Lifecycle | `GameState/game-state-builder.ts` | Seeded with defaults in `joinGame`, deleted in `leaveGame`, read by `getPlayerStats(uid)`; `spawnPlayerFromSchedule` derives `max_health` from Stamina; `updatePlayerPositions` passes the Speed multiplier and the Stamina-scaled sprint pool (`getPlayerMaxStamina` in `GameState/simulation/player-stamina.ts`) into physics |
+| Lifecycle | `GameState/player-lifecycle/`, `GameState/simulation/step-player-movements.ts` | Seeded with defaults on join (`joinPlayer`, the builder's `joinGame`), deleted on leave (`removePlayer`), read by the builder's `getPlayerStats(uid)`; `spawnScheduledPlayer` (`spawnPlayerFromSchedule`) derives `max_health` from Stamina; `stepPlayerMovements` (`updatePlayerPositions`) passes the Speed multiplier and the Stamina-scaled sprint pool (`getPlayerMaxStamina` in `GameState/simulation/player-stamina.ts`) into physics |
 | Combat lookup | `GameState/simulation/combat-simulation-opts.ts` | `getPlayerStatsForCombat(state, uid)` falls back to the default block so a uid mid-leave never scales by a missing record |
 | Combat sites | `GameState/simulation/apply-melee-attack.ts`, `apply-damage.ts`, `apply-cast-spell.ts` | Attack, Defense, and the spell's `governing_stat` (damage *and* healing) are applied here; `apply-healing.ts` applies no stat of the target's |
 | Combat tests | `GameState/Combat.test.ts` (`describe("Player stats")`) | One test per stat effect |
@@ -39,7 +39,7 @@ All paths are under `packages/lorahworld-common/src/` unless noted.
 | Physics tests | `physics/updatePlayerPositionSpeedStat.test.ts`, `physics/updatePlayerPositionFriction.test.ts` | Top speed scales with the multiplier (times `WALK_SPEED`, sprint and crouch multipliers); friction only changes how quickly it is reached |
 | Spell hook | `Combat/Spell.ts` | Every `SpellDefinition` names a `governing_stat: PlayerStatId`, scaling its projectile `impact.amount` or its `self_heal` amount |
 | Wire event | `player/PlayerStateUpdatedEvent.ts` | `playerStateUpdated` carries `health`, `max_health`, `mana`, `max_mana`, `stats`, `friction_multiplier` per tick |
-| Server broadcast | `packages/lorahworld-game-server/src/game-loop/post-tick-broadcast.ts` | Reads `state.player_stats[uid]` into the event |
+| Server broadcast | `packages/lorahworld-game-server/src/game-loop/post-tick-broadcast/player-state-event.ts` | Reads `state.player_stats[uid]` into the event |
 | Client store | `apps/lorahworld-client/src/game/stores/usePlayerStatesStore.ts` | Mirrors the latest event per uid |
 | Client speed sync | `apps/lorahworld-client/src/game/hooks/useSyncLocalPlayerSpeedStat.ts` | Pushes the local player's Speed into the prediction engine (also re-applied after `addPlayer` in `useHandlePlayerMovedEvent.ts`) |
 | Client friction sync | `apps/lorahworld-client/src/game/hooks/useSyncLocalPlayerFrictionMultiplier.ts` | Same pattern for `friction_multiplier` (the world's own friction arrives on `timeSync` via `providers/TimeSyncProvider.tsx`) |

@@ -53,7 +53,7 @@ mobs) numbers read when the report is taken.
 | `frame-ring.ts`, `frame-stats.ts`, `long-frame-threshold.ts`, `span-stat-table.ts`, `profiler-window.ts`, `long-frame-log.ts` | Its pieces: typed-array frame history, percentiles, the adaptive threshold (warm-up included), stat tables, the one-second window, dropped-frame records and long-task matching. |
 | `frame-profiler-instance.ts` | The singleton and the helpers the game calls: `measurePerf`, `countPerfEvent`, `registerPerfContext`, snapshot / report / reset. |
 | `FrameProfilerProbe.tsx` | Mounted in the game `<Canvas>`: R3F `addEffect` / `addAfterEffect` bracket each frame, `gl.render` is wrapped (CPU time, draw calls, programs compiled, GPU query), tab-hidden gaps are dropped, context providers registered. |
-| `socket-event-profiling.ts` | Wraps socket.io-client's `emitEvent` (installed in `lib/GameServerConnection.ts`): times every incoming event's handlers, then — via a microtask queued after the handler, which runs after React's own flush — the commit it caused. |
+| `socket-event-profiling.ts` | Wraps socket.io-client's `emitEvent` (installed in `lib/game-server-connection/GameServerConnectionCore.ts`): times every incoming event's handlers, then — via a microtask queued after the handler, which runs after React's own flush — the commit it caused. |
 | `gpu-frame-timer.ts`, `long-task-observer.ts` | Timer queries; LoAF / longtask observation. |
 | `renderer-perf-context.ts`, `world-perf-context.ts` | Context providers. |
 | `performance-report.ts`, `perf-context.ts` | Snapshot / JSON report builders; the context provider registry. |
@@ -339,7 +339,7 @@ the loop.
   fetch), so the lobby, the welcome flow and the characters page download
   them before the player presses Play. The socket opens its WebSocket
   first (`transports: ["websocket", "polling"]` with `tryAllTransports`
-  in `lib/GameServerConnection.ts`) instead of long-polling and
+  in `lib/game-server-connection/open-game-server-socket.ts`) instead of long-polling and
   upgrading, falling back to polling where the WebSocket cannot open.
 - **Block edits** rewrite only the edited type's instance buffer (see
   `voxel-blocks`); anything that rebuilds all blocks per edit shows up as

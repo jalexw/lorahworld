@@ -11,7 +11,7 @@ const moveInventoryItem: TSocketEventHandler<"moveInventoryItem"> = createWorldI
   event: "moveInventoryItem",
   schema: createMoveInventoryItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.moveInventoryItem(socket_id, request);
+    worlds.forwardInput(socket_id, "moveInventoryItem", request);
   },
 });
 

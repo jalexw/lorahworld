@@ -11,7 +11,7 @@ const suicide: TSocketEventHandler<"suicide"> = createWorldInputHandler({
   event: "suicide",
   schema: createSuicideRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.suicide(socket_id, request);
+    worlds.forwardInput(socket_id, "suicide", request);
   },
 });
 

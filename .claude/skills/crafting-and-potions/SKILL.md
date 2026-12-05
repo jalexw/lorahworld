@@ -35,7 +35,7 @@ world), server `game-loop/GameTickCrafting.test.ts`.
 (`SocketEvents/CraftItemRequest.ts`) is a world input like the inventory
 ones — a world-interaction input, so a spectator's is dropped
 (`GameModes/world-interaction-inputs.ts`) — wired through
-`socket-handlers/world-inputs/craftItem.ts`, `WorldManager.craftItem`, the
+`socket-handlers/world-inputs/craftItem.ts`, `WorldManager.forwardInput`, the
 action queue and `process-inputs.ts` to the builder's `applyCraftItem` →
 `GameState/simulation/apply-craft-item.ts` `resolveCraftItem`: alive,
 stations from the world's blocks round the player

@@ -20,7 +20,7 @@ change leaves older clients behind** — which is what this skill is for.
 | Piece | Where |
 | --- | --- |
 | The client's version | `version` in `apps/lorahworld-client/package.json` (semver), inlined by `next.config.ts` as `lib/client-version.ts`'s `CLIENT_VERSION` |
-| Presented to the server | the handshake's `auth.client_version` (`lib/GameServerHandshakeAuth.ts`'s `withClientVersion`, used by `lib/GameServerConnection.ts`) |
+| Presented to the server | the handshake's `auth.client_version` (`lib/GameServerHandshakeAuth.ts`'s `withClientVersion`, used by `lib/game-server-connection/handshake-auth.ts`) |
 | **The minimum** | `MINIMUM_CLIENT_VERSION` in `apps/lorahworld-server/src/utils/client-version-config.ts`; the default range is `>=` it |
 | A deployment's override | `ACCEPTED_CLIENT_VERSIONS` (any semver range) replaces the default; blank counts as unset; an invalid range refuses to boot |
 | The check | `apps/lorahworld-server/src/setup-client-version-middleware.ts`, the first Socket.IO middleware (before the password and the token); `decideClientVersion` is the pure part |

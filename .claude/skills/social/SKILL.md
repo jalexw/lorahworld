@@ -94,7 +94,8 @@ action queue (`WorldHandle` → world worker → `GameLoop.setPlayerParty` →
   card's buttons take a click only once Esc frees the mouse), the card on
   a touch screen, the game menu's Players on a gamepad.
 - Requests: `GameServerConnection`'s `inviteToParty` … `sendPartyMessage`
-  (`settleAcknowledged`), wrapped by `game/party/party-actions.ts`, which
+  (`lib/game-server-connection/SocialRequests.ts`, each an `emitAcknowledged`),
+  wrapped by `game/party/party-actions.ts`, which
   prints only refusals and failures (the notices say what happened; a
   decline says itself, as the decliner hears no notice), and
   `usePartyActions` for the buttons. Pure: `party-lookup.ts` (standing,
@@ -233,13 +234,13 @@ to it while the emote plays (see *Client*).
 
 **Server**: `playEmote` (`PlayEmoteRequest.ts`) is a world input like
 `suicide` — `socket-handlers/world-inputs/playEmote.ts` →
-`WorldManager.playEmote` (uid stamped) → the world worker → the action
+`WorldManager.forwardInput` (uid stamped) → the world worker → the action
 queue → `process-inputs.ts` → `builder.applyPlayEmote` →
 `GameState/simulation/emotes/apply-play-emote.ts`: dropped for the dead,
 for players whose game mode is not `visible`, and inside the cooldown;
 otherwise `player_emotes[uid]` is set and an `emotePlayed` entry (with the
 wrapped facing) logged. `game-tick.ts` drains the emote log after the
-inputs and `game-loop/broadcast-emotes.ts` announces each as `playerEmoted`
+inputs and `game-loop/post-tick-broadcast/broadcast-emotes.ts` announces each as `playerEmoted`
 to the world room (the performer included).
 
 **Client**:

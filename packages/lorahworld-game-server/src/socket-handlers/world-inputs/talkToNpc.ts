@@ -11,7 +11,7 @@ const talkToNpc: TSocketEventHandler<"talkToNpc"> = createWorldInputHandler({
   event: "talkToNpc",
   schema: createTalkToNpcRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.talkToNpc(socket_id, request);
+    worlds.forwardInput(socket_id, "talkToNpc", request);
   },
 });
 

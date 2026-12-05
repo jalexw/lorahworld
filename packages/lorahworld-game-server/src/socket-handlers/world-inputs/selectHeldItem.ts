@@ -12,7 +12,7 @@ const selectHeldItem: TSocketEventHandler<"selectHeldItem"> = createWorldInputHa
   event: "selectHeldItem",
   schema: createSelectHeldItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.selectHeldItem(socket_id, request);
+    worlds.forwardInput(socket_id, "selectHeldItem", request);
   },
 });
 

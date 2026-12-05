@@ -6,24 +6,18 @@
 // (`questLog`, once a tick however much changed), and the quest lines for
 // their chat as `serverMessage`s.
 
-import {
-  playerQuestLog,
-  type ILorahworldServerGameState,
-  type TQuestLogEntry,
-} from "@lorahworld/common/GameState";
-import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import { playerQuestLog, type TQuestLogEntry } from "@lorahworld/common/GameState";
+import type { IBroadcastContext } from "./broadcast-context";
+import { sendServerMessage } from "./server-message";
 
-export interface IQuestBroadcastOpts {
-  broadcaster: IGameTickStateBroadcaster;
-  state: ILorahworldServerGameState;
-  world_id: string;
-  server_tick: number;
-  timestamp: number;
-}
+export type IQuestBroadcastOpts = Pick<
+  IBroadcastContext,
+  "broadcaster" | "state" | "world_id" | "server_tick" | "timestamp"
+>;
 
 /** Tell each player of their quests' changes this tick. */
 export function broadcastQuestLog(opts: IQuestBroadcastOpts, entries: readonly TQuestLogEntry[]): void {
-  const { broadcaster, state, world_id, server_tick, timestamp } = opts;
+  const { broadcaster, state, world_id, server_tick } = opts;
   const changed = new Set<string>();
   for (const entry of entries) {
     if (!state.users.includes(entry.uid)) {
@@ -32,10 +26,7 @@ export function broadcastQuestLog(opts: IQuestBroadcastOpts, entries: readonly T
     if (entry.kind === "questLogUpdated") {
       changed.add(entry.uid);
     } else {
-      broadcaster.serverMessage(
-        { type: "serverMessage", server_timestamp: timestamp, message: entry.message },
-        entry.uid,
-      );
+      sendServerMessage(opts, entry.message, entry.uid);
     }
   }
   for (const uid of changed) {

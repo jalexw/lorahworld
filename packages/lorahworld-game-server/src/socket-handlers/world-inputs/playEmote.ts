@@ -13,7 +13,7 @@ const playEmote: TSocketEventHandler<"playEmote"> = createWorldInputHandler({
   event: "playEmote",
   schema: createPlayEmoteRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.playEmote(socket_id, request);
+    worlds.forwardInput(socket_id, "playEmote", request);
   },
 });
 

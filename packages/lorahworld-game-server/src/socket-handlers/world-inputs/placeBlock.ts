@@ -38,7 +38,7 @@ const placeBlock: TSocketEventHandler<"placeBlock"> =
             );
             return;
           }
-          worlds.placeBlock(socket.id, parsed.data);
+          worlds.forwardInput(socket.id, "placeBlock", parsed.data);
         })
         .catch((e: unknown): void => {
           error(`Error handling portal placeBlock: ${describeError(e)}`);
@@ -47,7 +47,7 @@ const placeBlock: TSocketEventHandler<"placeBlock"> =
     }
     try {
       // WorldManager stamps the uid from the socket's world association
-      worlds.placeBlock(socket.id, parsed.data);
+      worlds.forwardInput(socket.id, "placeBlock", parsed.data);
     } catch (e: unknown) {
       error(`Error handling placeBlock: ${describeError(e)}`);
     }

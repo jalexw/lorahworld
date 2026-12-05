@@ -78,7 +78,7 @@ worlds).
 | `tick` | The whole tick (scheduler). |
 | `tick.processInputs`, `tick.simulate`, `tick.portalContacts`, `tick.broadcast` | The tick's phases (`game-tick.ts`). |
 | `sim.*` | One per simulation step (`simulate/simulate.ts`): `playerSpawns`, `players`, `blockBreaking`, `vitals`, `mobs`, `projectiles`, `despawnMobs`, `spawnMobs`, `garrisons`, `dungeon`, `dungeonPortals`, `weather`, `farming`, `droppedItems`. |
-| `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`post-tick-broadcast.ts`). |
+| `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`game-loop/post-tick-broadcast/post-tick-broadcast.ts`: `broadcast-players.ts`, `broadcast-mobs.ts`, the logs' parts). |
 | `terrain.stream`, `terrain.gatherChunks`, `terrain.post` | Chunk streaming (`stream-terrain.ts`): everything, gathering a payload's chunks (and generating misses), packing it and handing it to the main thread (its binaries transferred, the rest a structured clone). |
 | `terrain.answerQueries` | Answering what clients' terrain queries are owed, within the tick's query budget (`game-loop/terrain-queries/`); counters `terrain.queryChunksAnswered`, `terrain.queryChunksDropped` (owed chunks the player walked out of range of). |
 | `terrain.generateChunk` → `terrain.generateSurface`, `terrain.generateBlocks` | Generating a chunk (`TerrainMap`, common). |

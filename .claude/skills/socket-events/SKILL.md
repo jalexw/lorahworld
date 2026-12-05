@@ -32,7 +32,7 @@ client emit ──▶ socket-handlers/<group>/<event>.ts (Zod safeParse, socket-
            ──▶ worker input message (world/world-messages.ts, TWorldInputMessage)
            ──▶ GameLoop input queues (game-loop/game-loop.ts)
            ──▶ process-inputs.ts ──▶ GameStateBuilder / GameState/simulation/*
-           ──▶ post-tick-broadcast.ts ──▶ TWorldBroadcastMessage ──▶ main thread
+           ──▶ post-tick-broadcast/ ──▶ TWorldBroadcastMessage ──▶ main thread
            ──▶ server.to(room).emit(...)  (world room, or a per-player room)
 ```
 
@@ -43,14 +43,14 @@ Server files (`packages/lorahworld-game-server/src/` — the game server package
 | `setup-connection-handlers.ts` | The builder: on each connection, attaches every handler in `socket-handlers/registry.ts` (plus `session/disconnect.ts`) to the socket. |
 | `socket-handlers/registry.ts` | `SOCKET_EVENT_HANDLERS`: every client event → its handler module. Typed as `TSocketEventHandlerRegistry` (a mapped type over `ClientToServerEvents`), so a wire event with no entry, or a listener with the wrong signature, does not compile. Events deliberately left unhandled are listed in `UNHANDLED_CLIENT_EVENTS` (`SocketEventHandler.ts`). |
 | `socket-handlers/<group>/<event>.ts` | One module per event, grouped `server-info/`, `session/`, `characters/`, `world-inputs/`, `chat/`, `admin/`. Each default-exports a `TSocketEventHandler<"event">`: `(context) => listener`, where the context (`SocketHandlerContext.ts`) is the server-wide dependencies plus the socket. Handlers validate with the payload's Zod schema, refuse anything that needs the DB or admin rights (the worker never touches the DB), then forward to `WorldManager`. |
-| `socket-handlers/world-input.ts` | `createWorldInputHandler({ event, schema, forward })`: the parse → forward-into-the-world pipeline the fire-and-forget gameplay inputs share (`world-inputs/meleeAttack.ts` is the whole pattern in ten lines). |
+| `socket-handlers/world-input.ts` | `createWorldInputHandler({ event, schema, forward })`: the parse → forward-into-the-world pipeline the fire-and-forget gameplay inputs share (`world-inputs/talkToNpc.ts` is the whole pattern in ten lines: `forward` calls `worlds.forwardInput(socket_id, "talkToNpc", request)`). |
 | `socket-handlers/admin-command.ts` | `createAdminCommandHandler(spec)`: the pipeline every acknowledged admin command shares — split the ack off the arguments (`acknowledgement.ts`: Socket.IO passes it last, wherever a left-off optional argument would be), optionally require it, authenticated uid, schema, `IAdminStore.isAdmin`, run, acknowledge (or acknowledge the spec's failure reason if it throws). A command module only states `readRequest`, `schema`, its refusal / failure reasons and `run`. |
-| `world/WorldManager.ts` | Socket ↔ world association; stamps the uid; posts inputs to the right worker; owns joins, swaps, rooms. |
+| `world/WorldManager.ts` | Socket ↔ world association; stamps the uid (`forwardInput` for every input carrying a `request` — typed by `world-manager/stamped-world-input.ts` — plus `move`, `meleeAttack`, `castSpell`, `queryTerrain`); posts inputs to the right worker; owns joins, swaps, rooms. The class only composes; the flows live in `world/world-manager/` (see the `game-server` skill). |
 | `world/world-messages.ts` | The main-thread ↔ worker message unions (`TWorldInputMessage`, `TWorldBroadcastMessage`, persistence/portal/admin-result messages). |
 | `world/room-names.ts` | World rooms and per-player rooms (heavy or private payloads — terrain chunks, inventory snapshots — go to the recipient's room, not the world). |
 | `game-loop/game-loop.ts` | Input queues: join, leave, movement inputs in arrival order, terrain queries, and the discrete action queue (combat, block edits, inventory, admin player commands). Movement inputs are queued per player and consumed one per fixed physics step (see the `game-server` skill); discrete actions are never dropped. |
 | `game-loop/process-inputs.ts` | Dispatches queued inputs to the state builder in game-loop order. |
-| `game-loop/post-tick-broadcast.ts` | Turns the builder's logs (combat log, block edit log, inventory log, dropped item changes) and state deltas into events. |
+| `game-loop/post-tick-broadcast/` | Turns the builder's logs (combat log, block edit log, inventory log, dropped item changes…) and state deltas into events, one `broadcast-<part>.ts` per part, called in order by `post-tick-broadcast.ts` there (see `game-server`). |
 | `admin/*Controller.ts` | Acknowledged admin commands that need the DB run on the main thread (see the `worlds-and-admin` skill). |
 
 Client files (`apps/lorahworld-client/src/`):
@@ -58,7 +58,8 @@ Client files (`apps/lorahworld-client/src/`):
 | File | Role |
 | --- | --- |
 | `game/GameLogicProvider.tsx` | Mounts every `game/hooks/useHandle*Event.ts` hook — one per server event family — which subscribe on the socket and write into `game/stores/*` Zustand stores. The one exception is chat: `useHandleChatMessageEvent` is mounted for the whole connection by `app/(authenticated)/game/GameServerChatWatcher.tsx`, so the lobby's chat panel fills up before the player joins a world. |
-| `game/hooks/useSendPlayerInputs.ts`, `game/controls/useCombatControls.ts`, `game/hud/inventory/*`, `game/chat/chat-commands/commands/*` | Where the client emits. |
+| `lib/GameServerConnection.ts` | The connection: a method per client→server request, built up in layers, one concern per file in `lib/game-server-connection/` — `GameServerConnectionCore` (the socket, `handshake-auth.ts`, `open-game-server-socket.ts`, connect, ping), `WorldActionRequests`, `InventoryRequests`, `LobbyRequests`, `SocialRequests`, `WorldAdminCommands`, `PlayerAdminCommands`. A fire-and-forget request is a `this.io.emit`; an acknowledged one is `emitAcknowledged(this.io, timeoutMs, event, ...args)` (`emit-acknowledged.ts`), whose arguments and answer are typed from the event's `ack` in `ClientToServerEvents`. |
+| `game/hooks/useSendPlayerInputs.ts`, `game/controls/useCombatControls.ts`, `game/hud/inventory/*`, `game/chat/chat-commands/commands/*` | Where the client emits, through the connection's methods. |
 | `app/(authenticated)/game/(dashboard)/lobby/`, `(dashboard)/characters/`, `game/welcome/`, `hooks/useWatchMyCharacters.ts`, `hooks/useGameServerPlayerList.ts`, `components/game-server-chat/` | Lobby-level events (characters — listed and created from the characters page and the first-join welcome flow —, server player list) and the lobby's chat panel, which shares `game/chat/submit-chat-input.ts` with the in-game overlay. |
 
 ## Conventions
@@ -74,16 +75,16 @@ Client files (`apps/lorahworld-client/src/`):
 
 1. Create `SocketEvents/<Name>Request.ts` with the type and a Zod schema; export it from `SocketEvents/index.ts`. **Never name an event `use<Capital>…`** (`useBed`): the game server also runs in the client's Web Worker for offline play, and in dev Next's React Fast Refresh takes a call like `worlds.useBed(…)` for a hook and rewraps the function making it — the input silently never reaches the world. `socket-handlers/registry-names.test.ts` refuses such names.
 2. Add the signature to `ClientToServerEvents.ts` with a doc comment (semantics, gating, ack shape).
-3. If it reaches a world: add a `kind` to `TWorldInputMessage` in `world/world-messages.ts`, a queue/forwarder in `WorldManager` + `WorldHandle`, a queue entry in `game-loop/game-loop.ts`, a `case` in `process-inputs.ts`, and the resolving function in `packages/lorahworld-common/src/GameState/simulation/` (see the existing `apply-*.ts` files) wired through a one-line builder method.
+3. If it reaches a world: add a `kind` to `TWorldInputMessage` in `world/world-messages.ts` (one carrying the client's payload as `request` is forwarded by `WorldManager.forwardInput` with no new method), a queue entry in `game-loop/game-loop.ts`, a `case` in `process-inputs.ts`, and the resolving function in `packages/lorahworld-common/src/GameState/simulation/` (see the existing `apply-*.ts` files) wired through a one-line builder method.
 4. Write the handler module under `socket-handlers/<group>/` (parse, gate, forward — use `createWorldInputHandler` for a plain world input, `createAdminCommandHandler` for an acknowledged admin command) and add it to `socket-handlers/registry.ts`; the registry's type will not compile until you do.
-5. Emit from the client (usually a `game/controls/*` or HUD hook) through the typed socket.
+5. Give `GameServerConnection` a method for it in the layer of its concern (`lib/game-server-connection/`: a `this.io.emit` line, or `emitAcknowledged` for an acknowledged request), and call that from the client (usually a `game/controls/*` or HUD hook).
 6. Tests: a `GameTick*.test.ts` in `packages/lorahworld-game-server/src/game-loop/` for the loop behaviour, `setup-connection-handlers.test.ts` for socket gating (it drives the real registry through fake sockets), and a common-package test for the simulation function.
 7. A brand-new event is additive (older clients never send it), but changing an existing request — a field removed, renamed, retyped or made required — strands older clients: raise the server's minimum client version with it (the `client-versions` skill).
 
 ## Adding a server→client event
 
 1. Create `SocketEvents/Announce<Name>Event.ts` (type + schema), export it, add it to `ServerToClientEvents.ts`.
-2. Add a variant to `TWorldBroadcastMessage` in `world/world-messages.ts` (the relay is an exhaustive switch — the compiler will point at it), and emit it from `post-tick-broadcast.ts` (or the main thread for lobby/admin events), choosing world room vs. per-player room.
+2. Add a variant to `TWorldBroadcastMessage` in `world/world-messages.ts` (the relay is an exhaustive switch — the compiler will point at it), and emit it from the post-tick broadcast — a handler in a log's table, or a `broadcast-<part>.ts` of its own called from the orchestrator, in `game-loop/post-tick-broadcast/` — or from the main thread for lobby/admin events, choosing world room vs. per-player room.
 3. Handle it on the client in a `game/hooks/useHandle*Event.ts` hook mounted by `GameLogicProvider`, writing to a store; frame-loop consumers read stores through ref subscriptions rather than React re-renders.
 4. A new event older clients can do without is additive (Socket.IO drops events nothing listens for). Changing an existing event's payload — or sending ids from a registry entry older clients do not have — strands them: raise the server's minimum client version with it (the `client-versions` skill).
 

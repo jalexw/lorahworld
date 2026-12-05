@@ -11,7 +11,7 @@ const dyeItem: TSocketEventHandler<"dyeItem"> = createWorldInputHandler({
   event: "dyeItem",
   schema: createDyeItemRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.dyeItem(socket_id, request);
+    worlds.forwardInput(socket_id, "dyeItem", request);
   },
 });
 

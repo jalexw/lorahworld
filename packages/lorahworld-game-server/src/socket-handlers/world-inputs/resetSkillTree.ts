@@ -11,7 +11,7 @@ const resetSkillTree: TSocketEventHandler<"resetSkillTree"> = createWorldInputHa
   event: "resetSkillTree",
   schema: createResetSkillTreeRequestSchema(z),
   forward: (worlds, socket_id, request): void => {
-    worlds.resetSkillTree(socket_id, request);
+    worlds.forwardInput(socket_id, "resetSkillTree", request);
   },
 });
 

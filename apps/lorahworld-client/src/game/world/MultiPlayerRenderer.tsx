@@ -32,6 +32,7 @@ import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
 import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
+import { characterContactShadowRadius, useContactShadow } from "@/game/world/contact-shadows";
 import {
   getCharacterStandingHeight,
   type PlayerAppearanceDefinition,
@@ -189,6 +190,7 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
   const dead: boolean = usePlayerIsDead(uid);
   useCharacterOpacityFade(modelRef, !dead);
   useShadowCasterRoot(modelRef);
+  useContactShadow(modelRef, characterContactShadowRadius(resolvedAppearance), !dead);
   // What they hold, as the server announced it: their sword, their staff,
   // their torch (and its light round them)
   const heldItemTypeId = usePlayerHeldItem(uid);

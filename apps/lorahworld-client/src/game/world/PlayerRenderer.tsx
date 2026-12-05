@@ -19,6 +19,7 @@ import HeldItemHolderContext, { type IHeldItemHolder } from "@/game/items/held-i
 import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
 import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
+import { characterContactShadowRadius, useContactShadow } from "@/game/world/contact-shadows";
 
 interface PlayerRendererProps {
   player: Player;
@@ -79,6 +80,8 @@ export default function PlayerRenderer({
   useCharacterOpacityFade(modelRef, !dead);
   // Throws a shadow when shadows are on (see world/atmosphere/lights)
   useShadowCasterRoot(modelRef);
+  // ...and stands on a soft one of its own whether they are or not
+  useContactShadow(modelRef, characterContactShadowRadius(appearance), !dead);
 
   // Whose hand the rig's held item is in (a fishing rod says where its tip is)
   const holder = useMemo((): IHeldItemHolder => ({ uid, view: "world" }), [uid]);

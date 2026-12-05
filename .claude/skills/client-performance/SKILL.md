@@ -1,6 +1,6 @@
 ---
 name: client-performance
-description: Lorahworld's client frame profiler — frame pacing and dropped-frame attribution (the R3F loop's own work, renderer draw calls and shader compiles, per-socket-event handler and React commit time, instrumented spans, browser Long Animation Frames, GPU timer queries), the F3 performance overlay, the debug handle's performance report, adding a span, the resolution the canvas draws at (the Resolution setting, the Auto resolution that follows the frame rate, the pixel ratio cap, MSAA only below 2×, the opaque WebGL context), the terrain worker that builds and merges terrain regions off the main thread, the lobby's prefetch of the game's code, the known causes of hitches (per-tick re-renders, shader compiles, chunk border crossings), the sprint streaming benchmark and suite (`bun run perf:sprint`) and the headless sprint profile (`bun run profile:sprint`). Use when the user mentions frame drops, stutter, hitches, jank, FPS, frame time, performance, profiling, resolution, pixel ratio, devicePixelRatio, dpr, antialiasing or MSAA, web workers, the terrain worker, slow joining or load time, the performance overlay or F3, a performance report, shader compiles, lag while walking or sprinting, chunk streaming on the client, or making something cheaper per frame.
+description: Lorahworld's client frame profiler — frame pacing and dropped-frame attribution (the R3F loop's own work, renderer draw calls and shader compiles, per-socket-event handler and React commit time, instrumented spans, browser Long Animation Frames, GPU timer queries), the F3 performance overlay, the debug handle's performance report, adding a span, the resolution the canvas draws at (the Resolution setting, the Auto resolution that follows the frame rate, the pixel ratio cap, MSAA only below 2×, the opaque WebGL context), the screen-space bloom pass and its takeover of the frame's render, the contact (blob) shadows under characters and mobs, the terrain worker that builds and merges terrain regions off the main thread, the lobby's prefetch of the game's code, the known causes of hitches (per-tick re-renders, shader compiles, chunk border crossings), the sprint streaming benchmark and suite (`bun run perf:sprint`) and the headless sprint profile (`bun run profile:sprint`). Use when the user mentions frame drops, stutter, hitches, jank, FPS, frame time, performance, profiling, resolution, pixel ratio, devicePixelRatio, dpr, antialiasing or MSAA, bloom, glow, post-processing, a render pass, contact or blob shadows, graphics settings, web workers, the terrain worker, slow joining or load time, the performance overlay or F3, a performance report, shader compiles, lag while walking or sprinting, chunk streaming on the client, or making something cheaper per frame.
 ---
 
 # Client performance (`apps/lorahworld-client/src/game/perf/`)
@@ -52,7 +52,7 @@ mobs) numbers read when the report is taken.
 | `FrameProfiler.ts` | Pure core (injected clock): frame intervals, span nesting, per-interval / per-second / since-reset tables, long-frame log. |
 | `frame-ring.ts`, `frame-stats.ts`, `long-frame-threshold.ts`, `span-stat-table.ts`, `profiler-window.ts`, `long-frame-log.ts` | Its pieces: typed-array frame history, percentiles, the adaptive threshold (warm-up included), stat tables, the one-second window, dropped-frame records and long-task matching. |
 | `frame-profiler-instance.ts` | The singleton and the helpers the game calls: `measurePerf`, `countPerfEvent`, `registerPerfContext`, snapshot / report / reset. |
-| `FrameProfilerProbe.tsx` | Mounted in the game `<Canvas>`: R3F `addEffect` / `addAfterEffect` bracket each frame, `gl.render` is wrapped (CPU time, draw calls, programs compiled, GPU query), tab-hidden gaps are dropped, context providers registered. |
+| `FrameProfilerProbe.tsx` | Mounted in the game `<Canvas>`: R3F `addEffect` / `addAfterEffect` bracket each frame, `gl.render` is wrapped (CPU time, draw calls and programs compiled summed over the frame's renders — the scene's, then the bloom's passes — and one GPU query from the first render to the end of the frame's work), tab-hidden gaps are dropped, context providers registered. |
 | `socket-event-profiling.ts` | Wraps socket.io-client's `emitEvent` (installed in `lib/game-server-connection/GameServerConnectionCore.ts`): times every incoming event's handlers, then — via a microtask queued after the handler, which runs after React's own flush — the commit it caused. |
 | `gpu-frame-timer.ts`, `long-task-observer.ts` | Timer queries; LoAF / longtask observation. |
 | `renderer-perf-context.ts`, `world-perf-context.ts` | Context providers. |
@@ -61,6 +61,8 @@ mobs) numbers read when the report is taken.
 | `../shaders/ShaderWarmup.tsx`, `ShaderWarmupContent.tsx`, `compile-scene-programs.ts`, `ShaderProgramRetainer.tsx`, `retain-shader-programs.ts` | Load-time shader warm-up and program retention (see "Shader compiles" below): spans `shaders.warmup` / `shaders.warmupFirstUse`, counts `shaders.warmupPrograms` / `shaders.retained`. |
 | `../shaders/ShaderWarmupController.tsx`, `../world/atmosphere/lights/scene-shadows.ts` | Runs the warm-up, and runs it again for a new shadow setting before switching (see "Shadows" below). |
 | `../world/atmosphere/SceneLights.tsx`, `../world/atmosphere/lights/` | The sky light and its shadow camera (`shadow-frustum.ts`, `sky-shadow-config.ts`), the characters' and mobs' shadow flags (`shadow-casters.ts`); no span — a few vector ops a frame, nothing allocated. |
+| `../world/contact-shadows/` | The blob shadow under every character, NPC and mob (see "Shadows" below): one instanced draw, span `shadows.contact`. |
+| `../bloom/` | Bloom (see "Bloom" below): `BloomEffect.tsx` takes over the frame's render at `RENDER_FRAME_PRIORITY`, `BloomPipeline.ts` runs the passes (`bloom-shaders.ts`) over a copy of the finished frame, `bloom-look.ts` / `bloom-chain.ts` are the pure parts; span `render.bloom`. |
 | `../world/lights/PointLightPool.tsx`, `PooledPointLight.tsx`, `point-light-pool.ts`, `point-light-pool-activity.ts`, `point-light-registry.ts` | The point light pool (see "Shader compiles" below): per-frame work `lights.pool`, resizes `lights.poolSize<n>`. |
 | `../resolution/adaptive-resolution.ts`, `resolution-sample.ts`, `AdaptiveResolutionDriver.tsx`, `useCanvasPixelRatio.ts`, `../stores/useAutoPixelRatioStore.ts`, `lib/ResolutionScale.ts`, `hooks/useDevicePixelRatio.ts` | The canvas resolution (see "Resolution" below): the setting's pixel ratios, the Auto controller (pure, tested) fed by this profiler's one-second windows, the canvas's `dpr`; counts `resolution.changed`. |
 | `../game-canvas-renderer.ts` | The game canvas's renderer on an opaque WebGL2 context of our own settings (see "Resolution"). |
@@ -223,6 +225,57 @@ the loop.
     The shadow camera moves in whole texels and the light turns in 0.15°
     steps (`shadow-frustum.ts`), so a still map is never re-rendered
     differently for nothing — and edges do not shimmer.
+  - **Contact shadows are not shadow maps** (`world/contact-shadows/`):
+    the soft dark patch under every character, NPC and mob is what stands
+    them on the ground with the setting off (the default) or on Low, and
+    it costs one instanced draw call however many bodies there are. A body
+    registers its root (`useContactShadow` beside `useShadowCasterRoot` in
+    `PlayerRenderer`, `MultiPlayerRenderer`, `NpcCharacter`, `Mob`); each
+    frame `ContactShadows` (mounted in `scene.tsx`) places every registered
+    body's patch with a few lookups (`contact-shadow-placement.ts`, pure:
+    the terrain under the feet or the nearest solid block below them,
+    tilted to smooth ground, wider and fainter with height, gone
+    `CONTACT_SHADOW_FADE_HEIGHT` up) and writes it as an instance — no
+    React state, nothing allocated; bodies past the fog's far edge are
+    skipped, at most `MAX_CONTACT_SHADOWS` drawn. Under a real shadow
+    (shadows on, a quality at which characters cast, a light strong enough
+    — `sceneLighting.shadow_strength`) the patch is held back to a faint
+    occlusion (`contact-shadow-strength.ts`) so the two never add up to a
+    black puddle. Its shader (`contact-shadow-material.ts`) fades with the
+    fog rather than being fogged, writes no depth, and is one program
+    whatever the shadow setting (the warm-up compiles it: the mesh is
+    always mounted, hidden while it has no instances).
+- **Bloom** (`game/bloom/`, the game menu's Graphics → Bloom; on by
+  default with a mouse, off on touch-first devices —
+  `defaultBloomEnabled`). There is no HDR render target and no effect
+  composer: the scene is drawn to the canvas exactly as before (same
+  framebuffer, MSAA and programs — toggling bloom compiles only the four
+  small pass programs, the first time), then `BloomPipeline.render` copies
+  the finished frame into a texture (`copyFramebufferToTexture`, the one
+  full-size step; an `RGBFormat` target, the canvas being opaque), keeps
+  its bright parts at half size (the brightest channel over a soft-knee
+  threshold), blurs them down and back up a chain of at most
+  `BLOOM_MAX_LEVELS` halving 8-bit targets (the dual-filter blur: five
+  taps down, eight up, blended so the levels' shares sum to 1 and nothing
+  clips) and adds the result onto the canvas. Since the frame is display
+  colour — nothing brighter than white — brightness alone cannot tell a
+  lantern from a sunlit wall: `bloom-look.ts` picks the threshold and the
+  strength from the atmosphere frame's `daylight` instead (highlights
+  only, faintly, by day; every light source, freely, in the dark).
+  The rules:
+  - **One subscriber renders.** `BloomRenderer`'s `useFrame` has
+    `RENDER_FRAME_PRIORITY` (1), the only priority above 0
+    (`frameLoopPriorities.ts`): react-three-fiber stops rendering by
+    itself while it is mounted, and it calls `gl.render(scene, camera)`
+    first. Anything else that wants a pass over the frame goes into that
+    subscriber, never a second positive priority (two would draw the scene
+    twice). With the setting off it is unmounted and R3F renders as ever.
+  - **The profiler sees one frame.** The passes go through the wrapped
+    `gl.render`, so `work.render_ms` and the draw calls include them, the
+    GPU query spans them, and `render.bloom` is the passes' CPU share.
+  - **Cost** is the copy plus roughly a third of a frame's pixels shaded
+    with a few texture reads. On a software renderer that is CPU time:
+    `profile:sprint` seeds `bloom: false`.
 - **Terrain draw calls.** Every terrain piece used to be its own mesh (and
   each tile's water another), so draw calls grew with the render distance
   squared: 404 for one view at render distance 14. Terrain is drawn merged
@@ -331,7 +384,8 @@ the loop.
   context is made, so it follows the screen, not the Auto step. A
   software renderer (headless Chromium) runs a few frames a second, so
   scripted runs seed `graphics-settings` = `{"state":{"resolutionScale":"100"},"version":1}`
-  — the PR screenshot bot and `profile:sprint` do.
+  — the PR screenshot bot and `profile:sprint` do (the profile with
+  `bloom: false` beside it, see "Bloom").
 - **Joining** — the play page imports the game (`@/game`) and the
   prediction's physics lazily; `app/(authenticated)/game/GameCodePrefetcher.tsx`
   fetches both at an idle moment once connected to a server
@@ -350,7 +404,7 @@ the loop.
 The stack runs locally in insecure dev mode (see CLAUDE.md) and Playwright's
 Chromium can drive it (the PR screenshot bot shows how to join): seed
 localStorage (`server-connection-settings`, `render-distance`,
-`graphics-settings` with a fixed `resolutionScale` (see "Resolution"), and
+`graphics-settings` with a fixed `resolutionScale` and `bloom: false` (see "Resolution" and "Bloom"), and
 `perf-overlay` = `{"state":{"open":true},"version":1}`), join, wait for
 `getTerrainStreaming().missing_chunks === 0`, `resetPerformanceStats()`, act
 (hold W to walk across chunk borders), then read `getPerformanceReport()`.

@@ -23,8 +23,9 @@
 // Everything drawn in the sky and everything that follows the weather reads
 // the frame rather than the timeSync store: the sky dome, sun and stars
 // here, the moon and shooting stars (`night-sky/`), the rain, clouds and
-// lightning (`weather/`), the lights (`SceneLights`), and the birds, ambient
-// life and ambience mounted elsewhere in the scene.
+// lightning (`weather/`), the sun's lens flare (`lens-flare/`), the lights
+// (`SceneLights`), and the birds, ambient life and ambience mounted
+// elsewhere in the scene.
 
 import { useMemo, useRef, type ReactElement } from "react";
 import { Fog } from "three";
@@ -46,6 +47,7 @@ import SunRenderer from "./SunRenderer";
 import StarsRenderer from "./StarsRenderer";
 import NightSky from "./night-sky/NightSky";
 import WeatherEffects from "./weather/WeatherEffects";
+import LensFlare from "./lens-flare/LensFlare";
 import { applyArrivalMist } from "@/game/world-arrival/arrival-mist";
 import { getWorldArrivalLook } from "@/stores/useWorldArrivalStore";
 
@@ -102,6 +104,7 @@ function WorldAtmosphere(): ReactElement {
       <SunRenderer />
       <NightSky />
       <WeatherEffects />
+      <LensFlare />
     </>
   );
 }

@@ -8,7 +8,9 @@
 //     timestamp) and its after-effect closes the frame's own work;
 //   - the renderer's `render` is wrapped to time the draw on the CPU, count
 //     draw calls and shader programs compiled mid-frame, and (while the
-//     overlay is open) bracket the frame in a GPU timer query;
+//     overlay is open) open a GPU timer query at the frame's first render,
+//     closed when the frame's work is — so a frame drawn in several
+//     renders (the scene, then the bloom's passes) is timed as one;
 //   - the browser's long-animation-frame entries are attached to the
 //     dropped frames they overlap;
 //   - renderer, scene and world context providers are registered for
@@ -67,7 +69,6 @@ export default function FrameProfilerProbe(): null {
         originalRender.call(gl, renderScene, camera);
       } finally {
         renderMs += performance.now() - t0;
-        timer?.end();
         programsCompiled += Math.max(0, (gl.info.programs?.length ?? 0) - programsBefore);
         drawCalls += gl.info.render.calls;
         triangles += gl.info.render.triangles;
@@ -76,6 +77,10 @@ export default function FrameProfilerProbe(): null {
 
     const closeFrameWork = (): void => {
       inFrame = false;
+      // One query for the whole frame: it opens at the frame's first render
+      // (the scene's) and closes here, so the passes drawn after it — the
+      // bloom's — are timed with it rather than each replacing its result
+      gpuTimerRef.current?.end();
       const total: number = performance.now() - workStart;
       profiler.exitFrameWork({
         frame_callbacks_ms: Math.max(0, total - renderMs),

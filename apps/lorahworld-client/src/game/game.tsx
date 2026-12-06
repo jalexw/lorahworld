@@ -15,6 +15,7 @@ import useAppliedShadowsStore from "@/stores/useAppliedShadowsStore";
 import AdaptiveResolutionDriver from "./resolution/AdaptiveResolutionDriver";
 import useCanvasPixelRatio from "./resolution/useCanvasPixelRatio";
 import { createGameCanvasRenderer } from "./game-canvas-renderer";
+import BloomEffect from "./bloom/BloomEffect";
 
 function Game(): ReactElement {
   // The loading screen stays over the view until the warm-up is done too
@@ -52,6 +53,8 @@ function Game(): ReactElement {
         <FrameProfilerProbe />
         {/* The Auto resolution, read from that timing */}
         <AdaptiveResolutionDriver />
+        {/* Bright things glowing, drawn over the finished frame (Graphics → Bloom) */}
+        <BloomEffect />
       </Canvas>
       <HeadsUpDisplay />
       <GameMenuDialog />

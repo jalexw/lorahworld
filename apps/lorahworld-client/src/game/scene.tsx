@@ -13,6 +13,7 @@ import DroppedItemsRenderer from "./world/items/DroppedItemsRenderer";
 import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
 import WorldAtmosphere from "./world/atmosphere/WorldAtmosphere";
 import WaterEffects from "./world/water/WaterEffects";
+import ContactShadows from "./world/contact-shadows/ContactShadows";
 import FishingLines from "./world/fishing/FishingLines";
 import Birds from "./world/birds/Birds";
 import AmbientLife from "./world/life/AmbientLife";
@@ -46,6 +47,8 @@ function Scene(): ReactElement {
       <ProjectileRenderer />
       {/** Renders item stacks lying on the ground (drops from broken blocks, thrown items) */}
       <DroppedItemsRenderer />
+      {/** The soft shadow under every character, NPC and mob */}
+      <ContactShadows />
       {/** Renders transient explosions and death poofs */}
       <CombatEffectsRenderer />
       {/** Animates the water and the splashes bodies make in it */}

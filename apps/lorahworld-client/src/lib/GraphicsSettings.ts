@@ -1,11 +1,15 @@
 // GraphicsSettings.ts
 //
 // The game menu's graphics settings: whether the sun (or the moon) casts
-// shadows, and how sharp and how far they reach. Shadows are off by default
+// shadows, and how sharp and how far they reach; whether bright things
+// bloom; whether the sun flares in the lens. Shadows are off by default
 // — every lit pixel samples the shadow map while they are on, and the
 // world is drawn a second time into it from the light — so a player turns
-// them on where their machine has the room. Pure data; the persisted
-// choice lives in `stores/useGraphicsSettingsStore.ts`.
+// them on where their machine has the room. Bloom is a few small passes
+// over a copy of the finished frame (`game/bloom/`): on by default with a
+// mouse, off on touch-first devices, whose GPUs feel a mid-frame copy most.
+// The lens flare is a handful of sprites and is on everywhere. Pure data;
+// the persisted choice lives in `stores/useGraphicsSettingsStore.ts`.
 
 import { z } from "zod";
 
@@ -39,6 +43,16 @@ export const SHADOW_QUALITY_SETTINGS: Readonly<Record<ShadowQuality, IShadowQual
 };
 
 export const DEFAULT_SHADOWS_ENABLED = false as const satisfies boolean;
+export const DEFAULT_LENS_FLARE_ENABLED = true as const satisfies boolean;
+
+/**
+ * Whether bloom starts on: everywhere but on touch-first devices (a
+ * phone, a tablet — `COARSE_POINTER_MEDIA_QUERY`), where the player can
+ * still turn it on.
+ */
+export function defaultBloomEnabled(coarse_pointer: boolean): boolean {
+  return !coarse_pointer;
+}
 export const DEFAULT_SHADOW_QUALITY: ShadowQuality = "medium";
 
 /** World units one shadow map texel covers at a quality. */

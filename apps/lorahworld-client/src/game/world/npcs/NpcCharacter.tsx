@@ -8,6 +8,7 @@ import CharacterModel from "@/game/character/CharacterModel";
 import MobRigAnimator from "@/game/world/mobs/MobRigAnimator";
 import type { ICharacterMovementSnapshot } from "@/game/hooks/useCharacterAnimationsController";
 import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
+import { characterContactShadowRadius, useContactShadow } from "@/game/world/contact-shadows";
 import { getDressedRigHealthBarHeight } from "@/game/equipment/rig-headroom";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import { npcDesiredYaw, turnYawTowards } from "@/game/npcs/npc-facing";
@@ -60,6 +61,7 @@ export default function NpcCharacter({ npc, uid, marker: mark }: NpcCharacterPro
   const movementRef = useRef<ICharacterMovementSnapshot | null>(STANDING);
   const yawRef = useRef<number>(npc.facing_yaw);
   useShadowCasterRoot(modelRef);
+  useContactShadow(modelRef, characterContactShadowRadius(definition.appearance));
 
   const tagHeight: number = useMemo(
     () => getDressedRigHealthBarHeight(definition.appearance, definition.equipment) + 0.15,

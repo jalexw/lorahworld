@@ -9,9 +9,10 @@
 // of movement — the jitter shows up as the character stuttering against the
 // world. Explicit priorities pin the order regardless of mount timing.
 //
-// Every priority here must stay <= 0: R3F disables its automatic render as
-// soon as any subscriber registers a priority above 0, on the assumption that
-// the app has taken over rendering itself.
+// Every priority here but the last must stay <= 0: R3F disables its
+// automatic render as soon as any subscriber registers a priority above 0,
+// on the assumption that the app has taken over rendering itself — which is
+// exactly, and only, what `RENDER_FRAME_PRIORITY`'s one subscriber does.
 
 /**
  * A gamepad is polled before anything else (the Gamepad API has no events
@@ -50,3 +51,12 @@ export const ATMOSPHERE_FRAME_PRIORITY = -0.5 as const satisfies number;
  * run after the character transforms have been written for this frame.
  */
 export const CAMERA_FRAME_PRIORITY = 0 as const satisfies number;
+
+/**
+ * The frame's render, when something draws it in react-three-fiber's place:
+ * the bloom (`bloom/BloomEffect.tsx`), which renders the scene and then its
+ * own passes over the finished frame. The only priority above 0 — at most
+ * one subscriber may hold it, and it must draw the scene itself. After
+ * everything else, as the automatic render would have been.
+ */
+export const RENDER_FRAME_PRIORITY = 1 as const satisfies number;

@@ -11,6 +11,7 @@ import { getMobModel, type MobModelRegistryEntry } from "./mob-models";
 import MobHealthBar from "./MobHealthBar";
 import MobStatusEffectVisuals from "@/game/world/effects/status/MobStatusEffectVisuals";
 import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
+import { mobContactShadowRadius, useContactShadow } from "@/game/world/contact-shadows";
 
 /** How long the red damage flash lasts on a mob's body. */
 const DAMAGE_FLASH_MS = 180;
@@ -112,6 +113,8 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
 
   // Throws a shadow when shadows are on (see world/atmosphere/lights)
   useShadowCasterRoot(groupRef, mob_type_id);
+  // ...and stands on a soft one of its own whether they are or not
+  useContactShadow(groupRef, mob_type_id ? mobContactShadowRadius(mob_type_id) : 0, true, mob_type_id);
 
   if (!mob_type_id) {
     return null;

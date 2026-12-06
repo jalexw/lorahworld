@@ -187,6 +187,7 @@ function SceneLights(): ReactElement {
     sceneLighting.light_direction.copy(state.direction);
     sceneLighting.light_color.copy(sky.color);
     sceneLighting.sky.copy(frame.sky_horizon);
+    sceneLighting.shadow_strength = sky.shadow_strength;
   });
 
   return (

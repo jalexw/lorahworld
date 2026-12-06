@@ -11,7 +11,9 @@
 // far they reach. Switching shadows recompiles every lit shader, so the
 // game compiles the new set before it switches
 // (`shaders/ShaderWarmupController.tsx`); the quality only resizes the
-// shadow map.
+// shadow map. Then the two finishing touches: bloom — bright things glowing
+// into what is round them (`game/bloom/`), on by default except on
+// touch-first devices — and the sun's lens flare.
 
 import type { ReactElement } from "react";
 import {
@@ -51,6 +53,10 @@ function GameMenuGraphicsSettings(): ReactElement {
   const setShadowQuality = useGraphicsSettingsStore((store) => store.setShadowQuality);
   const resolutionScale = useGraphicsSettingsStore((store) => store.resolutionScale);
   const setResolutionScale = useGraphicsSettingsStore((store) => store.setResolutionScale);
+  const bloom = useGraphicsSettingsStore((store) => store.bloom);
+  const setBloom = useGraphicsSettingsStore((store) => store.setBloom);
+  const lensFlare = useGraphicsSettingsStore((store) => store.lensFlare);
+  const setLensFlare = useGraphicsSettingsStore((store) => store.setLensFlare);
   const autoShare: number | null = useAutoResolutionShare();
 
   return (
@@ -125,6 +131,24 @@ function GameMenuGraphicsSettings(): ReactElement {
           </Select>
         </div>
       )}
+      <div className="flex flex-row justify-between items-center">
+        <Label htmlFor="graphics-bloom">Bloom</Label>
+        <Checkbox
+          id="graphics-bloom"
+          name="graphics-bloom"
+          checked={bloom}
+          onCheckedChange={(checked): void => setBloom(checked === true)}
+        />
+      </div>
+      <div className="flex flex-row justify-between items-center">
+        <Label htmlFor="graphics-lens-flare">Lens Flare</Label>
+        <Checkbox
+          id="graphics-lens-flare"
+          name="graphics-lens-flare"
+          checked={lensFlare}
+          onCheckedChange={(checked): void => setLensFlare(checked === true)}
+        />
+      </div>
     </div>
   );
 }

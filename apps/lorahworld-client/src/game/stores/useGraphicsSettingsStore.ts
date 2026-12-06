@@ -1,7 +1,8 @@
 // useGraphicsSettingsStore.ts
 //
 // The player's graphics settings from the game menu's "Graphics" rows:
-// shadows on or off, their quality, and the resolution the canvas draws at
+// shadows on or off, their quality, bloom (`game/bloom/`), the sun's lens
+// flare, and the resolution the canvas draws at
 // (`lib/ResolutionScale.ts`). Persisted like the render distance;
 // the stored values are re-parsed on rehydration so a corrupted entry falls
 // back to the defaults. Turning shadows on or off changes every lit
@@ -16,11 +17,14 @@ import {
   type StateStorage,
 } from "zustand/middleware";
 import {
+  DEFAULT_LENS_FLARE_ENABLED,
   DEFAULT_SHADOW_QUALITY,
   DEFAULT_SHADOWS_ENABLED,
+  defaultBloomEnabled,
   shadowQualitySchema,
   type ShadowQuality,
 } from "@/lib/GraphicsSettings";
+import { COARSE_POINTER_MEDIA_QUERY } from "@/lib/InputDevice";
 import {
   DEFAULT_RESOLUTION_SCALE,
   resolutionScaleSchema,
@@ -34,9 +38,22 @@ export interface IGraphicsSettingsStore {
   shadowQuality: ShadowQuality;
   /** How many pixels the canvas draws: "auto" follows the frame rate (see `game/resolution/`). */
   resolutionScale: ResolutionScale;
+  /** Whether bright things glow into what is round them (see `game/bloom/`). */
+  bloom: boolean;
+  /** Whether the sun flares in the lens (see `world/atmosphere/lens-flare/`). */
+  lensFlare: boolean;
   setShadows: (shadows: boolean) => void;
   setShadowQuality: (quality: ShadowQuality) => void;
   setResolutionScale: (scale: ResolutionScale) => void;
+  setBloom: (bloom: boolean) => void;
+  setLensFlare: (lensFlare: boolean) => void;
+}
+
+/** Whether this device's primary pointer is a finger (false where there is no DOM). */
+function isTouchFirstDevice(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(COARSE_POINTER_MEDIA_QUERY).matches
+    : false;
 }
 
 /**
@@ -65,6 +82,10 @@ const useGraphicsSettingsStore = create<IGraphicsSettingsStore>()(
       shadows: DEFAULT_SHADOWS_ENABLED,
       shadowQuality: DEFAULT_SHADOW_QUALITY,
       resolutionScale: DEFAULT_RESOLUTION_SCALE,
+      bloom: defaultBloomEnabled(isTouchFirstDevice()),
+      lensFlare: DEFAULT_LENS_FLARE_ENABLED,
+      setBloom: (bloom: boolean) => set({ bloom: bloom === true }),
+      setLensFlare: (lensFlare: boolean) => set({ lensFlare: lensFlare === true }),
       setShadows: (shadows: boolean) => set({ shadows: shadows === true }),
       setShadowQuality: (quality: ShadowQuality) => {
         const parsed = shadowQualitySchema.safeParse(quality);
@@ -92,6 +113,8 @@ const useGraphicsSettingsStore = create<IGraphicsSettingsStore>()(
           shadows: typeof stored?.shadows === "boolean" ? stored.shadows : current.shadows,
           shadowQuality: quality.success ? quality.data : current.shadowQuality,
           resolutionScale: resolution.success ? resolution.data : current.resolutionScale,
+          bloom: typeof stored?.bloom === "boolean" ? stored.bloom : current.bloom,
+          lensFlare: typeof stored?.lensFlare === "boolean" ? stored.lensFlare : current.lensFlare,
         };
       },
     },

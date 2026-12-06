@@ -27,6 +27,12 @@ export interface ISceneLighting {
   readonly light_color: Color;
   /** The sky (and fog) colour, in three.js's linear working space. */
   readonly sky: Color;
+  /**
+   * How dark the directional light's shadows are, in [0, 1] — 0 while it is
+   * too dim to cast any (a moonless night, a cavern) — whether or not the
+   * scene draws shadow maps: the contact shadows hold back by it.
+   */
+  shadow_strength: number;
 }
 
 export const sceneLighting: ISceneLighting = {
@@ -35,4 +41,5 @@ export const sceneLighting: ISceneLighting = {
   light_direction: new Vector3(...DIRECTIONAL_LIGHT_POSITION).normalize(),
   light_color: new Color(1, 1, 1),
   sky: new Color("#87CEEB"),
+  shadow_strength: 0,
 };

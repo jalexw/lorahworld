@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import useGraphicsSettingsStore from "./useGraphicsSettingsStore";
 import {
+  DEFAULT_LENS_FLARE_ENABLED,
   DEFAULT_SHADOW_QUALITY,
   DEFAULT_SHADOWS_ENABLED,
+  defaultBloomEnabled,
   getShadowTexelSize,
   SHADOW_QUALITY_SETTINGS,
   shadowQualitySchema,
@@ -15,6 +17,8 @@ describe("useGraphicsSettingsStore", () => {
     useGraphicsSettingsStore.getState().setShadows(DEFAULT_SHADOWS_ENABLED);
     useGraphicsSettingsStore.getState().setShadowQuality(DEFAULT_SHADOW_QUALITY);
     useGraphicsSettingsStore.getState().setResolutionScale(DEFAULT_RESOLUTION_SCALE);
+    useGraphicsSettingsStore.getState().setBloom(defaultBloomEnabled(false));
+    useGraphicsSettingsStore.getState().setLensFlare(DEFAULT_LENS_FLARE_ENABLED);
   });
 
   test("the resolution follows the frame rate by default, and only takes known scales", () => {
@@ -36,10 +40,34 @@ describe("useGraphicsSettingsStore", () => {
     expect(useGraphicsSettingsStore.getState().shadowQuality).toBe("high");
   });
 
+  test("bloom and the lens flare are on by default where there is a mouse, and can be turned off", () => {
+    // bun has no DOM: the store reads the device as one with a mouse
+    expect(useGraphicsSettingsStore.getState().bloom).toBe(true);
+    expect(useGraphicsSettingsStore.getState().lensFlare).toBe(true);
+    useGraphicsSettingsStore.getState().setBloom(false);
+    useGraphicsSettingsStore.getState().setLensFlare(false);
+    expect(useGraphicsSettingsStore.getState().bloom).toBe(false);
+    expect(useGraphicsSettingsStore.getState().lensFlare).toBe(false);
+  });
+
+  test("only takes booleans for the toggles", () => {
+    useGraphicsSettingsStore.getState().setBloom("yes" as unknown as boolean);
+    useGraphicsSettingsStore.getState().setLensFlare(1 as unknown as boolean);
+    expect(useGraphicsSettingsStore.getState().bloom).toBe(false);
+    expect(useGraphicsSettingsStore.getState().lensFlare).toBe(false);
+  });
+
   test("ignores qualities outside the schema", () => {
     useGraphicsSettingsStore.getState().setShadowQuality("low");
     useGraphicsSettingsStore.getState().setShadowQuality("ultra" as unknown as ShadowQuality);
     expect(useGraphicsSettingsStore.getState().shadowQuality).toBe("low");
+  });
+});
+
+describe("bloom's default", () => {
+  test("is off on touch-first devices, whose GPUs have the least room for extra passes", () => {
+    expect(defaultBloomEnabled(true)).toBe(false);
+    expect(defaultBloomEnabled(false)).toBe(true);
   });
 });
 

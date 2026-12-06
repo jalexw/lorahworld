@@ -45,7 +45,10 @@ the same scene crisp.
    `graphics-settings` → `{ state: { resolutionScale: "100" }, version: 1 }`
    (a software renderer's few frames a second would have the default
    "Auto" resolution draw the shots with fewer pixels — see
-   `client-performance`, "Resolution"). Use a desktop context (no `hasTouch`) unless the touch controls are the
+   `client-performance`, "Resolution"). Bloom and the sun's lens flare are
+   on by default in a desktop context: add `bloom: false` / `lensFlare: false`
+   to that state when a shot must show exact colours, or the sun's flare
+   would lie over the subject. Use a desktop context (no `hasTouch`) unless the touch controls are the
    subject.
 3. **Wait for the game, not the page.** The loading screen's
    `progressbar` "Loading progress" is not there yet right after a

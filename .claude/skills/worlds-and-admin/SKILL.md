@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun, moon and stars, view-distance fog and dawn mist, its always-fair twin for the tutorial vale, vs. the dark cavern), live weather (clear / partly cloudy / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /gamemode, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill), and player game modes (the `GameModes` registry: survival, spectator — no-clip flight, unseen by other players, ignored by mobs, no hitbox, touching nothing — and the admin-only map editor, whose tools are the `map-editor` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, game modes, spectator mode, spectating, flying or no-clip for admins, invisibility, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun (and the sun's lens flare), moon and stars, view-distance fog and dawn mist, its always-fair twin for the tutorial vale, vs. the dark cavern), live weather (clear / partly cloudy / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /gamemode, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill), and player game modes (the `GameModes` registry: survival, spectator — no-clip flight, unseen by other players, ignored by mobs, no hitbox, touching nothing — and the admin-only map editor, whose tools are the `map-editor` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, a lens flare, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, game modes, spectator mode, spectating, flying or no-clip for admins, invisibility, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -204,6 +204,26 @@ lightning and stained red by a blood moon. The sun and stars are drawn by
 `textures/sun-sprite.ts`) and `StarsRenderer.tsx` (a seeded point cloud,
 `star-field.ts`, with its shader in `star-material.ts`: whole-pixel squares
 that twinkle and fade toward the horizon), both reading the frame.
+The sun's **lens flare** (`lens-flare/`, mounted as `LensFlare`; the game
+menu's Graphics → Lens Flare, on by default) is drawn over everything in
+one instanced draw call: the rows of `lens-flare-elements.ts` — a glow and
+a starburst on the sun, ghosts and rings strung along the line through the
+middle of the view; adding a row adds a piece — each a sprite of the pixel
+atlas `textures/lens-flare-sprites.ts`, placed in the vertex shader
+(`lens-flare-material.ts`) from the sun's direction and the camera the
+frame is drawn with (scene `useFrame`s run before the camera's, so a place
+worked out on the CPU would trail the sun by a frame). A flare cannot read
+the depth buffer, so how much of the sun the eye sees comes from rays
+(`lens-flare-occlusion.ts`: five across the disc, each stopped by a block
+that casts a shadow, by the terrain, or by a clouded cell of the drifting
+cloud field — `weather/clouds/cloud-cell-lookup.ts`, the cloud shader's own
+lookup on the CPU), traced two a frame and eased
+(`lens-flare-visibility.ts`; all five at once on the first look, so turning
+toward a hidden sun never flashes one). Its strength is that share ×
+`sun_visibility` × (1 − `sky_occlusion`) × the sun's horizon fade ×
+(1 − `haze`), fading as the sun leaves the frame (`lens-flare-layout.ts`);
+hidden, it traces nothing. All pure and tested but the component; span
+`sky.lensFlare`.
 `celestial-sphere.ts` is the pure geometry: one sky sphere turning about a
 pole raised `CELESTIAL_LATITUDE_RADIANS` over the northern horizon, the sun
 on its equator (rising due east at phase 0, highest in the south at noon,
@@ -228,7 +248,9 @@ Graphics → Shadows on (`useGraphicsSettingsStore`, off by default; Low /
 Medium / High quality), the light casts PCF soft shadows from a camera
 following the player in whole texels (see `client-performance`, "Shadows").
 `sceneLighting` (ambient, directional, `light_direction`, `light_color`,
-sky) is what the water reads. A held torch (`items/held-light/`, see
+sky) is what the water reads, and its `shadow_strength` what the contact
+shadows under characters and mobs hold back by (see `client-performance`,
+"Shadows"). A held torch (`items/held-light/`, see
 `inventory-and-items`) lights its bearer's surroundings through the point
 light pool. `night-sky/` and `weather/` hold
 the moon, shooting stars, aurora, clouds, rain, snow and lightning (below);

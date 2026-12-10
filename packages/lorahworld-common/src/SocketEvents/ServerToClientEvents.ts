@@ -30,6 +30,7 @@ import type { AnnouncePlayerEmotedEvent } from "./AnnouncePlayerEmotedEvent";
 import type { AnnounceServerShuttingDownEvent } from "./AnnounceServerShuttingDownEvent";
 import type { AnnounceMobStateEvent } from "./AnnounceMobStateEvent";
 import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
+import type { AnnounceEntitiesOutOfRangeEvent } from "./AnnounceEntitiesOutOfRangeEvent";
 import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawnedEvent";
 import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemovedEvent";
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
@@ -79,6 +80,12 @@ export interface ServerToClientEvents {
   playerStateUpdated: (event: PlayerStateUpdatedEvent) => void;
   mobStateUpdated: (event: AnnounceMobStateEvent) => void;
   mobDespawned: (event: AnnounceMobDespawnedEvent) => void;
+  /**
+   * Players and mobs that went out of range of this client's player: the
+   * server stops sending where they are until they come back, so the client
+   * forgets them (they are still in the world). To that one player only.
+   */
+  entitiesOutOfRange: (event: AnnounceEntitiesOutOfRangeEvent) => void;
   projectileSpawned: (event: AnnounceProjectileSpawnedEvent) => void;
   projectileRemoved: (event: AnnounceProjectileRemovedEvent) => void;
   entityDamaged: (event: AnnounceEntityDamagedEvent) => void;

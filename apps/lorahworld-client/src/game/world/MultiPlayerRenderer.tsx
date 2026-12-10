@@ -88,7 +88,7 @@ function useOverheadAnchorHeight(
 
 /**
  * The overhead health bar for a remote player, floating above their head.
- * Health arrives through the per-tick `playerStateUpdated` broadcasts and the
+ * Health arrives through the `playerStateUpdated` broadcasts (sent as it changes) and the
  * maximum comes from the server's public config; the bar renders once both
  * are known, framed in the party's colour over a member of the local
  * player's party. (The controlled player reads their health off the HUD

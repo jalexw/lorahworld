@@ -103,9 +103,12 @@ the loop.
 
 ## Known causes and rules of thumb
 
-- **Per-tick React re-renders.** `playerMoved`, `playerStateUpdated`,
-  `timeSync` and `mobStateUpdated` arrive every server tick (40 Hz, per
-  player / mob) and their stores rebuild entries each time. Never subscribe
+- **Per-tick React re-renders.** `playerMoved`, `timeSync` and
+  `mobStateUpdated` arrive every server tick (40 Hz, per player / mob in
+  range — the server sends only what is near; see `socket-events`), and
+  `playerStateUpdated` whenever a player's state changes (every tick while
+  stamina, health or mana is moving); their stores rebuild entries each
+  time. Never subscribe
   to a whole store (`useStore()` with no selector) or select a per-tick
   entry object: select the action, or primitives (`useShallow` for several).
   `socket.<event>.commit` climbing with player count is the symptom — it

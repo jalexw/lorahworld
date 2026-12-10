@@ -25,6 +25,7 @@ import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { IGameTickStateBroadcaster } from "../IGameTickStateBroadcaster";
 import type { TerrainQueryQueue } from "../terrain-queries";
+import type { BroadcastInterest } from "../interest";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
@@ -59,6 +60,13 @@ export interface IPostTickBroadcastOptions {
   // milliseconds this tick may spend answering queries; unset = answer
   // everything owed this tick
   terrainQueryBudgetMs?: number;
+  // who was in range of whom last tick, each player's range and the states
+  // last sent (the game loop's, kept across ticks; see ../interest/); unset
+  // = a fresh one, which takes everything in range as just come into it
+  interest?: BroadcastInterest;
+  // how far a player's client streams terrain, as its queries showed it
+  // (in chunks); unset = the push radius alone
+  reportedRange?: (uid: string) => number | undefined;
   // invoked whenever broadcasting requires generating a brand new chunk
   onChunkGenerated?: TOnChunkTerrainGenerated;
   // combat happenings from this tick (damage, projectiles, mob deaths)

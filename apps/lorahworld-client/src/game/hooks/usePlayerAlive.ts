@@ -1,10 +1,10 @@
 "use client";
 // usePlayerAlive.ts
 //
-// Whether a player is dead or alive, read off the per-tick playerStateUpdated
-// broadcasts. There is no dedicated "player died" event: the server keeps
-// broadcasting a dead player's state (health 0) every tick until their
-// scheduled respawn lands, when the same broadcast reports full health again.
+// Whether a player is dead or alive, read off the playerStateUpdated
+// broadcasts. There is no dedicated "player died" event: the server sends a
+// player's state whenever it changes, so their death goes out as health 0,
+// and their respawn, when it lands, as full health again.
 
 import usePlayerStatesStore, {
   type PlayerStatesStoreItem,

@@ -40,8 +40,11 @@ export interface IGameServerSocket extends IGameServerEmitter {
 /** The server every client is connected to. `emit` reaches all of them. */
 export interface IGameServer extends IGameServerEmitter {
   on(event: "connection", listener: (socket: IGameServerSocket) => void): unknown;
-  /** Everyone in a room. */
-  to(room: string): IGameServerEmitter;
+  /**
+   * Everyone in a room — or in any of several rooms, each socket once (as
+   * Socket.IO's own `to` takes them: the payload is encoded once for all).
+   */
+  to(room: string | string[]): IGameServerEmitter;
   /** The connected sockets by id (only the root namespace exists). */
   of(namespace: "/"): { readonly sockets: ReadonlyMap<string, IGameServerSocket> };
 }

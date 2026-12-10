@@ -78,7 +78,8 @@ worlds).
 | `tick` | The whole tick (scheduler). |
 | `tick.processInputs`, `tick.simulate`, `tick.portalContacts`, `tick.broadcast` | The tick's phases (`game-tick.ts`). |
 | `sim.*` | One per simulation step (`simulate/simulate.ts`): `playerSpawns`, `players`, `blockBreaking`, `vitals`, `mobs`, `projectiles`, `despawnMobs`, `spawnMobs`, `garrisons`, `dungeon`, `dungeonPortals`, `weather`, `farming`, `droppedItems`. |
-| `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`game-loop/post-tick-broadcast/post-tick-broadcast.ts`: `broadcast-players.ts`, `broadcast-mobs.ts`, the logs' parts). |
+| `broadcast.interest` | Working out who is in range of whom (`game-loop/interest/`, see `game-server`) — players × (players + mobs) a tick. |
+| `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`game-loop/post-tick-broadcast/post-tick-broadcast.ts`: `broadcast-players.ts`, `broadcast-mobs.ts`, the logs' parts). Players and mobs go only to those in range of them, so the main thread's `relay.*` work falls as players spread out. |
 | `terrain.stream`, `terrain.gatherChunks`, `terrain.post` | Chunk streaming (`stream-terrain.ts`): everything, gathering a payload's chunks (and generating misses), packing it and handing it to the main thread (its binaries transferred, the rest a structured clone). |
 | `terrain.answerQueries` | Answering what clients' terrain queries are owed, within the tick's query budget (`game-loop/terrain-queries/`); counters `terrain.queryChunksAnswered`, `terrain.queryChunksDropped` (owed chunks the player walked out of range of). |
 | `terrain.generateChunk` → `terrain.generateSurface`, `terrain.generateBlocks` | Generating a chunk (`TerrainMap`, common). |
@@ -125,6 +126,7 @@ own commit:
 | Every border crossing re-sent the whole 11 × 11 chunk square. | `terrain.gatherChunks` + `terrain.post` 10-30 ms per crossing, 100-750 KB payloads (`terrain.chunksSent` 121 per crossing). | Only chunks entering range are pushed (`terrain`). |
 | Generating the column entering range on the crossing tick. | `terrain.generateBlocks` 1-26 ms on crossing ticks. | Preloading in spare tick time. |
 | A client streaming past the push radius had its terrain queries answered in the tick they arrived, as JSON. | At render distance 14 (`--query-radius=14`): `terrain.gatherChunks` + `terrain.post` 150-500 ms for the 720-chunk spawn query; 30-80 ms crossings into fresh terrain generating the queried 29-chunk column in-tick; 3 MB payloads taking the main thread 20-60 ms to encode. | Owed chunks answered 4 ms a tick (`terrain-queries/`), preloading out to the client's render distance, payloads packed into binary (`terrain`). |
+| Every player's movement and state, and every mob's state, went to the whole world every tick, wherever its players stood: deliveries grew with players × (players + mobs). | The main thread's `relay.playerMoved` / `relay.playerStateUpdated` / `relay.mobStateUpdated` climbing with player count (and clients' `socket.<event>.commit`). | Interest management (`game-loop/interest/`): bodies go only to players in range, a state only when it changes. Ten players 30 chunks apart with 60 mobs: 800 → 70 deliveries a tick; five pairs: 800 → 140; all ten together: 800 → 660. |
 
 Before → after (explored radius 30, 60 s): tick p99 64 → 3 ms, max 96 →
 8 ms, 64 → 0 ticks over budget, payloads 15.8 → 1.5 MB a minute; a real

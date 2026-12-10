@@ -9,7 +9,8 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 /**
- * What the server broadcasts about a player each tick: health and mana with
+ * What the server broadcasts about a player whenever it changes (and to a
+ * client that has just come into range of them): health and mana with
  * their (stat-scaled, so per-player) maximums, the player's stat block,
  * their friction multiplier (1 unless a spell/ability has changed it), the
  * status effects on them (haste, a barrier, water walking…) and their game
@@ -37,7 +38,7 @@ export interface PlayerStatesStore
 
 /**
  * `previous` when it holds exactly the same keys and values as `next`, else
- * `next`. The stat block rides on every tick's broadcast but rarely changes;
+ * `next`. The stat block rides on every state broadcast but rarely changes;
  * keeping its identity lets selectors that read it skip re-rendering.
  */
 export function reuseIfShallowEqual<T extends Record<string, unknown>>(

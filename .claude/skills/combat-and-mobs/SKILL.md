@@ -80,7 +80,7 @@ and `castSpell` (`spell_id`, the focus's `inventory_slot`, yaw + pitch) are
 validated, uid-stamped and queued (see `socket-events`). Everything combat does goes into the combat
 log, which the post-tick broadcast (`game-loop/post-tick-broadcast/`: `broadcast-combat-log.ts`, `broadcast-mobs.ts`, `player-state-event.ts`) turns into `projectileSpawned` /
 `projectileRemoved` / `entityDamaged` / `entityHealed` / `mobStateUpdated` (carrying the mob's `variant_id` when its type has variants) / `mobDespawned`
-and the per-tick `playerStateUpdated` (health + mana with per-player maxima,
+and `playerStateUpdated` (sent when it changes, to the players in range — see `socket-events`; health + mana with per-player maxima,
 the stat block, and `health_regen_remaining` while eaten food is still
 mending the player — see `inventory-and-items`). **Spells and strikes are data, not events**: adding either never adds a
 socket event; a projectile's `scale` (and `gravity`) ride on
@@ -118,8 +118,8 @@ which drops a living player to 0 outright, skipping Defense, and logs an
 they had, so the same death feedback plays); the
 next tick's `scheduleDeadPlayerSpawns` books a respawn `respawn_time` ticks
 out, and until it lands the server keeps broadcasting the dead player's
-`playerStateUpdated` (health 0) and `playerMoved` (the spot they fell) every
-tick, plus `playerSpawnScheduled` with the spawn tick. The respawn arrives
+`playerMoved` (the spot they fell) every tick and its
+`playerStateUpdated` (health 0) to whoever comes into range, plus `playerSpawnScheduled` with the spawn tick. The respawn arrives
 as `playerSpawned` + a full-health state update in the same tick.
 
 The client derives everything from that: `usePlayerIsDead` is "state known

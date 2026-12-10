@@ -59,3 +59,13 @@ export function playerStateEvent(
     ...(game_mode !== DEFAULT_GAME_MODE_ID ? { game_mode } : {}),
   };
 }
+
+/**
+ * What a player state says, without the tick it was taken at: two
+ * fingerprints match exactly when the state has nothing new to tell, so it
+ * need not be sent again to anyone who has it.
+ */
+export function playerStateFingerprint(event: PlayerStateUpdatedEvent): string {
+  const { server_tick: _server_tick, ...content } = event;
+  return JSON.stringify(content);
+}

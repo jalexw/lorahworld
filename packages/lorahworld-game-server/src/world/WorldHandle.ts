@@ -612,11 +612,16 @@ export class WorldHandle {
 
   private relayBroadcast(message: TWorldBroadcastMessage): void {
     // A message stamped with a recipient goes to that player's room only
-    // (e.g. terrain chunk payloads, which are heavy and per-player);
-    // everything else goes to the whole world.
+    // (e.g. terrain chunk payloads, which are heavy and per-player); one
+    // stamped with several to theirs, encoded once for them all (a mob, to
+    // the players in range of it); everything else goes to the whole world.
     const room = message.to_uid
       ? this.opts.server.to(playerRoomName(this.opts.worldId, message.to_uid))
-      : this.opts.server.to(this.opts.roomName);
+      : message.to_uids
+        ? this.opts.server.to(
+            message.to_uids.map((uid: string): string => playerRoomName(this.opts.worldId, uid)),
+          )
+        : this.opts.server.to(this.opts.roomName);
     switch (message.event) {
       case "timeSync":
         room.emit("timeSync", message.payload);
@@ -647,6 +652,9 @@ export class WorldHandle {
         return;
       case "mobDespawned":
         room.emit("mobDespawned", message.payload);
+        return;
+      case "entitiesOutOfRange":
+        room.emit("entitiesOutOfRange", message.payload);
         return;
       case "projectileSpawned":
         room.emit("projectileSpawned", message.payload);

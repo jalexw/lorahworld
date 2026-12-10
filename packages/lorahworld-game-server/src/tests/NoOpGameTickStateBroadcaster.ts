@@ -11,6 +11,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     playerStateUpdated: () => {},
     mobStateUpdated: () => {},
     mobDespawned: () => {},
+    entitiesOutOfRange: () => {},
     projectileSpawned: () => {},
     projectileRemoved: () => {},
     entityDamaged: () => {},

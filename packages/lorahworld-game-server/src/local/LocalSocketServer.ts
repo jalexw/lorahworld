@@ -114,14 +114,16 @@ export class LocalSocketServer implements IGameServer {
     return true;
   }
 
-  public to(room: string): IGameServerEmitter {
+  public to(room: string | string[]): IGameServerEmitter {
+    const rooms: readonly string[] = typeof room === "string" ? [room] : room;
     return {
       emit: <E extends keyof ServerToClientEvents>(
         event: E,
         ...args: Parameters<ServerToClientEvents[E]>
       ): boolean => {
+        // Each socket once, however many of the rooms it is in
         for (const socket of this.socketsById.values()) {
-          if (socket.rooms.has(room)) {
+          if (rooms.some((name: string): boolean => socket.rooms.has(name))) {
             socket.emit(event, ...args);
           }
         }

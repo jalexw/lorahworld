@@ -121,7 +121,8 @@ interface ISavedChunk {
 }
 
 interface IBroadcast {
-  room: string;
+  /** The room emitted to, or the rooms of one emit to several. */
+  room: string | readonly string[];
   event: string;
   payload: unknown;
 }
@@ -149,13 +150,14 @@ function setup(opts?: {
   const namespaceSockets = new Map<string, IFakeSocket>();
 
   const server = {
-    to: (room: string) => ({
+    to: (room: string | string[]) => ({
       emit: (event: string, payload: unknown): void => {
         broadcasts.push({ room, event, payload });
-        // Deliver to the connected sockets currently in the room, like
-        // Socket.IO's adapter would
+        // Deliver to the connected sockets currently in the room (any of
+        // the rooms, each socket once), like Socket.IO's adapter would
+        const rooms: readonly string[] = typeof room === "string" ? [room] : room;
         for (const socket of namespaceSockets.values()) {
-          if (socket.rooms.has(room)) {
+          if (rooms.some((name) => socket.rooms.has(name))) {
             socket.received.push({ event, payload });
           }
         }
@@ -698,6 +700,51 @@ describe("WorldManager", () => {
       event: "playerMoved",
       payload: movement,
     });
+  });
+
+  test("relays a broadcast for several players once, to their rooms together", async () => {
+    const { manager, workers, broadcasts, connectSocket } = setup();
+    const s1 = connectSocket(fakeSocket("s1"));
+    const s2 = connectSocket(fakeSocket("s2"));
+    const s3 = connectSocket(fakeSocket("s3"));
+    const alice = joinReq("alice");
+    const bob = joinReq("bob");
+    await manager.join(s1, alice);
+    await manager.join(s2, bob);
+    await manager.join(s3, joinReq("cara"));
+    await flush();
+
+    const movement: PlayerMovementEvent = {
+      type: "playerMoved",
+      position: [1, 2, 3],
+      velocity: [0, 0, 0],
+      uid: alice.uid,
+      world: DEFAULT_WORLD_ID,
+      server_tick: 5,
+      server_timestamp: 123,
+      last_input_sequence: 0,
+    };
+    workers[0]!.emit({
+      type: "broadcast",
+      event: "playerMoved",
+      payload: movement,
+      to_uids: [alice.uid, bob.uid],
+    });
+
+    const relayed = broadcasts.filter((b) => b.event === "playerMoved");
+    expect(relayed).toEqual([
+      {
+        room: [
+          `world:${DEFAULT_WORLD_ID}:player:${alice.uid}`,
+          `world:${DEFAULT_WORLD_ID}:player:${bob.uid}`,
+        ],
+        event: "playerMoved",
+        payload: movement,
+      },
+    ]);
+    const heard = (socket: IFakeSocket): boolean =>
+      socket.received.some((r) => r.event === "playerMoved");
+    expect([heard(s1), heard(s2), heard(s3)]).toEqual([true, true, false]);
   });
 
   test("closeWorld drops every socket, tears the worker down, and reports the kicked sockets", async () => {

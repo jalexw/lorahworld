@@ -12,6 +12,7 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { IGameLoopProfiler } from "./IGameLoopProfiler";
 import { paceNextTick } from "./tick-pacing";
 import type { TerrainQueryQueue } from "./terrain-queries";
+import type { BroadcastInterest } from "./interest";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -51,6 +52,9 @@ export interface IScheduleNextTick {
   // answering them (see terrain-queries/); unset = answered in full
   terrain_query_queue?: TerrainQueryQueue;
   terrain_query_budget_ms?: number;
+  // Who was in range of whom last tick (see interest/); unset = a fresh one
+  // each tick
+  broadcast_interest?: BroadcastInterest;
 }
 
 export function scheduleNextTick(opts: IScheduleNextTick): void {
@@ -103,6 +107,7 @@ export function scheduleNextTick(opts: IScheduleNextTick): void {
       chunk_preload_budget_ms: opts.chunk_preload_budget_ms,
       terrain_query_queue: opts.terrain_query_queue,
       terrain_query_budget_ms: opts.terrain_query_budget_ms,
+      broadcast_interest: opts.broadcast_interest,
     });
     const tickResult = profiler ? profiler.measure("tick", runTick) : runTick();
     profiler?.endTick(tickResult.state);

@@ -8,6 +8,7 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { TGameTickInput } from "./TGameTickInput";
 import type { TerrainQueryQueue } from "./terrain-queries";
+import type { BroadcastInterest } from "./interest";
 
 export interface IGameTickRunOptions {
   inputs: readonly TGameTickInput[];
@@ -38,4 +39,8 @@ export interface IGameTickRunOptions {
   // Milliseconds a tick may spend answering terrain queries; unset = every
   // query is answered in full in the tick it arrives in (tests)
   terrain_query_budget_ms?: number;
+  // Who was in range of whom, kept across ticks by the game loop so each
+  // player is sent only what is near them (see interest/); unset = a fresh
+  // one each tick, which sends every player's state every tick (tests)
+  broadcast_interest?: BroadcastInterest;
 }

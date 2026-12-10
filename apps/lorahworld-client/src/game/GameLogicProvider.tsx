@@ -20,6 +20,7 @@ import useSyncLocalPlayerMovementEffects from "@/game/hooks/useSyncLocalPlayerMo
 import useSyncLocalPlayerMovementMode from "@/game/hooks/useSyncLocalPlayerMovementMode";
 import useSyncLocalPlayerCollisionBody from "@/game/hooks/useSyncLocalPlayerCollisionBody";
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
+import useHandleEntitiesOutOfRangeEvent from "@/game/hooks/useHandleEntitiesOutOfRangeEvent";
 import useHandleSpellEffectEvents from "@/game/hooks/useHandleSpellEffectEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
 import useHandleMapEditedEvent from "@/game/hooks/useHandleMapEditedEvent";
@@ -70,6 +71,7 @@ function GameLogicAfterControllerConnected({
   useSyncLocalPlayerCollisionBody();
   useSyncLocalPlayerMovementMode();
   useHandleCombatEvents();
+  useHandleEntitiesOutOfRangeEvent();
   useHandleSpellEffectEvents();
   useHandleBlockUpdateEvents();
   useHandleMapEditedEvent();

@@ -230,6 +230,10 @@ function gameTick({
     terrainQueries: opts.terrain_queries ?? [],
     terrainQueryQueue,
     terrainQueryBudgetMs: opts.terrain_query_budget_ms,
+    interest: opts.broadcast_interest,
+    // A client streaming farther than the push radius sees mobs and
+    // players as far out as its terrain reaches
+    reportedRange: (uid: string): number | undefined => terrainQueryQueue.queryRadius(uid),
     onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
     combatLog: [...inputCombatLog, ...simulateCombatLog],
     blockEdits,

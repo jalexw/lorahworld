@@ -5,7 +5,7 @@
 // the main thread, which relays it to the world's room (see WorldHandle). The
 // payloads are exactly what the main thread passes to `emit`.
 
-import type { IGameTickStateBroadcaster } from "@/game-loop";
+import type { IGameTickStateBroadcaster, TBroadcastAudience } from "@/game-loop";
 import type {
   AnnouncePlayerJoinedServerEvent,
   AnnouncePlayerSpawnedEvent,
@@ -15,6 +15,7 @@ import type {
   AnnouncePlayerJoinedWorldEvent,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
+  AnnounceEntitiesOutOfRangeEvent,
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
@@ -58,6 +59,14 @@ import {
 import type { TWorldBroadcastMessage } from "./world-messages";
 import { countPerfEvent } from "@lorahworld/common/Perf";
 
+/** Where a message for an audience goes: one player's room, several players' rooms, or the world (neither). */
+function routeTo(audience: TBroadcastAudience | undefined): Pick<TWorldBroadcastMessage, "to_uid" | "to_uids"> {
+  if (audience === undefined) {
+    return {};
+  }
+  return typeof audience === "string" ? { to_uid: audience } : { to_uids: audience };
+}
+
 /** Sends a message (and the buffers it hands over) to whoever runs the world. */
 export type TPostWorldBroadcast = (
   message: TWorldBroadcastMessage,
@@ -92,8 +101,8 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     });
   }
 
-  public playerMoved(e: PlayerMovementEvent, to_uid?: string): void {
-    this.post({ type: "broadcast", event: "playerMoved", payload: e, to_uid });
+  public playerMoved(e: PlayerMovementEvent, audience?: TBroadcastAudience): void {
+    this.post({ type: "broadcast", event: "playerMoved", payload: e, ...routeTo(audience) });
   }
 
   public playerLeft(uid: string, server_tick: number): void {
@@ -119,18 +128,23 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     return;
   }
 
-  public playerStateUpdated(e: PlayerStateUpdatedEvent): void {
-    this.post({ type: "broadcast", event: "playerStateUpdated", payload: e });
+  public playerStateUpdated(e: PlayerStateUpdatedEvent, audience?: TBroadcastAudience): void {
+    this.post({ type: "broadcast", event: "playerStateUpdated", payload: e, ...routeTo(audience) });
     return;
   }
 
-  public mobStateUpdated(e: AnnounceMobStateEvent): void {
-    this.post({ type: "broadcast", event: "mobStateUpdated", payload: e });
+  public mobStateUpdated(e: AnnounceMobStateEvent, audience?: TBroadcastAudience): void {
+    this.post({ type: "broadcast", event: "mobStateUpdated", payload: e, ...routeTo(audience) });
     return;
   }
 
   public mobDespawned(e: AnnounceMobDespawnedEvent): void {
     this.post({ type: "broadcast", event: "mobDespawned", payload: e });
+    return;
+  }
+
+  public entitiesOutOfRange(e: AnnounceEntitiesOutOfRangeEvent, to_uid: string): void {
+    this.post({ type: "broadcast", event: "entitiesOutOfRange", payload: e, to_uid });
     return;
   }
 

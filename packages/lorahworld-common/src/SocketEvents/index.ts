@@ -238,6 +238,9 @@ export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
 export { createAnnounceMobDespawnedEventSchema } from './AnnounceMobDespawnedEvent';
 export type { AnnounceMobDespawnedEvent } from './AnnounceMobDespawnedEvent';
 
+export { createAnnounceEntitiesOutOfRangeEventSchema } from './AnnounceEntitiesOutOfRangeEvent';
+export type { AnnounceEntitiesOutOfRangeEvent } from './AnnounceEntitiesOutOfRangeEvent';
+
 export { createAnnounceProjectileSpawnedEventSchema } from './AnnounceProjectileSpawnedEvent';
 export type { AnnounceProjectileSpawnedEvent } from './AnnounceProjectileSpawnedEvent';
 

@@ -14,6 +14,7 @@ import type {
   AnnounceWorldPlayerListEvent,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
+  AnnounceEntitiesOutOfRangeEvent,
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
@@ -43,23 +44,37 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
+/**
+ * Who a broadcast goes to: one player (their uid), several (their uids —
+ * the payload is still encoded once), or, when absent, the whole world.
+ */
+export type TBroadcastAudience = string | readonly string[];
+
 export interface IGameTickStateBroadcaster {
   timeSync(e: WorldTimeSyncEvent): void;
   playerJoinedWorld(e: AnnouncePlayerJoinedWorldEvent): void;
   /**
-   * Where a player is goes to the whole world, except for a player nobody
-   * else may see (a spectator, see @/GameModes): to their room (`to_uid`)
-   * alone.
+   * Where a player is goes to the players in range of them (see
+   * game-loop/interest/), or to them alone when nobody else may see them
+   * (a spectator, see @/GameModes); absent, to the whole world.
    */
-  playerMoved(e: PlayerMovementEvent, to_uid?: string): void;
+  playerMoved(e: PlayerMovementEvent, audience?: TBroadcastAudience): void;
   playerLeft(uid: string, server_tick: number): void;
   worldPlayerList(e: AnnounceWorldPlayerListEvent): void;
   /** Like playerMoved: an unseen player's spawn goes to their room (`to_uid`) alone. */
   playerSpawned(e: AnnouncePlayerSpawnedEvent, to_uid?: string): void;
   playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent, to_uid?: string): void;
-  playerStateUpdated(e: PlayerStateUpdatedEvent): void;
-  mobStateUpdated(e: AnnounceMobStateEvent): void;
+  /**
+   * A player's health, mana, stats and effects: to the players in range of
+   * them when it changes, and to those who just came into range when it has
+   * not; absent, to the whole world.
+   */
+  playerStateUpdated(e: PlayerStateUpdatedEvent, audience?: TBroadcastAudience): void;
+  /** A mob's state, every tick, to the players in range of it; absent, to the whole world. */
+  mobStateUpdated(e: AnnounceMobStateEvent, audience?: TBroadcastAudience): void;
   mobDespawned(e: AnnounceMobDespawnedEvent): void;
+  /** The players and mobs that went out of a player's range this tick: only ever to that player. */
+  entitiesOutOfRange(e: AnnounceEntitiesOutOfRangeEvent, to_uid: string): void;
   projectileSpawned(e: AnnounceProjectileSpawnedEvent): void;
   projectileRemoved(e: AnnounceProjectileRemovedEvent): void;
   entityDamaged(e: AnnounceEntityDamagedEvent): void;

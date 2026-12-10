@@ -8,6 +8,7 @@ import { usePlayerIsDead } from "@/game/hooks/usePlayerAlive";
 import usePlayerHasSpawned from "@/game/hooks/usePlayerHasSpawned";
 import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import useLatestServerTick from "@/game/hooks/useLatestServerTick";
 import {
   formatRespawnCountdown,
   getRespawnCountdown,
@@ -29,12 +30,23 @@ interface RespawnTimerProps {
   uid: string;
 }
 
+/** The world's clock, else the tick of the player's state as last sent. */
+function currentServerTick(readLatestServerTick: () => number | null, uid: string): number | null {
+  return (
+    readLatestServerTick() ??
+    usePlayerStatesStore.getState().player_states[uid]?.server_tick ??
+    null
+  );
+}
+
 /**
  * "Respawning in N seconds", ticking down to the player's scheduled respawn.
  * The spawn tick comes from the per-tick `playerSpawnScheduled` announcement
- * and "now" from the latest `playerStateUpdated` tick, read on an interval
- * so only the displayed second re-renders. Until the server has scheduled
- * the respawn (the tick after death) it shows a holding line instead.
+ * and "now" from the world's latest `timeSync` (the player's own state is
+ * sent only when it changes, and a dead player's does not), read on an
+ * interval so only the displayed second re-renders. Until the server has
+ * scheduled the respawn (the tick after death) it shows a holding line
+ * instead.
  */
 function RespawnTimer({ uid }: RespawnTimerProps): ReactNode {
   // The tickrate comes from the server config the HUD already fetched
@@ -46,12 +58,11 @@ function RespawnTimer({ uid }: RespawnTimerProps): ReactNode {
   const spawnTick: number | null = usePlayerSpawnDetailsStore(
     (store) => store.player_spawn_details[uid]?.spawn_time ?? null,
   );
+  const readLatestServerTick = useLatestServerTick();
   const [countdown, setCountdown] = useState<RespawnCountdown>(() =>
     getRespawnCountdown({
       spawn_tick: spawnTick,
-      server_tick:
-        usePlayerStatesStore.getState().player_states[uid]?.server_tick ??
-        null,
+      server_tick: currentServerTick(readLatestServerTick, uid),
       tickrate,
     }),
   );
@@ -60,9 +71,7 @@ function RespawnTimer({ uid }: RespawnTimerProps): ReactNode {
     function refresh(): void {
       const next: RespawnCountdown = getRespawnCountdown({
         spawn_tick: spawnTick,
-        server_tick:
-          usePlayerStatesStore.getState().player_states[uid]?.server_tick ??
-          null,
+        server_tick: currentServerTick(readLatestServerTick, uid),
         tickrate,
       });
       setCountdown((previous: RespawnCountdown) =>
@@ -75,7 +84,7 @@ function RespawnTimer({ uid }: RespawnTimerProps): ReactNode {
     refresh();
     const interval = setInterval(refresh, COUNTDOWN_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [uid, spawnTick, tickrate]);
+  }, [uid, spawnTick, tickrate, readLatestServerTick]);
 
   return (
     <p

@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/game-server",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",

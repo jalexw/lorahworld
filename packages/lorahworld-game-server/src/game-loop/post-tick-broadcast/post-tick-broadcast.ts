@@ -2,10 +2,11 @@
 //
 // After each tick, turn the world's final state and the logs drained from
 // the builder into socket events, part by part (one module each in this
-// folder), always in this order: who is in the world and its clock, where
-// everyone is, the mobs, the logs, the catch-up for arrivals, spawns, and
-// last the terrain. The `broadcast.*` spans are what the server profiler
-// reports (see the `server-performance` skill).
+// folder), always in this order: who is in the world and its clock, who is
+// in range of whom (../interest/), where everyone is, the mobs, what went
+// out of range, the logs, the catch-up for arrivals, spawns, and last the
+// terrain. The `broadcast.*` spans are what the server profiler reports
+// (see the `server-performance` skill).
 
 import { measurePerfSpan } from "@lorahworld/common/Perf";
 import streamTerrain from "../stream-terrain";
@@ -19,6 +20,8 @@ import {
 import { broadcastTime } from "./broadcast-time";
 import { broadcastPlayers } from "./broadcast-players";
 import { broadcastMobStates } from "./broadcast-mobs";
+import { broadcastOutOfRange } from "./broadcast-out-of-range";
+import { BroadcastInterest, type IInterestUpdate } from "../interest";
 import { broadcastCombatLog } from "./broadcast-combat-log";
 import { broadcastBlockEdits } from "./broadcast-block-edits";
 import { broadcastInventoryLog } from "./broadcast-inventory-log";
@@ -45,8 +48,20 @@ export default function postTickBroadcast(options: IPostTickBroadcastOptions): v
     announcePlayerJoinedWorld(ctx, uid);
   }
 
-  measurePerfSpan("broadcast.players", (): void => broadcastPlayers(ctx));
-  measurePerfSpan("broadcast.mobs", (): void => broadcastMobStates(ctx));
+  // Who is in range of whom: each player hears only of the players and
+  // mobs near them (and their party), and forgets what went out of range
+  const memory: BroadcastInterest = options.interest ?? new BroadcastInterest();
+  const interest: IInterestUpdate = measurePerfSpan("broadcast.interest", () =>
+    memory.advance({
+      state,
+      chunk_size: options.config.chunk_size,
+      base_range: options.config.chunk_render_distance,
+      reportedRange: options.reportedRange ?? ((): undefined => undefined),
+    }),
+  );
+  measurePerfSpan("broadcast.players", (): void => broadcastPlayers(ctx, interest, memory));
+  measurePerfSpan("broadcast.mobs", (): void => broadcastMobStates(ctx, interest));
+  broadcastOutOfRange(ctx, interest);
 
   const tutorial = createTutorialBroadcasts(ctx);
   const npcs = createNpcBroadcasts(ctx);

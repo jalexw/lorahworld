@@ -10,6 +10,7 @@ import ServerConfigLoader from "@/tests/test-config";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import type { TBroadcastAudience } from "./IGameTickStateBroadcaster";
 import type { WorldJoinRequest } from "@lorahworld/common/SocketEvents";
 import type { TGameTickInput } from "./TGameTickEvaluator";
 import {
@@ -64,7 +65,7 @@ function twoPlayers(): ILorahworldServerGameState {
 }
 
 function tick(state: ILorahworldServerGameState, inputs: TGameTickInput[]) {
-  const moved: { event: PlayerMovementEvent; to_uid: string | undefined }[] = [];
+  const moved: { event: PlayerMovementEvent; to_uid: TBroadcastAudience | undefined }[] = [];
   const states: PlayerStateUpdatedEvent[] = [];
   const results: TAdminPlayerCommandResult[] = [];
   const result = gameTick({

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@schemavaults/ui";
 import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import useLatestServerTick from "@/game/hooks/useLatestServerTick";
 import {
   buildStatusEffectChips,
   getStatusEffectChipsKey,
@@ -72,7 +73,8 @@ function StatusEffectChip({ chip }: { chip: IStatusEffectChip }): ReactNode {
  * a barrier, the damage it can still absorb. Subscribes only to the effect
  * list (whose identity the store keeps while it is unchanged) and reads the
  * server tick on an interval, so it re-renders when a shown second changes
- * rather than on every broadcast. Renders nothing with no effect on.
+ * rather than on every broadcast; the tick is the world's (its time sync).
+ * Renders nothing with no effect on.
  */
 export function StatusEffectBar({ uid }: StatusEffectBarProps): ReactNode {
   const effects = usePlayerStatesStore((state) => state.player_states[uid]?.status_effects);
@@ -80,13 +82,19 @@ export function StatusEffectBar({ uid }: StatusEffectBarProps): ReactNode {
     (store) => store.gameConfig?.tickrate ?? null,
   );
   const [chips, setChips] = useState<readonly IStatusEffectChip[]>([]);
+  const readLatestServerTick = useLatestServerTick();
 
   useEffect(() => {
     let shown: string | null = null;
     function refresh(): void {
       const next: IStatusEffectChip[] = buildStatusEffectChips({
         effects,
-        server_tick: usePlayerStatesStore.getState().player_states[uid]?.server_tick ?? null,
+        // The world's clock, else the player state's tick (sent only when
+        // the state changes, so no clock of its own)
+        server_tick:
+          readLatestServerTick() ??
+          usePlayerStatesStore.getState().player_states[uid]?.server_tick ??
+          null,
         tickrate,
       });
       const key: string = getStatusEffectChipsKey(next);
@@ -101,7 +109,7 @@ export function StatusEffectBar({ uid }: StatusEffectBarProps): ReactNode {
     }
     const interval = setInterval(refresh, STATUS_EFFECT_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [uid, effects, tickrate]);
+  }, [uid, effects, tickrate, readLatestServerTick]);
 
   if (chips.length === 0) {
     return null;

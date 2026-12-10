@@ -1,7 +1,8 @@
 // broadcast-mobs.ts
 //
 // The mobs' part of the broadcast (the `broadcast.mobs` span): every live
-// mob's state to the world, every tick (`mobStateUpdated`).
+// mob's state, every tick (`mobStateUpdated`), to the players in range of
+// it (see ../interest/) — a mob nobody is near goes unsent.
 
 import type { AnnounceMobStateEvent } from "@lorahworld/common/SocketEvents";
 import {
@@ -9,6 +10,7 @@ import {
   isMobShorn,
   type ServerMobState,
 } from "@lorahworld/common/Combat";
+import { audienceFor, type IInterestUpdate } from "../interest";
 import type { IBroadcastContext } from "./broadcast-context";
 
 type TMobStamp = Pick<IBroadcastContext, "world_id" | "server_tick" | "timestamp">;
@@ -39,8 +41,14 @@ export function mobStateEvent(
   };
 }
 
-export function broadcastMobStates(ctx: TMobStamp & Pick<IBroadcastContext, "broadcaster" | "state">): void {
+export function broadcastMobStates(
+  ctx: TMobStamp & Pick<IBroadcastContext, "broadcaster" | "state" | "users">,
+  interest: Pick<IInterestUpdate, "mobAudiences">,
+): void {
   for (const mob of Object.values(ctx.state.mobs)) {
-    ctx.broadcaster.mobStateUpdated(mobStateEvent(mob, ctx));
+    const audience = audienceFor(interest.mobAudiences.get(mob.mob_id), ctx.users);
+    if (audience !== null) {
+      ctx.broadcaster.mobStateUpdated(mobStateEvent(mob, ctx), audience);
+    }
   }
 }

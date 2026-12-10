@@ -56,6 +56,7 @@ import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 import type { IGameLoopProfiler } from "./IGameLoopProfiler";
 import { DEFAULT_CHUNK_PRELOAD_BUDGET_MS } from "./preload-chunks";
 import { DEFAULT_TERRAIN_QUERY_BUDGET_MS, TerrainQueryQueue } from "./terrain-queries";
+import { BroadcastInterest } from "./interest";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -143,6 +144,8 @@ export class GameLoop implements IGameLoop {
   private readonly terrainQueryBudgetMs: number;
   // The chunks clients asked for that ticks have not sent yet
   private readonly owedTerrain = new TerrainQueryQueue();
+  // Who is in range of whom, from tick to tick (see interest/)
+  private readonly broadcastInterest = new BroadcastInterest();
 
   public constructor({
     broadcaster,
@@ -375,6 +378,7 @@ export class GameLoop implements IGameLoop {
       chunk_preload_budget_ms: this.chunkPreloadBudgetMs,
       terrain_query_queue: this.owedTerrain,
       terrain_query_budget_ms: this.terrainQueryBudgetMs,
+      broadcast_interest: this.broadcastInterest,
     });
   }
 

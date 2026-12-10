@@ -3,7 +3,7 @@
 // The pure math behind the death overlay's respawn timer. The server
 // schedules a dead player's respawn for a future tick and announces it every
 // tick (`playerSpawnScheduled`, kept in usePlayerSpawnDetailsStore); the
-// per-tick `playerStateUpdated` broadcast carries the current server tick.
+// world's per-tick `timeSync` carries the current server tick.
 // The countdown is the gap between the two, in real seconds at the server's
 // tickrate.
 

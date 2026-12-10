@@ -26,6 +26,7 @@ import type {
   ChestTransferRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
+  AnnounceEntitiesOutOfRangeEvent,
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
@@ -355,9 +356,11 @@ export type TMainToWorkerMessage =
  * When `to_uid` is set the main thread emits to that player's room (see
  * room-names.ts) instead of the whole world — used for terrain chunk
  * payloads, which are heavy and only relevant to the player they were
- * gathered for.
+ * gathered for. When `to_uids` is set it emits once to those players' rooms
+ * together — the players in range of a mob or another player (see
+ * game-loop/interest/). Neither set: the whole world.
  */
-export type TWorldBroadcastMessage = { to_uid?: string } & (
+export type TWorldBroadcastMessage = { to_uid?: string; to_uids?: readonly string[] } & (
   | { type: "broadcast"; event: "timeSync"; payload: WorldTimeSyncEvent }
   | { type: "broadcast"; event: "playerJoinedWorld"; payload: AnnouncePlayerJoinedWorldEvent }
   | { type: "broadcast"; event: "playerMoved"; payload: PlayerMovementEvent }
@@ -372,6 +375,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "playerStateUpdated"; payload: PlayerStateUpdatedEvent }
   | { type: "broadcast"; event: "mobStateUpdated"; payload: AnnounceMobStateEvent }
   | { type: "broadcast"; event: "mobDespawned"; payload: AnnounceMobDespawnedEvent }
+  | { type: "broadcast"; event: "entitiesOutOfRange"; payload: AnnounceEntitiesOutOfRangeEvent }
   | { type: "broadcast"; event: "projectileSpawned"; payload: AnnounceProjectileSpawnedEvent }
   | { type: "broadcast"; event: "projectileRemoved"; payload: AnnounceProjectileRemovedEvent }
   | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }

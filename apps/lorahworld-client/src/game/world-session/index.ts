@@ -1,4 +1,5 @@
 export { clearWorldScopedStores } from "./clear-world-scoped-stores";
+export { forgetEntitiesOutOfRange } from "./forget-out-of-range";
 export {
   beginWorldSession,
   isWorldJoinedForPlayer,

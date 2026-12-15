@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from "re
 import {
   Button,
   Dialog,
-  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
 import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
+import GameDialogClose from "@/game/hud/dialog/GameDialogClose";
 import {
   SKILL_TREE_CATEGORY_NAMES,
   getSkillPointsAvailable,
@@ -164,9 +164,9 @@ export default function SkillsDialog(): ReactElement {
           >
             Reset {view.tree.display_name} ({view.points_spent} spent)
           </Button>
-          <DialogClose asChild>
+          <GameDialogClose asChild>
             <Button className="hover:cursor-pointer pointer-events-auto">Close</Button>
-          </DialogClose>
+          </GameDialogClose>
         </DialogFooter>
       </GameDialogContent>
     </Dialog>

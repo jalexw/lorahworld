@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from "re
 import {
   Button,
   Dialog,
-  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -12,6 +11,7 @@ import {
 } from "@schemavaults/ui";
 import type { CraftingCategoryId } from "@lorahworld/common/Crafting";
 import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
+import GameDialogClose from "@/game/hud/dialog/GameDialogClose";
 import useCraftingDialogStore from "@/stores/useCraftingDialogStore";
 import useInventoryStore from "@/stores/useInventoryStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
@@ -117,9 +117,9 @@ export default function CraftingDialog(): ReactElement {
           ))}
         </ul>
         <DialogFooter>
-          <DialogClose asChild>
+          <GameDialogClose asChild>
             <Button className="pointer-events-auto hover:cursor-pointer">Close</Button>
-          </DialogClose>
+          </GameDialogClose>
         </DialogFooter>
       </GameDialogContent>
     </Dialog>

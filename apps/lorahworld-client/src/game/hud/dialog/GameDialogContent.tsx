@@ -1,8 +1,10 @@
 "use client";
 
 import type { ComponentProps, ReactElement } from "react";
-import { Button, cn, DialogClose, DialogContent } from "@schemavaults/ui";
+import { Button, cn, DialogContent } from "@schemavaults/ui";
 import { X } from "lucide-react";
+import { requestGamePointerLock } from "@/game/controls/game-canvas-pointer-lock";
+import GameDialogClose from "./GameDialogClose";
 
 /**
  * Where the close button sits: 0.75rem in from the dialog's top-right
@@ -27,20 +29,35 @@ const CLOSE_BUTTON_POSITION: string = cn(
  * touch screen no way to close the map (no Escape key, no backdrop to tap).
  * This hides it and draws a close button the size of the touch menu row's
  * buttons, kept clear of the safe area.
+ *
+ * Closing a dialog with a click — that button, a footer's Close
+ * (`GameDialogClose`) or a click outside the dialog — hands the mouse back
+ * to looking around: the click is the gesture the browser asks for before
+ * it locks the pointer. Escape closes it too but leaves the mouse free.
  */
 export default function GameDialogContent({
   className,
   children,
+  onInteractOutside,
   ...props
 }: ComponentProps<typeof DialogContent>): ReactElement {
   return (
     <DialogContent
       // The library appends its close button as the content's last child
       className={cn("[&>button:last-child:not([data-game-dialog-close])]:hidden", className)}
+      onInteractOutside={(event): void => {
+        onInteractOutside?.(event);
+        // Called before the dialog dismisses itself, after Radix has
+        // declined to for a right (or ctrl-) click and for focus moving
+        // out of a modal: whatever is not prevented by now closes it
+        if (!event.defaultPrevented && event.detail.originalEvent.type === "pointerdown") {
+          requestGamePointerLock();
+        }
+      }}
       {...props}
     >
       {children}
-      <DialogClose asChild>
+      <GameDialogClose asChild>
         <Button
           variant="ghost"
           size="icon"
@@ -53,7 +70,7 @@ export default function GameDialogContent({
           <X className="h-5 w-5" />
           <span className="sr-only">Close</span>
         </Button>
-      </DialogClose>
+      </GameDialogClose>
     </DialogContent>
   );
 }

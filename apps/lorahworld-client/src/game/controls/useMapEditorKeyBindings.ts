@@ -6,6 +6,7 @@ import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
 import { isAimEngaged } from "@/game/controls/aim-engaged";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
+import { toggleMenuDialog } from "@/game/controls/menu-dialog-toggles";
 import { mapEditorKeyAction } from "@/game/map-editor/map-editor-keys";
 import { aimedBlockType } from "@/game/map-editor/map-editor-block-edits";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
@@ -15,7 +16,8 @@ import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
  * 1-3 pick the tool, R turns the prefab, [ and ] size the brush — and a
  * middle click, which picks the block under the crosshair into the
  * palette. Only while the local player's game mode edits the map; the
- * panel's key will not open it over another menu dialog.
+ * panel's key will not open it over another menu dialog, and closing the
+ * panel with it takes the mouse back to looking around.
  */
 export default function useMapEditorKeyBindings(uid: string): void {
   useEffect(() => {
@@ -29,14 +31,9 @@ export default function useMapEditorKeyBindings(uid: string): void {
       }
       const editor = useMapEditorStore.getState();
       if (action.kind === "toggle_panel") {
-        if (isMenuDialogOpen("mapEditor")) {
-          return;
+        if (toggleMenuDialog("mapEditor")) {
+          event.preventDefault();
         }
-        event.preventDefault();
-        if (!editor.open && document.pointerLockElement) {
-          document.exitPointerLock();
-        }
-        editor.togglePanel();
         return;
       }
       if (isMenuDialogOpen()) {

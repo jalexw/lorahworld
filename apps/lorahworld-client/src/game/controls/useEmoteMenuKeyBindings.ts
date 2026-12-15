@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import useEmoteMenuStore from "@/stores/useEmoteMenuStore";
-import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
+import { toggleMenuDialog } from "@/game/controls/menu-dialog-toggles";
 
 /**
- * G opens (and closes) the emote menu, freeing the mouse while it is open.
- * Like the other menu dialogs it will not open over another one.
+ * G opens (and closes) the emote menu, freeing the mouse while it is open
+ * and taking it back to looking around as G closes it (see
+ * `menu-dialog-toggles.ts`). Like the other menu dialogs it will not open
+ * over another one.
  */
 export default function useEmoteMenuKeyBindings(): void {
   useEffect(() => {
@@ -15,15 +16,9 @@ export default function useEmoteMenuKeyBindings(): void {
       if (event.code !== "KeyG" || isKeyboardClaimedElsewhere(event)) {
         return;
       }
-      if (isMenuDialogOpen("emotes")) {
-        return;
+      if (toggleMenuDialog("emotes")) {
+        event.preventDefault();
       }
-      event.preventDefault();
-      const menu = useEmoteMenuStore.getState();
-      if (!menu.open && document.pointerLockElement) {
-        document.exitPointerLock();
-      }
-      menu.toggleEmotes();
     }
 
     window.addEventListener("keydown", handleKeyDown);

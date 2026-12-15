@@ -4,7 +4,6 @@ import { useCallback, useMemo, type ReactElement } from "react";
 import {
   Button,
   cn,
-  DialogClose,
   Dialog,
   DialogDescription,
   DialogFooter,
@@ -12,6 +11,7 @@ import {
   DialogTitle,
 } from "@schemavaults/ui";
 import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
+import GameDialogClose from "@/game/hud/dialog/GameDialogClose";
 import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
@@ -43,8 +43,11 @@ import useChestDialogDrag from "./useChestDialogDrag";
  * come back on its block (every `blockUpdated`), the inventory as
  * `inventoryUpdated`, and the grids re-render from those. Like the
  * inventory menu it frees the mouse and pauses the game's controls while
- * open (see `menu-dialogs.ts`); Escape closes it, and it closes itself if
- * the chest goes, the player moves out of reach or dies.
+ * open (see `menu-dialogs.ts`). The inventory key (I), a Close button or a
+ * click outside closes it and takes the mouse back to looking around
+ * (`menu-dialog-toggles.ts`, `GameDialogContent`); Escape closes it and
+ * leaves the mouse free. It closes itself if the chest goes, the player
+ * moves out of reach or dies.
  */
 export default function ChestDialog(): ReactElement {
   useChestDialogAutoClose();
@@ -112,7 +115,7 @@ export default function ChestDialog(): ReactElement {
           <DialogTitle className="font-display tracking-wide">{title}</DialogTitle>
           <DialogDescription>
             Click a stack in the chest to take it, or one of yours to put it
-            in — or drag it onto the slot it should go in. Press Esc to close.
+            in — or drag it onto the slot it should go in. Press I or Esc to close.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
@@ -172,9 +175,9 @@ export default function ChestDialog(): ReactElement {
           >
             Take all
           </Button>
-          <DialogClose asChild>
+          <GameDialogClose asChild>
             <Button className="pointer-events-auto hover:cursor-pointer">Close</Button>
-          </DialogClose>
+          </GameDialogClose>
         </DialogFooter>
       </GameDialogContent>
       <InventoryDragGhost item={dragItem} ghostRef={ghostRef} />

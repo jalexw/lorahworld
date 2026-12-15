@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactElement } from "react";
-import { Button, DialogClose, DialogFooter } from "@schemavaults/ui";
+import { Button, DialogFooter } from "@schemavaults/ui";
+import GameDialogClose from "@/game/hud/dialog/GameDialogClose";
 
 export interface InventoryDialogFooterProps {
   /** Whether a stack is picked up, so there is something to drop. */
@@ -39,11 +40,11 @@ export default function InventoryDialogFooter({
           Drop stack
         </Button>
       </div>
-      <DialogClose asChild>
+      <GameDialogClose asChild>
         <Button className="hover:cursor-pointer pointer-events-auto">
           Close
         </Button>
-      </DialogClose>
+      </GameDialogClose>
     </DialogFooter>
   );
 }

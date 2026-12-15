@@ -4,13 +4,13 @@ import type { ReactElement } from "react";
 import {
   Button,
   Dialog,
-  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
 import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
+import GameDialogClose from "@/game/hud/dialog/GameDialogClose";
 import useMapEditorStore, { MAP_EDITOR_TOOLS, type MapEditorTool } from "@/stores/useMapEditorStore";
 import MapEditorPalette from "./MapEditorPalette";
 import MapEditorPrefabList from "./MapEditorPrefabList";
@@ -65,9 +65,9 @@ export default function MapEditorDialog(): ReactElement {
         </div>
         <Pane />
         <DialogFooter>
-          <DialogClose asChild>
+          <GameDialogClose asChild>
             <Button className="pointer-events-auto hover:cursor-pointer">Close</Button>
-          </DialogClose>
+          </GameDialogClose>
         </DialogFooter>
       </GameDialogContent>
     </Dialog>

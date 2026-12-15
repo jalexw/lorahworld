@@ -3,9 +3,13 @@
 // game-canvas-pointer-lock.ts
 //
 // Taking the pointer lock back for the game canvas from outside it: when a
-// conversation with an NPC ends on a reply the player clicked, the mouse
-// goes straight back to looking around (the click is the user gesture the
-// browser asks for), instead of waiting for another click on the canvas.
+// conversation with an NPC ends on a reply the player clicked, or a menu
+// dialog is closed with its key (menu-dialog-toggles.ts), its Close button
+// or a click outside it (GameDialogClose, GameDialogContent), the mouse
+// goes straight back to looking around instead of waiting for another
+// click on the canvas. Only from inside that click's or key's handler: the
+// browser locks the pointer only on a user gesture — a recent click or key
+// press, never Escape — even after the page released the lock itself.
 // The canvas registers itself (usePointerLockMouseLook).
 
 import useTouchControlsStore from "@/stores/useTouchControlsStore";

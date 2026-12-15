@@ -47,7 +47,6 @@ export function useGameLoop(): void {
   const debug: boolean = useDebug();
   const { getKeys } = useKeyboardInput();
   const { handleMovement } = useMovementControls();
-  const gameMenu = useGameMenuOpenStore();
   const uid: string = useActiveUserUid();
 
   // Runs inside the render loop, ahead of the character transforms and the
@@ -73,6 +72,10 @@ export function useGameLoop(): void {
     );
 
     const escape: boolean = isEscapeKeyPressed(keys);
+
+    // Read fresh each frame, never subscribed: the scene calls this hook,
+    // and a re-render there re-renders the whole world
+    const gameMenu = useGameMenuOpenStore.getState();
 
     // Chat state is read fresh each frame; the chat input handles its own
     // keys (Enter/Esc) and recently-closed chat gets the same cooldown as

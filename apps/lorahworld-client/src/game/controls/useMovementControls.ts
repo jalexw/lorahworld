@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import useSendPlayerInputs, {
   type SimplifiedControlInputs,
 } from "@/game/hooks/useSendPlayerInputs";
-import useGameLoadingState from "@/hooks/useGameLoadingState";
+import { useGameLoadingStateRef } from "@/hooks/useGameLoadingState";
 import type { MovementIntent } from "@/game/controls/movement-intent";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
@@ -15,13 +15,17 @@ import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 
 export function useMovementControls() {
   const uid = useActiveUserUid();
-  const loading = useGameLoadingState();
+  // Read when a frame moves the player, never subscribed: the scene calls
+  // this, and a re-render there re-renders the whole world (the loading
+  // screen lifting flips a flag just as the arrival into the world starts)
+  const loadingRef = useGameLoadingStateRef();
   const physicsEngine = usePhysicsEngine();
 
   const sendMovement = useSendPlayerInputs();
 
   const handleMovement = useCallback(
     (intent: MovementIntent, deltaTime: number) => {
+      const loading = loadingRef.current;
       if (!loading.join || !loading.spawn || !loading.characterController) {
         return;
       }
@@ -76,7 +80,7 @@ export function useMovementControls() {
           physicsEngine.hasPlayer(uid) && physicsEngine.isPlayerSwimming(uid),
         );
     },
-    [sendMovement, loading, uid, physicsEngine],
+    [sendMovement, loadingRef, uid, physicsEngine],
   );
 
   return { handleMovement };

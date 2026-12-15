@@ -10,6 +10,12 @@
 // Close the menu whenever the play page mounts (and again when it unmounts, so
 // the store is clean for the next join), and keep it closed for as long as the
 // game is still loading — the menu can only be opened from inside the game.
+//
+// It follows every loading flag, so it re-renders whatever calls it as each
+// one flips — `worldView` last, as the loading screen lifts and the arrival
+// into the world begins. Mount it as `<CloseGameMenuOnLoadGame />`, a leaf,
+// never in a component above the game: the play view calling it re-rendered
+// the whole game, scene and HUD, in the arrival's first frames.
 
 import { useEffect, useMemo } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
@@ -26,4 +32,10 @@ export default function useCloseGameMenuOnLoadGame(): void {
       closeMenu();
     }
   }, [ready, closeMenu]);
+}
+
+/** The hook as a leaf that renders nothing, so following the flags re-renders only itself. */
+export function CloseGameMenuOnLoadGame(): null {
+  useCloseGameMenuOnLoadGame();
+  return null;
 }

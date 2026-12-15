@@ -11,8 +11,9 @@ import {
 import TitleScreen from "@/components/title-screen/TitleScreen";
 import { Button, cn, VisuallyHidden } from "@schemavaults/ui";
 import { CheckCircle, Loader2, LogOut } from "lucide-react";
-import { useEffect, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactElement } from "react";
 import useLeaveGame from "@/hooks/useLeaveGame";
+import { freezeAnimationsUnder } from "@/lib/freeze-animations";
 import { FullscreenPrompt } from "@/game/hud/touch";
 
 interface CancelJoiningGameButtonProps {
@@ -72,6 +73,17 @@ function GameLoadingPage({ fadingOut = false, onFadedOut }: GameLoadingPageProps
   const loadingStates: GameInitialLoadingState = useGameLoadingState();
   const cancelLoading = useLeaveGame();
   const progress: GameLoadingProgress = gameLoadingProgress(loadingStates);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Fading off the world, everything on the screen stops where it is — the
+  // sky's twinkling stars and breathing glows, the spinners — so the fade
+  // blends one layer over the game rather than every animated one again
+  // each frame, in the very frames the arrival's swoop begins
+  // (`lib/freeze-animations.ts`); shown again, it moves again
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    return fadingOut && root ? freezeAnimationsUnder(root) : undefined;
+  }, [fadingOut]);
 
   // A timer rather than `transitionend`, which never comes with reduced motion
   useEffect(() => {
@@ -84,6 +96,7 @@ function GameLoadingPage({ fadingOut = false, onFadedOut }: GameLoadingPageProps
 
   return (
     <div
+      ref={rootRef}
       aria-hidden={fadingOut || undefined}
       className={cn(
         "fixed inset-0 z-40 overflow-y-auto",

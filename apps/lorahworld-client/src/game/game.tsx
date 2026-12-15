@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useCallback, useRef, type ReactElement } from "react";
+import { memo, useCallback, useRef, type ReactElement } from "react";
 import Scene from "./scene";
 import Camera from "./camera";
 import HeadsUpDisplay, { GameMenuDialog } from "./hud";
@@ -16,6 +16,15 @@ import AdaptiveResolutionDriver from "./resolution/AdaptiveResolutionDriver";
 import useCanvasPixelRatio from "./resolution/useCanvasPixelRatio";
 import { createGameCanvasRenderer } from "./game-canvas-renderer";
 import BloomEffect from "./bloom/BloomEffect";
+
+// None of these takes props, so none has to follow the game re-rendering —
+// as it does when the Auto resolution steps the canvas's pixel ratio or the
+// shadows are switched: re-rendering the scene re-renders every character,
+// mob and NPC in the world, and the HUD every dialog
+const WorldScene = memo(Scene);
+const SceneCamera = memo(Camera);
+const Hud = memo(HeadsUpDisplay);
+const GameMenu = memo(GameMenuDialog);
 
 function Game(): ReactElement {
   // The loading screen stays over the view until the warm-up is done too
@@ -39,8 +48,8 @@ function Game(): ReactElement {
       <Canvas className="w-screen h-screen inset-0" shadows={shadows} dpr={dpr} gl={createGameCanvasRenderer}>
         {/* A fixed set of point lights lent to glowing things (see world/lights) */}
         <PointLightPool>
-          <Scene />
-          <Camera />
+          <WorldScene />
+          <SceneCamera />
           {/* Shaders compile while loading, at every pool size, and again
               for a new shadow setting before it switches (see shaders/) */}
           <ShaderWarmupController onDone={onShadersWarmed} />
@@ -56,8 +65,8 @@ function Game(): ReactElement {
         {/* Bright things glowing, drawn over the finished frame (Graphics → Bloom) */}
         <BloomEffect />
       </Canvas>
-      <HeadsUpDisplay />
-      <GameMenuDialog />
+      <Hud />
+      <GameMenu />
       {/* The swoop, mist and iris arriving in the world (see world-arrival/) */}
       <WorldArrivalDirector />
     </main>

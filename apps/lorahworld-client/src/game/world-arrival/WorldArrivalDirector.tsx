@@ -5,7 +5,8 @@
 // Runs the arrival into the world (see `arrival-timeline.ts`). Mounted with
 // the game view, under the loading screen: it holds the arrival at its
 // start there (the camera at the high shot, the mist and the iris closed,
-// the HUD and the soundscape held back), starts its clock the moment the
+// the HUD and the soundscape held back, the audio graph made ready for the
+// chime), starts its clock the moment the
 // loading screen begins to fade off the drawn world (the `worldView`
 // loading flag, `world-view/`) with the arrival chime and the soundscape
 // swelling up, then, while it runs, lets the HUD in and settles on cue —
@@ -17,7 +18,7 @@ import { useEffect, useLayoutEffect } from "react";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import useWorldArrivalStore, { getWorldArrivalLook } from "@/stores/useWorldArrivalStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
-import { playSoundEffectNow } from "@/game/audio/GameAudioPlayer";
+import { playSoundEffectNow, prepareGameAudio } from "@/game/audio/GameAudioPlayer";
 import {
   holdAmbienceForArrival,
   releaseAmbienceFromArrival,
@@ -51,6 +52,13 @@ export default function WorldArrivalDirector(): null {
       useWorldArrivalStore.getState().settle();
       releaseAmbienceFromArrival();
     };
+  }, []);
+
+  // Still under the loading screen: make the audio graph (and, as its
+  // buffers fill, the soundscape and the music, held silent) now, rather
+  // than have the arrival's chime make it in the swoop's first frames
+  useEffect(() => {
+    prepareGameAudio();
   }, []);
 
   // The loading screen began to fade off the drawn world: arrive

@@ -9,7 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import { memo, useMemo, type ReactElement } from "react";
 import TerrainRegionMesh from "./regions/TerrainRegionMesh";
 import { groupTerrainByRegion } from "./regions/terrain-regions";
-import useGameLoadingState from "@/hooks/useGameLoadingState";
+import { useGameLoadingStateRef } from "@/hooks/useGameLoadingState";
 import {
   REGION_REBUILD_BUDGET_MS,
   REGION_REBUILD_LOADING_BUDGET_MS,
@@ -41,12 +41,14 @@ const FlatTileGridLines = memo(function FlatTileGridLines({
  */
 function TerrainRenderer(): ReactElement {
   const terrain_map = useTerrainStore((store) => store.terrain_map);
-  const shown: boolean = useGameLoadingState().worldView;
+  // Read each frame rather than subscribed: re-rendering every region as the
+  // loading screen lifts would cost a frame of the arrival
+  const loadingRef = useGameLoadingStateRef();
   useFrame(({ camera }): void => {
     terrainRegionRebuilds.process(
       camera.position.x,
       camera.position.z,
-      shown ? REGION_REBUILD_BUDGET_MS : REGION_REBUILD_LOADING_BUDGET_MS,
+      loadingRef.current.worldView ? REGION_REBUILD_BUDGET_MS : REGION_REBUILD_LOADING_BUDGET_MS,
     );
   });
   const { grid } = useShouldRenderGridLinesStore();

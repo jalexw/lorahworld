@@ -19,8 +19,12 @@
 //      few frames at each pool size, so the GPU side of a first draw
 //      happens now too;
 //   4. unmount — the retained programs (`retain-shader-programs.ts`)
-//      outlive the warm-up's own materials — and tell the game view, which
-//      keeps the loading screen up until then (`world-view/`).
+//      outlive the warm-up's own materials — and, once react-three-fiber has
+//      disposed of the content (in idle-priority tasks, one per geometry and
+//      material: the next idle moment), tell the game view, which keeps the
+//      loading screen up until then (`world-view/`). Told at the unmount,
+//      the loading screen lifted with those disposals still queued, and
+//      they ran through the first second of the arrival into the world.
 //
 // Shadows are part of every lit program's key too, so the warm-up compiles
 // for a given shadow choice (`shadows`, switched on for the compile only —
@@ -41,6 +45,7 @@ import {
 import { extend, useFrame, useThree } from "@react-three/fiber";
 import { Group, Vector3, type Mesh, type Object3D, type WebGLProgram } from "three";
 import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
+import { scheduleIdleTask } from "@/lib/scheduleIdleTask";
 import {
   createPointLightRegistry,
   PointLightPoolContext,
@@ -76,6 +81,9 @@ const FIRST_USE_BUDGET_MS = 8 as const satisfies number;
 
 /** Frames drawn with the point light pool held at each of its sizes. */
 const DRAW_FRAMES_PER_POOL_SIZE = 3 as const satisfies number;
+
+/** The longest the warm-up waits for an idle moment after unmounting its content before it is done anyway. */
+const DISPOSAL_WAIT_MS = 1_500 as const satisfies number;
 
 /** How far in front of the camera, and how small, the content is drawn. */
 const DRAW_DISTANCE = 1 as const satisfies number;
@@ -190,8 +198,8 @@ export default function ShaderWarmup({
           }
           group.visible = false;
           phaseRef.current = "done";
+          // Done once the unmounted content is disposed (see below)
           setDone(true);
-          onDone?.();
           return;
         }
         if (pool) {
@@ -209,6 +217,10 @@ export default function ShaderWarmup({
         return;
     }
   });
+
+  // The content is unmounted: done at the next idle moment, which comes once
+  // the scheduler has run react-three-fiber's queued disposals of it
+  useEffect(() => (done ? scheduleIdleTask(() => onDone?.(), DISPOSAL_WAIT_MS) : undefined), [done, onDone]);
 
   if (done) {
     return null;

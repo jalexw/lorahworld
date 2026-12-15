@@ -39,6 +39,22 @@ export function resumeGameAudio(): void {
 }
 
 /**
+ * Makes the shared graph ahead of its first sound: called as a game view
+ * mounts under the loading screen (`WorldArrivalDirector`), so the context,
+ * its white noise and — in the idle slots after — the pink and brown loops
+ * and the music's hall, then the soundscape's bed and the soundtrack built
+ * on them, are all made while the loading screen covers the view. Left to
+ * the arrival's chime, they were made in the first frames of the swoop
+ * into the world: tens of milliseconds at once, then more as each buffer
+ * filled. It never wakes a suspended context (the chime and the gesture
+ * unlock do), and the soundscape and the music stay held silent until the
+ * arrival swells them.
+ */
+export function prepareGameAudio(): void {
+  getOrCreateGameAudioGraph();
+}
+
+/**
  * Plays a sound effect from the registry. Safe to call anywhere: with no
  * audio output available the call is a no-op, and on a still-suspended
  * context the effect is scheduled against the frozen clock and sounds when

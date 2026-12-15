@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import useGameLoadingState from "@/hooks/useGameLoadingState";
+import { useGameLoadingStateRef } from "@/hooks/useGameLoadingState";
 import useDevicePixelRatio from "@/hooks/useDevicePixelRatio";
 import { countPerfEvent, getFrameProfiler } from "@/game/perf/frame-profiler-instance";
 import type { IProfilerWindowSummary } from "@/game/perf/profiler-window";
@@ -26,7 +26,7 @@ import { resolutionSampleOf } from "./resolution-sample";
 export default function AdaptiveResolutionDriver(): null {
   const device: number = useDevicePixelRatio();
   const auto: boolean = useGraphicsSettingsStore((store) => store.resolutionScale === "auto");
-  const shown: boolean = useGameLoadingState().worldView;
+  const loadingRef = useGameLoadingStateRef();
   const steps: number[] = useMemo(() => autoPixelRatioSteps(device), [device]);
   const controllerRef = useRef<AdaptiveResolution | null>(null);
   const seenRef = useRef<IProfilerWindowSummary | null>(null);
@@ -38,7 +38,7 @@ export default function AdaptiveResolutionDriver(): null {
 
   useFrame((): void => {
     const controller = controllerRef.current;
-    if (!controller || !shown || document.hidden) {
+    if (!controller || !loadingRef.current.worldView || document.hidden) {
       return;
     }
     const window = getFrameProfiler().lastWindow;

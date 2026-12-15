@@ -165,7 +165,12 @@ the loop.
     link, and without `KHR_parallel_shader_compile` the link blocked the
     first draw instead); then draws the content shrunk to nothing in front
     of the camera for a few frames at each pool size
-    (`registry.forced_size`), and unmounts. A new mob, item,
+    (`registry.forced_size`), and unmounts — calling `onDone` only at
+    the next idle moment after (`scheduleIdleTask`, capped at
+    `DISPOSAL_WAIT_MS`): react-three-fiber disposes an unmounted subtree's
+    geometries and materials in idle-priority scheduler tasks, and told at
+    the unmount, the loading screen lifted with them still queued (~35 ms
+    of disposals through the arrival's first second). A new mob, item,
     projectile or block needs nothing more than its registry entry, but
     anything else drawn mid-game with a new material setting belongs in
     the warm-up content.
@@ -389,6 +394,51 @@ the loop.
   scripted runs seed `graphics-settings` = `{"state":{"resolutionScale":"100"},"version":1}`
   — the PR screenshot bot and `profile:sprint` do (the profile with
   `bloom: false` beside it, see "Bloom").
+- **Arriving in a world** (`game/world-arrival/`, see `character-and-camera`).
+  The loading screen fades off the world and the camera swoops down in the
+  same frames, so anything that runs once "when the world is shown" lands
+  in the swoop. Profiled from the fade (a CDP CPU profile and a Chrome
+  trace of `/play-offline`, headless), the arrival's first frames held a
+  whole-game re-render, the audio graph's creation and the warm-up's
+  disposals — 376 ms of main-thread work in its first 3 s on `next dev`,
+  bursts of 80 ms; ~200 ms after, the rest the frames' own drawing and
+  mobs coming into range. The rules:
+  - **Nothing above the game follows the loading flags.** `worldView` is
+    the last flag to flip, and it flips as the arrival begins: a component
+    that reads `useGameLoadingState()` re-renders then, and everything it
+    renders with it. The play view (`GamePlayView`) did (the game menu's
+    `useCloseGameMenuOnLoadGame`, now the leaf `<CloseGameMenuOnLoadGame />`),
+    re-creating `<Game />` — the canvas, every character, NPC and mob, the
+    HUD and every dialog — and so did the scene (`useGameLoop` →
+    `useMovementControls`). Code that only needs a flag when it runs (a
+    frame callback, a handler) reads `useGameLoadingStateRef().current`,
+    which never re-renders (`TerrainRenderer`, `AdaptiveResolutionDriver`,
+    `useMovementControls`); a component that must follow one is a leaf.
+    The scene, the camera, the HUD and the game menu are `memo`ed in
+    `game.tsx`, so the game re-rendering (the Auto resolution stepping the
+    canvas's `dpr`, shadows switched) does not re-render them, and the
+    scene never subscribes to a whole store (`useGameLoop` reads the game
+    menu with `getState()` each frame — a re-render of the scene is a
+    re-render of the world).
+  - **One-time setup happens under the loading screen.** The audio graph
+    was made by the arrival's chime — `new AudioContext()`, the noise
+    buffers, then the soundscape's bed and the music director as the
+    buffers filled (~70 ms); the game view now makes it as it mounts
+    (`prepareGameAudio`, see `client-audio`). The warm-up's disposals
+    (above) are waited for too.
+  - **The loading screen stops moving as it fades.** Every animated element
+    (the title sky's twinkling star fields and breathing glows, the
+    spinners) is a composited layer of its own, blended again every frame
+    while the screen fades over the game; `game-loading-page.tsx` freezes
+    them where they are (`lib/freeze-animations.ts`: `commitStyles` then
+    `cancel`, so nothing jumps; pausing them keeps the layers), so the fade
+    is one layer. Headless, the compositor's share of the fade fell from
+    ~90 to ~55 ms per 100 ms; the HUD's fade-in (`ArrivalHudReveal`, an
+    opacity group over backdrop-blurred panels) costs about the same for
+    its `ARRIVAL_HUD_FADE_MS`. The iris's per-frame gradient is cheap.
+  A headless software renderer runs a few frames a second, so read the CPU
+  profile and the trace's per-thread work around the fade, not the frame
+  intervals.
 - **Joining** — the play page imports the game (`@/game`) and the
   prediction's physics lazily; `app/(authenticated)/game/GameCodePrefetcher.tsx`
   fetches both at an idle moment once connected to a server

@@ -1015,7 +1015,8 @@ arrives in it rather than cutting to it:
   per-frame read (a store read and arithmetic, no React). `pin(seconds)` holds
   it at a moment for screenshots (the debug handle's `pinWorldArrival`).
 - **The director** (`WorldArrivalDirector.tsx`, mounted by `game.tsx`):
-  `prepare`s on mount (and holds the soundscape silent), `begin`s on
+  `prepare`s on mount (holds the soundscape silent and makes the audio
+  graph, `prepareGameAudio`, while the loading screen still covers it), `begin`s on
   `worldView` (the `world_arrival` chime with `playSoundEffectNow`, the
   soundscape swelling up — see `client-audio`), then follows the clock on the
   animation frame to reveal the HUD and settle, with the rush listeners.
@@ -1057,6 +1058,12 @@ arrives in it rather than cutting to it:
   `ARRIVAL_HUD_FADE_MS`; while hidden or fading it lets every click through
   to the canvas, then becomes `display: contents`, so the HUD lays out and
   takes input exactly as before.
+- **Keep its frames free.** The swoop plays in the very frames the
+  loading screen lifts, so whatever runs once "when the world is shown"
+  lands in it as a hitch: no component above the game or in the scene
+  follows the loading flags (`worldView` flips as the arrival begins), and
+  one-time setup is done under the loading screen — see
+  `client-performance`, "Arriving in a world".
 
 ## First-person view model (`game/items/FirstPersonHeldItem.tsx`)
 

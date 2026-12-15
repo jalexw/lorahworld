@@ -16,7 +16,7 @@ import GameControlledCharacterAppearanceProvider from "@/providers/GameControlle
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { PhysicsEngineProvider } from "@/game/physics";
-import useCloseGameMenuOnLoadGame from "@/game/hooks/useCloseGameMenuOnLoadGame";
+import { CloseGameMenuOnLoadGame } from "@/game/hooks/useCloseGameMenuOnLoadGame";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
 
 // Mounted under GameReadyGate's loading screen, which covers it while it loads
@@ -32,10 +32,6 @@ const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
  * leaving goes — so the online play page and the offline page both mount it.
  */
 export default function GamePlayView(): ReactElement {
-  // The game menu store outlives this page, so a menu left open when the
-  // player exited to the lobby has to be closed again on every join.
-  useCloseGameMenuOnLoadGame();
-
   // Keying the provider subtree on the rejoin generation lets the world
   // rejoin flow (useHandleWorldDeletedEvent) remount the whole game in place:
   // the unmount runs the normal leave cleanup and the fresh mount joins the
@@ -55,27 +51,35 @@ export default function GamePlayView(): ReactElement {
     return new PhysicsEngine();
   }, []);
 
+  // Nothing here may follow the loading flags: a re-render of this view
+  // re-renders the whole game below it, and the last flag flips just as the
+  // loading screen lifts and the arrival into the world plays
   return (
-    <Suspense fallback={<GameLoadingPage />} key={rejoinGeneration}>
-      <PlayableCharacterBaseModelProvider>
-        <GameControlledCharacterAppearanceProvider
-          fallback={GameLoadingPage}
-        >
-          <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
-            <AllCharacterAnimationsProvider
-              allAnimationsPromise={allAnimations}
-            >
-              <GameControlledPlayerManager>
-                <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                  <GameReadyGate>
-                    <Game />
-                  </GameReadyGate>
-                </GameLogicProvider>
-              </GameControlledPlayerManager>
-            </AllCharacterAnimationsProvider>
-          </PhysicsEngineProvider>
-        </GameControlledCharacterAppearanceProvider>
-      </PlayableCharacterBaseModelProvider>
-    </Suspense>
+    <>
+      {/* The game menu store outlives this page, so a menu left open when the
+          player exited to the lobby has to be closed again on every join */}
+      <CloseGameMenuOnLoadGame />
+      <Suspense fallback={<GameLoadingPage />} key={rejoinGeneration}>
+        <PlayableCharacterBaseModelProvider>
+          <GameControlledCharacterAppearanceProvider
+            fallback={GameLoadingPage}
+          >
+            <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
+              <AllCharacterAnimationsProvider
+                allAnimationsPromise={allAnimations}
+              >
+                <GameControlledPlayerManager>
+                  <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                    <GameReadyGate>
+                      <Game />
+                    </GameReadyGate>
+                  </GameLogicProvider>
+                </GameControlledPlayerManager>
+              </AllCharacterAnimationsProvider>
+            </PhysicsEngineProvider>
+          </GameControlledCharacterAppearanceProvider>
+        </PlayableCharacterBaseModelProvider>
+      </Suspense>
+    </>
   );
 }

@@ -123,7 +123,10 @@ close button (the menu row's size) that clears the safe area wherever the
 dialog reaches the screen's edge — on the full-screen map in fullscreen the
 library's X sat in the screen's corner, and a touch screen has no Escape key
 and no backdrop to tap there. The map also pads itself by the safe-area
-insets. A new in-game dialog uses `GameDialogContent` too.
+insets. A new in-game dialog uses `GameDialogContent` too, and
+`hud/dialog/GameDialogClose.tsx` for its Close buttons: with a mouse, a
+click closing a dialog (those, or one outside it) takes the pointer lock
+back — never with the touch controls on, which look without it.
 
 ## Fullscreen (`lib/fullscreen.ts`, `hooks/useFullscreen.ts`)
 

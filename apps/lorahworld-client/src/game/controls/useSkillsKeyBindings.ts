@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
-import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
+import { toggleMenuDialog } from "@/game/controls/menu-dialog-toggles";
 
 /**
  * K opens (and closes) the skills dialog, freeing the mouse while it is
- * open. It will not open over another menu dialog (the inventory menu, the
- * map, an open chest): one dialog at a time.
+ * open and taking it back to looking around as K closes it (see
+ * `menu-dialog-toggles.ts`). It will not open over another menu dialog (the
+ * inventory menu, the map, an open chest): one dialog at a time.
  */
 export default function useSkillsKeyBindings(): void {
   useEffect(() => {
@@ -16,15 +16,9 @@ export default function useSkillsKeyBindings(): void {
       if (event.code !== "KeyK" || isKeyboardClaimedElsewhere(event)) {
         return;
       }
-      if (isMenuDialogOpen("skills")) {
-        return;
+      if (toggleMenuDialog("skills")) {
+        event.preventDefault();
       }
-      event.preventDefault();
-      const skills = useSkillsOpenStore.getState();
-      if (!skills.open && document.pointerLockElement) {
-        document.exitPointerLock();
-      }
-      skills.toggleSkills();
     }
 
     window.addEventListener("keydown", handleKeyDown);

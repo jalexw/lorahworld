@@ -928,6 +928,14 @@ along yaw/pitch, so screen centre must be what the player aims at. Mouse
 look is frozen while the controlled player is dead (`isPlayerDead` from
 `game/hooks/usePlayerAlive.ts`, health ≤ 0 until the respawn restores it);
 the pointer lock is kept so looking resumes on respawn without a re-click.
+Closing a menu dialog with its key, a Close button or a click outside it,
+or ending an NPC conversation on a clicked reply, takes the lock back
+(`game/controls/game-canvas-pointer-lock.ts`'s `requestGamePointerLock`,
+called from inside that key's or click's handler); Escape leaves the mouse
+free. The browser grants the lock only on a user gesture — a click or a key
+press within the last few seconds, never Escape — and Chromium does so even
+after the page released the lock itself with `exitPointerLock()`, and in
+fullscreen; anything that takes the lock without one is refused.
 Anything shown only while the game owns the aim (the crosshair, the hints,
 the block preview) gates on `game/controls/aim-engaged.ts` — the pointer
 lock *or* the touch controls — not on the lock alone.

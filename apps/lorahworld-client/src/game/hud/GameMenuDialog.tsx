@@ -4,7 +4,6 @@ import {
   Button,
   Checkbox,
   Dialog,
-  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -18,6 +17,7 @@ import {
   Slider,
 } from "@schemavaults/ui";
 import GameDialogContent from "./dialog/GameDialogContent";
+import GameDialogClose from "./dialog/GameDialogClose";
 import type { ReactElement } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useLeaveGame from "@/hooks/useLeaveGame";
@@ -348,14 +348,14 @@ function GameMenuDialog(): ReactElement {
           <GameMenuAudioSettings />
         </div>
         <DialogFooter>
-          <DialogClose asChild>
+          <GameDialogClose asChild>
             <Button
               variant="outline"
               className="hover:cursor-pointer pointer-events-auto"
             >
               Close Menu
             </Button>
-          </DialogClose>
+          </GameDialogClose>
           {/* Back to the lobby (not the index page): the socket stays
               connected, so the player can pick another character or rejoin
               without reconnecting to the server. */}

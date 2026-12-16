@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import useMapOpenStore from "@/stores/useMapOpenStore";
-import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
+import { toggleMenuDialog } from "@/game/controls/menu-dialog-toggles";
 
 /**
  * M opens (and closes) the full-screen map, freeing the mouse while it is
- * open. It will not open over another menu dialog (the inventory menu, the
- * skills dialog, an open chest): one dialog at a time.
+ * open and taking it back to looking around as M closes it (see
+ * `menu-dialog-toggles.ts`). It will not open over another menu dialog (the
+ * inventory menu, the skills dialog, an open chest): one dialog at a time.
  */
 export default function useMapKeyBindings(): void {
   useEffect(() => {
@@ -16,15 +16,9 @@ export default function useMapKeyBindings(): void {
       if (event.code !== "KeyM" || isKeyboardClaimedElsewhere(event)) {
         return;
       }
-      if (isMenuDialogOpen("map")) {
-        return;
+      if (toggleMenuDialog("map")) {
+        event.preventDefault();
       }
-      event.preventDefault();
-      const map = useMapOpenStore.getState();
-      if (!map.open && document.pointerLockElement) {
-        document.exitPointerLock();
-      }
-      map.toggleMap();
     }
 
     window.addEventListener("keydown", handleKeyDown);

@@ -22,8 +22,9 @@ const NO_STRUCTURES: StructureChances = {};
  * abandoned castles stand on most land that is level enough to hold one
  * (most often the open plains and woods, rarely the jungle or desert).
  * Villages are rolled on the kinder land — never in the dead forest or the
- * mountains — and only built where the ground under the whole of one can
- * be levelled; the spawn town is never rolled (it always stands at spawn).
+ * mountains — and often, since few of those rolled are built: one needs
+ * dry, gentle ground under the whole of its sprawl. The spawn town is never
+ * rolled (it always stands at spawn).
  *
  * These are the odds of a chunk *rolling* a structure. Far fewer are built:
  * the winner must also be flat ground outside the starting lands and must
@@ -36,16 +37,16 @@ export const BIOME_STRUCTURE_CHANCES: Record<BiomeId, StructureChances> = {
   frozen_ocean: NO_STRUCTURES,
   beach: NO_STRUCTURES,
   stony_shore: NO_STRUCTURES,
-  desert: { wizard_totem: 0.012, abandoned_castle: 0.0015, village: 0.006 },
-  plains: { goblin_camp: 0.025, wizard_totem: 0.008, abandoned_castle: 0.0045, village: 0.02 },
-  forest: { goblin_camp: 0.02, wizard_totem: 0.008, abandoned_castle: 0.004, village: 0.012 },
-  cherry_grove: { goblin_camp: 0.01, abandoned_castle: 0.0035, village: 0.012 },
+  desert: { wizard_totem: 0.012, abandoned_castle: 0.0015, village: 0.01 },
+  plains: { goblin_camp: 0.025, wizard_totem: 0.008, abandoned_castle: 0.0045, village: 0.032 },
+  forest: { goblin_camp: 0.02, wizard_totem: 0.008, abandoned_castle: 0.004, village: 0.02 },
+  cherry_grove: { goblin_camp: 0.01, abandoned_castle: 0.0035, village: 0.02 },
   dead_forest: { goblin_camp: 0.025, wizard_totem: 0.02, abandoned_castle: 0.0045 },
-  savanna: { goblin_camp: 0.025, wizard_totem: 0.008, abandoned_castle: 0.0035, village: 0.012 },
-  jungle: { goblin_camp: 0.015, abandoned_castle: 0.0015, village: 0.005 },
-  tundra: { wizard_totem: 0.015, abandoned_castle: 0.0035, village: 0.006 },
-  taiga: { goblin_camp: 0.015, wizard_totem: 0.008, abandoned_castle: 0.0035, village: 0.01 },
-  autumn_forest: { goblin_camp: 0.02, wizard_totem: 0.008, abandoned_castle: 0.004, village: 0.012 },
+  savanna: { goblin_camp: 0.025, wizard_totem: 0.008, abandoned_castle: 0.0035, village: 0.02 },
+  jungle: { goblin_camp: 0.015, abandoned_castle: 0.0015, village: 0.008 },
+  tundra: { wizard_totem: 0.015, abandoned_castle: 0.0035, village: 0.01 },
+  taiga: { goblin_camp: 0.015, wizard_totem: 0.008, abandoned_castle: 0.0035, village: 0.016 },
+  autumn_forest: { goblin_camp: 0.02, wizard_totem: 0.008, abandoned_castle: 0.004, village: 0.02 },
   mountains: { wizard_totem: 0.015, abandoned_castle: 0.0025 },
   snowy_mountains: { wizard_totem: 0.012 },
 };

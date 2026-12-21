@@ -19,8 +19,8 @@ import { villageHeightGrid, type IVillageHeightGrid } from "./village-elevation-
 import { levelVillagePads } from "./village-elevation-levels";
 import { villageSketchHeightAt, type IVillageGroundSketch } from "./village-ground-sketch";
 import { villageLayoutPads } from "./village-pads";
-import { growRect } from "./village-rect";
-import { VILLAGE_CLEARING_MARGIN, villagePlanLayout } from "./village-site";
+import type { IVillageRect } from "./village-rect";
+import { villagePlanLayout, villageSiteReach } from "./village-site";
 
 export interface IVillageElevation {
   /**
@@ -81,7 +81,10 @@ function shapeElevation(
   const landAt = (x: number, z: number): number =>
     villageSketchHeightAt(sketch, site.centre_x + x, site.centre_z + z);
   const pads = levelVillagePads(villageLayoutPads(layout), site.floor_y, landAt);
-  return gridElevation(villageHeightGrid(growRect(layout.bounds, VILLAGE_CLEARING_MARGIN), pads, landAt));
+  // Over all of its footprint: the land's own sketch wherever the layout builds nothing
+  const reach = villageSiteReach(definition, site);
+  const footprint: IVillageRect = { min_x: -reach, min_z: -reach, max_x: reach, max_z: reach };
+  return gridElevation(villageHeightGrid(footprint, pads, landAt));
 }
 
 /** Each planned village's ground, for as long as its plan is held. */

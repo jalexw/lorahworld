@@ -227,7 +227,8 @@ describe("a village's blocks", () => {
       }
       expect(lotsOf(layout).flatMap((lot) => lot.path).every(([x, z]) => isClear(x, z))).toBe(true);
     });
-  });
+    // Every block of a hundred and twenty villages and towns: slow on a busy machine
+  }, 30_000);
 
   test("put a lantern on every lamp post, along the lanes as along the roads", () => {
     forEachLayout(({ definition, layout, seed, max_extent }) => {

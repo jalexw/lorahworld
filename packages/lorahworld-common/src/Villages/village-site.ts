@@ -1,13 +1,17 @@
 // village-site.ts
 //
-// Where a village stands, and what follows: its layout (rolled from the
-// site's seed), its footprint — everything it builds, and a margin of open
-// ground round it — and the chunks it covers.
+// Where a village stands, and what follows: its footprint — the square of
+// ground it may build on, as far as its kind sprawls, and a margin of open
+// ground round that — the chunks it covers, and its layout (rolled from the
+// site's seed, inside the footprint; `villageClearing` is the part of it
+// the layout really builds on).
 // A rolled village (`village`) has its footprint start in the chunk that
 // rolled it and is kept only where the land under it will take it — dry,
 // gentle and not rising further than it can follow — carrying a sketch of
 // that land for its ground to follow (`village-elevation.ts`); the spawn
-// town (`town`) stands on the spawn plaza at its centre. Pure.
+// town (`town`) stands on the spawn plaza at its centre. Siting a village
+// never lays it out: the generators weigh many a site that is never built.
+// Pure.
 
 import { createSeededRandom, hashLatticeSeed } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type {
@@ -39,18 +43,48 @@ export function villagePlanLayout(
   return rollVillageLayout(definition.structure_id, definition.village, site.seed, site.max_extent);
 }
 
-/** A village's footprint in world cells: all it builds, and its clearing round it. */
+/** The farthest a village's footprint reaches from its centre, either way: as far as its kind may build, and its clearing. */
+export function villageMaxReach(definition: IVillageStructureDefinition): number {
+  return definition.village.max_extent + VILLAGE_CLEARING_MARGIN;
+}
+
+/** How far a planned village's footprint reaches from its centre: its kind's reach, or less where its site holds it in. */
+export function villageSiteReach(
+  definition: IVillageStructureDefinition,
+  site: Pick<IVillageSite, "max_extent">,
+): number {
+  return Math.min(definition.village.max_extent, site.max_extent ?? definition.village.max_extent) + VILLAGE_CLEARING_MARGIN;
+}
+
+/**
+ * A village's footprint in world cells: the square of ground it may build
+ * on and shapes, whatever its layout makes of it — so a site is weighed
+ * without laying a village out.
+ */
 export function villageSiteFootprint(
+  definition: IVillageStructureDefinition,
+  site: IVillageSite,
+): IVillageRect {
+  const reach = villageSiteReach(definition, site);
+  return {
+    min_x: site.centre_x - reach,
+    min_z: site.centre_z - reach,
+    max_x: site.centre_x + reach,
+    max_z: site.centre_z + reach,
+  };
+}
+
+/**
+ * The ground a village keeps clear, in world cells: all its layout builds,
+ * and a margin of open ground round it. No wild tree grows here; beyond
+ * it, out to the footprint's edge, the woods come back.
+ */
+export function villageClearing(
   definition: IVillageStructureDefinition,
   site: IVillageSite,
 ): IVillageRect {
   const layout = villagePlanLayout(definition, site);
   return translateRect(growRect(layout.bounds, VILLAGE_CLEARING_MARGIN), site.centre_x, site.centre_z);
-}
-
-/** The farthest a village's footprint reaches from its centre, either way. */
-export function villageMaxReach(definition: IVillageStructureDefinition): number {
-  return definition.village.max_extent + VILLAGE_CLEARING_MARGIN;
 }
 
 /** How many chunks a village's footprint spans at most along x or z. */
@@ -104,13 +138,12 @@ export function planVillageSite(
   span?: number,
 ): IStructurePlan | null {
   const seed = villageSiteSeed(world_seed, chunk_x, chunk_y);
-  const layout = rollVillageLayout(definition.structure_id, definition.village, seed);
   const random = createSeededRandom(hashLatticeSeed(seed, 1, VILLAGE_SITE_SEED_SALT));
-  const reach = growRect(layout.bounds, VILLAGE_CLEARING_MARGIN);
+  const reach = villageMaxReach(definition);
   const start_range = villageSiteStartRange(definition, chunk_size, span);
-  const centre_x = chunk_x * chunk_size + Math.floor(random() * start_range) - reach.min_x;
-  const centre_z = chunk_y * chunk_size + Math.floor(random() * start_range) - reach.min_z;
-  const footprint = translateRect(reach, centre_x, centre_z);
+  const centre_x = chunk_x * chunk_size + Math.floor(random() * start_range) + reach;
+  const centre_z = chunk_y * chunk_size + Math.floor(random() * start_range) + reach;
+  const footprint = villageSiteFootprint(definition, { seed, centre_x, centre_z, floor_y: 0 });
   const chunks = chunksUnder(footprint, chunk_size);
   if (land.kind === "terraced") {
     const floor = surveyTerracedLand(land, chunks);
@@ -119,7 +152,9 @@ export function planVillageSite(
   if (!chunks.every(([cx, cy]) => land.isBuildable(cx, cy))) {
     return null;
   }
-  const survey = surveyRollingLand(land, footprint, translateRect(layout.square, centre_x, centre_z));
+  const h = definition.village.square_half_size;
+  const square: IVillageRect = { min_x: centre_x - h, min_z: centre_z - h, max_x: centre_x + h, max_z: centre_z + h };
+  const survey = surveyRollingLand(land, footprint, square);
   return survey && plan(definition, { seed, centre_x, centre_z, ...survey });
 }
 

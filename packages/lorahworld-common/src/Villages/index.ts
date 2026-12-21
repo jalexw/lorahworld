@@ -73,7 +73,9 @@ export {
   VILLAGE_CLEARING_MARGIN,
   villageSiteSeed,
   villagePlanLayout,
+  villageClearing,
   villageSiteFootprint,
+  villageSiteReach,
   villageMaxReach,
   villageSiteSpanChunks,
   villageSiteStartRange,
@@ -84,7 +86,7 @@ export type { IVillageGroundSketch } from "./village-ground-sketch";
 export { villageElevation, type IVillageElevation } from "./village-elevation";
 export { VILLAGE_PAD_MARGIN, villageLayoutPads, type IVillagePad } from "./village-pads";
 export { villageBlocks, villageBlocksInChunk } from "./village-blocks";
-export { isCellInVillageFootprint, villageSurfaceAt, isCellKeptBareByVillage } from "./village-ground";
+export { isCellInVillageClearing, villageSurfaceAt, isCellKeptBareByVillage } from "./village-ground";
 export { villageResidentNpcId, villageResidentNpcs, villageCentrepieceCells } from "./village-residents";
 export {
   VILLAGE_SKETCH_STEP,

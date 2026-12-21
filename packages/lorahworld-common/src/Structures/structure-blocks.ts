@@ -17,7 +17,7 @@ import { abandonedCastleBlocks, abandonedCastleBlocksInChunk } from "./castle/ca
 import { isCellInCastleSite } from "./castle/castle-site";
 import { villageBlocks, villageBlocksInChunk } from "@/Villages/village-blocks";
 import { villageSiteFootprint } from "@/Villages/village-site";
-import { isCellInVillageFootprint, isCellKeptBareByVillage } from "@/Villages/village-ground";
+import { isCellInVillageClearing, isCellKeptBareByVillage } from "@/Villages/village-ground";
 
 /** The blocks a planned structure is built of, in world lattice cells. */
 export function structureBlocks(plan: IStructurePlan): WorldBlockDefinition[] {
@@ -89,7 +89,9 @@ export function structureFootprint(plan: IStructurePlan): {
 /**
  * Whether a ground cell (by its x / z) lies inside a planned structure's
  * clearing — the square of `clear_radius` cells around its anchor that the
- * generator keeps free of trees and decorations, or a castle's footprint.
+ * generator keeps free of trees and decorations, a castle's footprint, or
+ * the ground a village builds on (less than its footprint: the woods come
+ * back between the two).
  */
 export function isCellInStructureClearing(
   plan: IStructurePlan,
@@ -101,7 +103,7 @@ export function isCellInStructureClearing(
     return plan.site !== undefined && isCellInCastleSite(plan.site, x, z);
   }
   if (definition.layout === "village") {
-    return plan.village !== undefined && isCellInVillageFootprint(definition, plan.village, x, z);
+    return plan.village !== undefined && isCellInVillageClearing(definition, plan.village, x, z);
   }
   return (
     Math.abs(x - plan.anchor[0]) <= definition.clear_radius &&

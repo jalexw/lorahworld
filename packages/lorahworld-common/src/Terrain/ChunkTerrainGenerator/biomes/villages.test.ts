@@ -15,7 +15,9 @@ import {
 import type { IVillageStructureDefinition } from "@/Structures/StructureType";
 import {
   levelVillagePads,
+  rectContainsCell,
   villageBuildingRect,
+  villageClearing,
   villageElevation,
   villageLayoutPads,
   villageMaxReach,
@@ -273,11 +275,12 @@ describe("villages in the wilds", () => {
     }
   });
 
-  test("stand on their own ground, their square gravel, their roads dirt, no tree among them", () => {
+  test("stand on their own ground, their square gravel, their roads dirt, no tree among their houses", () => {
     for (const village of villages.slice(0, 3)) {
       const site = village.village!;
       const elevation = villageElevation(definition, site);
       const footprint = structureFootprint(village);
+      const clearing = villageClearing(definition, site);
       const expected = new Set(structureBlocks(village).map((block) => blockCellKey(...block.position)));
       let laid = 0;
       for (let cx = Math.floor(footprint.min_x / CHUNK_SIZE); cx <= Math.floor(footprint.max_x / CHUNK_SIZE); cx++) {
@@ -302,6 +305,8 @@ describe("villages in the wilds", () => {
               laid++;
               continue;
             }
+            // Beyond what it builds, out to its footprint's edge, the woods come back
+            if (!rectContainsCell(clearing, x, z)) continue;
             // Wildflowers and grass may grow between the houses — no tree, no boulder
             expect(block.block_type.endsWith("LOG")).toBe(false);
             expect(block.block_type.endsWith("LEAVES")).toBe(false);

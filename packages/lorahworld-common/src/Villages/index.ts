@@ -31,6 +31,9 @@ export {
   planVillageSite,
   planSpawnTown,
 } from "./village-site";
+export type { IVillageGroundSketch } from "./village-ground-sketch";
+export { villageElevation, type IVillageElevation } from "./village-elevation";
+export { VILLAGE_PAD_MARGIN, villageLayoutPads, type IVillagePad } from "./village-pads";
 export { villageBlocks, villageBlocksInChunk } from "./village-blocks";
 export { isCellInVillageFootprint, villageSurfaceAt, isCellKeptBareByVillage } from "./village-ground";
 export { villageResidentNpcId, villageResidentNpcs, villageCentrepieceCells } from "./village-residents";

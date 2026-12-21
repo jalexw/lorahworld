@@ -23,6 +23,7 @@ import type { BlockCellPosition } from "@/Blocks/Block";
 import type { MobTypeId } from "@/Combat/MobType";
 import type { IAbandonedCastleSpec } from "./castle/AbandonedCastleSpec";
 import type { IVillageSpec } from "@/Villages/VillageSpec";
+import type { IVillageGroundSketch } from "@/Villages/village-ground-sketch";
 
 export const structureTypeIds = [
   "goblin_camp",
@@ -129,13 +130,23 @@ export type IStructureDefinition =
 
 /**
  * Where a village stands: the seed its layout is rolled from, its centre
- * (the middle of its square) and the cell y its levelled ground rests in.
+ * (the middle of its square) and the cell y the ground of its square rests
+ * in — and, where the land it stands on is not level, a sketch of that
+ * land for the rest of it to follow (see `@/Villages`'
+ * `village-elevation.ts`).
  */
 export interface IVillageSite {
   readonly seed: number;
   readonly centre_x: number;
   readonly centre_z: number;
   readonly floor_y: number;
+  /**
+   * Holds the village closer in than its spec's `max_extent` (in cells from
+   * its centre, either way) where the land it may be built on ends sooner.
+   */
+  readonly max_extent?: number;
+  /** The land under it as its planner sampled it; omitted, level at `floor_y` everywhere. */
+  readonly ground?: IVillageGroundSketch;
 }
 
 /**

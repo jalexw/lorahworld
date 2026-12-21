@@ -34,7 +34,7 @@ export function villagePlanLayout(
   definition: IVillageStructureDefinition,
   site: IVillageSite,
 ): IVillageLayout {
-  return rollVillageLayout(definition.structure_id, definition.village, site.seed);
+  return rollVillageLayout(definition.structure_id, definition.village, site.seed, site.max_extent);
 }
 
 /** A village's footprint in world cells: all it builds, and its clearing round it. */

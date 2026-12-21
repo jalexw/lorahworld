@@ -108,12 +108,16 @@ function residentPosts(
   return posts;
 }
 
-/** Lay a village of this kind out from a seed (uncached). */
-export function planVillageLayout(spec: IVillageSpec, seed: number): IVillageLayout {
+/**
+ * Lay a village of this kind out from a seed (uncached). `max_extent`, when
+ * the site gives one (`IVillageSite.max_extent`), holds the village closer
+ * in than its spec's own `max_extent` would let it sprawl.
+ */
+export function planVillageLayout(spec: IVillageSpec, seed: number, max_extent?: number): IVillageLayout {
   const random = createSeededRandom(seed);
   const h = spec.square_half_size;
   const w = spec.road_half_width;
-  const extent = spec.max_extent;
+  const extent = Math.min(spec.max_extent, max_extent ?? spec.max_extent);
   const square: IVillageRect = { min_x: -h, min_z: -h, max_x: h, max_z: h };
   const directions = rollRoads(spec, random);
   const roads: IVillageRoad[] = directions.map((direction) => ({
@@ -162,12 +166,17 @@ export function planVillageLayout(spec: IVillageSpec, seed: number): IVillageLay
 const layouts = new Map<string, IVillageLayout>();
 const MAX_CACHED_LAYOUTS = 64 as const satisfies number;
 
-/** A village's layout, cached by its kind and seed. */
-export function rollVillageLayout(kind: string, spec: IVillageSpec, seed: number): IVillageLayout {
-  const key = `${kind}:${seed}`;
+/** A village's layout, cached by its kind, seed and the extent its site holds it to. */
+export function rollVillageLayout(
+  kind: string,
+  spec: IVillageSpec,
+  seed: number,
+  max_extent?: number,
+): IVillageLayout {
+  const key = `${kind}:${seed}:${max_extent ?? ""}`;
   let layout = layouts.get(key);
   if (!layout) {
-    layout = planVillageLayout(spec, seed);
+    layout = planVillageLayout(spec, seed, max_extent);
     if (layouts.size >= MAX_CACHED_LAYOUTS) {
       layouts.delete(layouts.keys().next().value!);
     }

@@ -3,7 +3,8 @@
 // A village's blocks in world cells: the centrepiece, the market stalls,
 // every building (the map editor's prefabs, set on the village's level
 // ground at their anchors and turns) and the lamp posts — an oak fence post
-// with a lantern on it. Each cell is claimed by the first block laid in it.
+// with a lantern on it — each at the level the village's ground has there
+// (`village-elevation.ts`). Each cell is claimed by the first block laid in it.
 // Built once per village and cached, grouped by chunk, so each chunk the
 // village covers lays only its own share.
 
@@ -11,11 +12,16 @@ import { blockCellKey, createWorldBlock, type BlockCellKey, type WorldBlockDefin
 import { getPrefabDefinition } from "@/Prefabs/prefabs/registry";
 import type { IVillageSite, IVillageStructureDefinition } from "@/Structures/StructureType";
 import type { IVillageBuilding } from "./village-building";
+import { villageElevation, type IVillageElevation } from "./village-elevation";
 import { villagePlanLayout } from "./village-site";
 
-function buildingBlocks(building: IVillageBuilding, site: IVillageSite): WorldBlockDefinition[] {
+function buildingBlocks(
+  building: IVillageBuilding,
+  site: IVillageSite,
+  elevation: IVillageElevation,
+): WorldBlockDefinition[] {
   return getPrefabDefinition(building.prefab_id).place({
-    anchor: [site.centre_x + building.x, site.floor_y, site.centre_z + building.z],
+    anchor: [site.centre_x + building.x, elevation.buildingY(building), site.centre_z + building.z],
     rotation: building.rotation,
     seed: 0,
   }).blocks;
@@ -27,14 +33,18 @@ export function villageBlocks(
   site: IVillageSite,
 ): WorldBlockDefinition[] {
   const layout = villagePlanLayout(definition, site);
+  const elevation = villageElevation(definition, site);
   const laid: WorldBlockDefinition[] = [
     ...[layout.centrepiece, ...layout.stalls, ...layout.buildings].flatMap((building) =>
-      buildingBlocks(building, site),
+      buildingBlocks(building, site, elevation),
     ),
-    ...layout.lamp_posts.flatMap(([x, z]) => [
-      createWorldBlock("OAK_FENCE", [site.centre_x + x, site.floor_y, site.centre_z + z]),
-      createWorldBlock("LANTERN", [site.centre_x + x, site.floor_y + 1, site.centre_z + z]),
-    ]),
+    ...layout.lamp_posts.flatMap(([x, z]) => {
+      const y: number = elevation.cellY(x, z);
+      return [
+        createWorldBlock("OAK_FENCE", [site.centre_x + x, y, site.centre_z + z]),
+        createWorldBlock("LANTERN", [site.centre_x + x, y + 1, site.centre_z + z]),
+      ];
+    }),
   ];
   const seen = new Set<BlockCellKey>();
   return laid.filter(({ position: [x, y, z] }) => {
@@ -58,7 +68,7 @@ export function villageBlocksInChunk(
   chunk_y: number,
   chunk_size: number,
 ): WorldBlockDefinition[] {
-  const key = `${definition.structure_id}:${site.seed}:${site.centre_x},${site.centre_z},${site.floor_y}:${chunk_size}`;
+  const key = `${definition.structure_id}:${site.seed}:${site.centre_x},${site.centre_z},${site.floor_y}:${site.max_extent ?? ""}:${chunk_size}`;
   let chunks = byChunk.get(key);
   if (!chunks) {
     chunks = new Map();

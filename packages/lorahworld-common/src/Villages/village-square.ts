@@ -6,12 +6,13 @@
 // the spots round the centrepiece where villagers with no home of their
 // own stand. Pure, with its randomness injected.
 
-import type { TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
+import { integerInRange, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { PrefabRotation } from "@/Prefabs/PrefabType";
+import type { TVillageCell } from "./VillageLayout";
 import type { IVillageSpec } from "./VillageSpec";
 import { villageBuildingRect, yawFacing, type IVillageBuilding } from "./village-building";
-import type { TVillageRoadDirection } from "./village-frontages";
-import { rectContainsCell, rectsOverlap, type IVillageRect } from "./village-rect";
+import type { TVillageRoadDirection } from "./village-streets";
+import { growRect, rectContainsCell, rectsOverlap, type IVillageRect } from "./village-rect";
 
 /** The centrepiece, where the spec puts it. */
 export function villageCentrepiece(spec: IVillageSpec): IVillageBuilding {
@@ -26,37 +27,48 @@ const STALL_SIDES: readonly { side: TVillageRoadDirection; rotation: PrefabRotat
   { side: "south", rotation: 2 },
 ];
 
-/** The market stalls round the square: on its edges, facing in. */
+/** How many cells across a stall is, and the free cells between two. */
+const STALL_WIDTH = 5 as const satisfies number;
+const STALL_GAP = 1 as const satisfies number;
+
+/**
+ * The market stalls round the square: on its edges from its corners in,
+ * facing in, clear of what is `taken` — and with their backs to no doorstep
+ * (the cells `before_doors`) while there is another place for them.
+ */
 export function villageMarketStalls(
   spec: IVillageSpec,
   random: TSeededRandom,
   roads: readonly TVillageRoadDirection[],
   taken: readonly IVillageRect[],
+  before_doors: readonly TVillageCell[],
 ): IVillageBuilding[] {
-  const h = spec.square_half_size;
-  const [min, max] = spec.market_stalls;
-  const count = min + Math.floor(random() * (max - min + 1));
-  const inset = h - 2;
+  const inset = spec.square_half_size - (STALL_WIDTH - 1) / 2;
   const spots: IVillageBuilding[] = [];
   for (const { side, rotation } of STALL_SIDES) {
-    for (const along of [-(h - 4), 0, h - 4]) {
-      if (along === 0 && roads.includes(side)) {
-        continue; // never across a road's mouth
+    // Never across a road's mouth
+    const nearest = (STALL_WIDTH - 1) / 2 + (roads.includes(side) ? spec.road_half_width + 1 : 1);
+    for (let along = inset; along >= nearest; along -= STALL_WIDTH + STALL_GAP) {
+      for (const at of [-along, along]) {
+        const [x, z] =
+          side === "west" ? [-inset, at] : side === "east" ? [inset, at] : side === "north" ? [at, -inset] : [at, inset];
+        spots.push({ prefab_id: "market_stall", x, z, rotation });
       }
-      const [x, z] =
-        side === "west" ? [-inset, along] : side === "east" ? [inset, along] : side === "north" ? [along, -inset] : [along, inset];
-      spots.push({ prefab_id: "market_stall", x, z, rotation });
     }
   }
+  const shuffled = spots
+    .map((spot) => ({ spot, rect: villageBuildingRect(spot), roll: random() }))
+    .filter(({ rect }) => !taken.some((other) => rectsOverlap(other, rect, 1)))
+    .map((entry) => ({
+      ...entry,
+      blocks_door: before_doors.some(([x, z]) => rectContainsCell(growRect(entry.rect, 1), x, z)),
+    }))
+    .sort((a, b) => Number(a.blocks_door) - Number(b.blocks_door) || a.roll - b.roll);
+  const count = integerInRange(spec.market_stalls, random());
   const stalls: IVillageBuilding[] = [];
-  while (stalls.length < count && spots.length > 0) {
-    const [spot] = spots.splice(Math.floor(random() * spots.length), 1);
-    const rect = villageBuildingRect(spot!);
-    const clear =
-      !taken.some((other) => rectsOverlap(other, rect, 1)) &&
-      !stalls.some((other) => rectsOverlap(villageBuildingRect(other), rect, 1));
-    if (clear) {
-      stalls.push(spot!);
+  for (const { spot, rect } of shuffled) {
+    if (stalls.length < count && !stalls.some((other) => rectsOverlap(villageBuildingRect(other), rect, STALL_GAP))) {
+      stalls.push(spot);
     }
   }
   return stalls;

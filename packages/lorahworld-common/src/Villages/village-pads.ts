@@ -1,7 +1,7 @@
 // village-pads.ts
 //
 // The ground a village needs level: its square, and under each thing it
-// builds (the building's own cells and a cell round them) — what
+// builds, on a street or a farm plot (its own cells and a cell round them) — what
 // `village-elevation.ts` makes flat, each pad at one level, whatever the
 // land does between them. Pure in the layout.
 
@@ -19,11 +19,11 @@ export interface IVillagePad {
   readonly building?: IVillageBuilding;
 }
 
-/** Every pad of a layout: the square first (it holds the centrepiece and the stalls), then each building's. */
+/** Every pad of a layout: the square first (it holds the centrepiece and the stalls), then each building's, then each farm plot's. */
 export function villageLayoutPads(layout: IVillageLayout): IVillagePad[] {
   return [
     { rect: layout.square },
-    ...layout.buildings.map((building) => ({
+    ...[...layout.buildings, ...layout.plots].map((building) => ({
       rect: growRect(villageBuildingRect(building), VILLAGE_PAD_MARGIN),
       building,
     })),

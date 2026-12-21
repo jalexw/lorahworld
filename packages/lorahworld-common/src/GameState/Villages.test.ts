@@ -94,7 +94,8 @@ describe("rifts", () => {
     const state = builder.exportState();
     const footprint = structureFootprint(town);
     let rolls = 0;
-    // Stand at the town's edge, so half of every ring round the player lies inside it
+    // Stand at the town's edge, so half of every ring round the player lies inside it — and half on the land beyond
+    streamChunksAround(state, "biome_v2", [Math.floor(footprint.max_x / CHUNK_SIZE), 0], 5);
     state.player_positions[UID]!.position = [footprint.max_x - 2, town.anchor[1], 0.5];
     for (let attempt = 0; attempt < 40; attempt++) {
       let seed = attempt * 7919 + 1;

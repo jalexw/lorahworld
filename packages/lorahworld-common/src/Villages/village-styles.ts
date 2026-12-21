@@ -1,0 +1,64 @@
+// village-styles.ts
+//
+// The styles a village is built in: a village rolls one of its spec's, and
+// it runs through all of it — which houses it mostly builds (weights over
+// the spec's own), and the palette its decor is made of (see `decor/`) — so
+// one village is thatch and plaster behind picket fences, the next stone
+// and brick, another a huddle of log cabins.
+
+import type { BlockType } from "@/Blocks/BlockType";
+import type { PrefabId } from "@/Prefabs/PrefabType";
+
+export const villageStyleIds = ["thatch_and_plaster", "stone_and_brick", "timber_and_log"] as const;
+export type TVillageStyleId = (typeof villageStyleIds)[number];
+
+/** What a village's decor is made of. */
+export interface IVillagePalette {
+  /** What its lamp posts are made of, below the lantern. */
+  readonly lamp_post: BlockType;
+  /** What its yards are bounded with. */
+  readonly yard_boundary: BlockType;
+  /** What grows in its beds and window boxes. */
+  readonly flowers: readonly BlockType[];
+}
+
+export interface IVillageStyle {
+  readonly style_id: TVillageStyleId;
+  readonly display_name: string;
+  /** How many times more (or less) often than its spec says the village builds a prefab; omitted, as often. */
+  readonly weights: Readonly<Partial<Record<PrefabId, number>>>;
+  readonly palette: IVillagePalette;
+}
+
+export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
+  thatch_and_plaster: {
+    style_id: "thatch_and_plaster",
+    display_name: "Thatch and plaster",
+    weights: { thatched_cottage: 4, cottage: 1.5, stone_house: 0.15, brick_house: 0.25, log_cabin: 0.15, cottage_garden: 1.5 },
+    palette: {
+      lamp_post: "OAK_FENCE",
+      yard_boundary: "WHITE_PICKET_FENCE",
+      flowers: ["ROSE", "DAISY", "LAVENDER"],
+    },
+  },
+  stone_and_brick: {
+    style_id: "stone_and_brick",
+    display_name: "Stone and brick",
+    weights: { stone_house: 5, brick_house: 4, cottage: 0.25, thatched_cottage: 0.1, log_cabin: 0.1 },
+    palette: {
+      lamp_post: "STONE_BRICKS",
+      yard_boundary: "COBBLESTONE",
+      flowers: ["TULIP", "BLUEBELL", "LILY"],
+    },
+  },
+  timber_and_log: {
+    style_id: "timber_and_log",
+    display_name: "Timber and log",
+    weights: { log_cabin: 5, cottage: 1.5, thatched_cottage: 0.3, stone_house: 0.25, brick_house: 0.1 },
+    palette: {
+      lamp_post: "WOOD_LOG",
+      yard_boundary: "OAK_FENCE",
+      flowers: ["CORNFLOWER", "POPPY", "DANDELION"],
+    },
+  },
+};

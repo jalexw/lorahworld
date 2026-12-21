@@ -16,7 +16,7 @@ export const TOWN: IVillageStructureDefinition = {
   layout: "village",
   display_name: "Town",
   description:
-    "The town at the heart of every world, where new players first appear: a great gravel square round a fountain, market stalls along its edges, broad roads out to all four sides, and lanes between them lined with townhouses and cottages, the town hall with its clock tower, a tavern, a chapel, a bakery and a watchtower, out past the smithy to the stable, the barns, the windmill, the fields, the orchards and the gardens at its edge. Every kind of villager lives here — the elder, the hunter, the farmer, the innkeeper and the watch captain — each with quests to give. No rift ever opens inside it.",
+    "The town at the heart of every world, where new players first appear: a great cobbled square round a fountain, market stalls along its edges, broad roads out to all four sides, and lanes between them lined with townhouses and cottages, the town hall with its clock tower, a tavern, a chapel, a bakery and a watchtower, out past the smithy to the stable, the barns, the windmill, the fields, the orchards and the gardens at its edge. Every kind of villager lives here — the elder, the hunter, the farmer, the innkeeper and the watch captain — each with quests to give. No rift ever opens inside it.",
   village: {
     square_half_size: 13,
     centrepiece: "village_fountain",
@@ -91,6 +91,29 @@ export const TOWN: IVillageStructureDefinition = {
       { npc_type_id: "village_farmer", chance: 1, homes: ["barn", "windmill", "stable", "wheat_field", "orchard", "hay_yard"] },
     ],
     lamp_spacing: 7,
+    streetscape: {
+      square: { base: "COBBLESTONE", patch: "GRAVEL", patch_below: 0.36 },
+      // Cobbles in the middle, gravel past them, and dirt where the town runs out into the fields
+      roads: [
+        { reach: 0.52, base: "COBBLESTONE", patch: "GRAVEL", patch_below: 0.36 },
+        { reach: 0.74, base: "GRAVEL", patch: "DIRT", patch_below: 0.38 },
+        { reach: 1, base: "DIRT", patch: "GRAVEL", patch_below: 0.38 },
+      ],
+      lanes: [
+        { reach: 0.6, base: "GRAVEL", patch: "DIRT", patch_below: 0.4 },
+        { reach: 1, base: "DIRT", patch: "GRAVEL", patch_below: 0.4 },
+      ],
+      paths: [
+        { reach: 0.5, base: "GRAVEL", patch: "DIRT", patch_below: 0.35 },
+        { reach: 1, base: "DIRT", patch_below: 0 },
+      ],
+      benches: 4,
+      square_pieces: 6,
+      square_trees: [2, 3],
+      gate: { height: 4, post: "STONE_BRICKS", cap: "CHISELED_STONE_BRICKS", banner: "HERALDIC_BANNER", boundary: [4, 8] },
+      lane_arches: 2,
+      street_tree_spacing: 7,
+    },
     // Where players appear (see `generateRandomSpawnLocation`), with room for a body round it
     keep_clear: { min_x: -5, min_z: -1, max_x: 5, max_z: 9 },
   },

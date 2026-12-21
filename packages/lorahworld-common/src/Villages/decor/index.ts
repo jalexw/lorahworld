@@ -13,3 +13,5 @@ export { decorateVillage } from "./decorate-village";
 export { VILLAGE_DECOR_PASSES } from "./registry";
 export { DOOR_PATHS_PASS } from "./door-paths";
 export { LAMP_POSTS_PASS, LAMP_POSTS_PASS_ID } from "./lamp-posts";
+export * from "./streets";
+export * from "./greenery";

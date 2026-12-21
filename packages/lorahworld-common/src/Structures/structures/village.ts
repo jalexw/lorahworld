@@ -88,6 +88,20 @@ export const VILLAGE: IVillageStructureDefinition = {
       { npc_type_id: "watch_captain", chance: 0.6, homes: ["watchtower"] },
     ],
     lamp_spacing: 8,
+    streetscape: {
+      square: { base: "GRAVEL", patch_below: 0.4 },
+      // Metalled near the square, plain dirt further out
+      roads: [
+        { reach: 0.4, base: "DIRT", patch: "GRAVEL", patch_below: 0.52 },
+        { reach: 1, base: "DIRT", patch: "GRAVEL", patch_below: 0.32 },
+      ],
+      lanes: [{ reach: 1, base: "DIRT", patch: "GRAVEL", patch_below: 0.3 }],
+      benches: 3,
+      square_pieces: 3,
+      square_trees: [1, 1],
+      gate: { height: 2, boundary: [3, 7] },
+      lane_arches: 0,
+    },
   },
   spawn_exclusion_chunk_radius: VILLAGE_SPAWN_EXCLUSION_CHUNKS,
   garrison: [],

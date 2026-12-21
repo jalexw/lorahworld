@@ -13,6 +13,7 @@
 
 import type { NpcTypeId } from "@/Npcs/NpcTypeId";
 import type { PrefabId } from "@/Prefabs/PrefabType";
+import type { IVillageStreetscape } from "./decor/streets/VillageStreetscape";
 import type { IVillageRect } from "./village-rect";
 import type { TVillageStyleId } from "./village-styles";
 
@@ -120,6 +121,8 @@ export interface IVillageSpec {
   readonly residents: readonly IVillageResidentSpec[];
   /** How far apart the lamp posts stand along each street. */
   readonly lamp_spacing: number;
+  /** What its square and streets are paved and furnished with; omitted, bare gravel and dirt. */
+  readonly streetscape?: IVillageStreetscape;
   /**
    * Ground on the square nothing stands on — no stall, villager or decor
    * (the spawn town's: where players appear), from the centre.

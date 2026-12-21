@@ -52,14 +52,15 @@ describe("a village's decor", () => {
     for (const { definition, layout, seed, max_extent } of villageTestLayouts().slice(0, 50)) {
       const site: IVillageSite = { seed, centre_x: 300, centre_z: -170, floor_y: 4, max_extent };
       const surfaceAt = (x: number, z: number) => villageSurfaceAt(definition, site, 300 + x, z - 170);
-      expect(surfaceAt(0, 0)).toBe("GRAVEL");
+      const paved = ["COBBLESTONE", "GRAVEL", "DIRT"];
+      expect(paved).toContain(surfaceAt(0, 0)!);
       expect(surfaceAt(layout.bounds.max_x + 1, 0)).toBeNull();
       for (const [x, z] of [
         ...layout.roads.map(({ rect }) => [rect.min_x, rect.max_z] as const),
         ...layout.trails.flatMap(({ cells, patches }) => [...cells, ...patches]),
         ...[...layout.buildings, ...layout.plots].flatMap(({ path }) => path),
       ]) {
-        expect(surfaceAt(x, z)).toBe("DIRT");
+        expect(paved).toContain(surfaceAt(x, z)!);
         expect(isCellKeptBareByVillage(definition, site, 300 + x, z - 170)).toBe(true);
       }
       for (const [x, z] of layout.lamp_posts) {

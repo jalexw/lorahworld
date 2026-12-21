@@ -30,6 +30,12 @@ import { GRAVEYARD_PREFAB } from "./graveyard";
 import { VILLAGE_GREEN_PREFAB } from "./village-green";
 import { LUMBER_YARD_PREFAB } from "./lumber-yard";
 import { WAYSIDE_SHRINE_PREFAB } from "./wayside-shrine";
+import { TOWNHOUSE_PREFAB } from "./townhouse";
+import { BLACKSMITH_PREFAB } from "./blacksmith";
+import { BAKERY_PREFAB } from "./bakery";
+import { TOWN_HALL_PREFAB } from "./town-hall";
+import { STABLE_PREFAB } from "./stable";
+import { STOREHOUSE_PREFAB } from "./storehouse";
 
 export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   cottage: COTTAGE_PREFAB,
@@ -61,6 +67,12 @@ export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   village_green: VILLAGE_GREEN_PREFAB,
   lumber_yard: LUMBER_YARD_PREFAB,
   wayside_shrine: WAYSIDE_SHRINE_PREFAB,
+  townhouse: TOWNHOUSE_PREFAB,
+  blacksmith: BLACKSMITH_PREFAB,
+  bakery: BAKERY_PREFAB,
+  town_hall: TOWN_HALL_PREFAB,
+  stable: STABLE_PREFAB,
+  storehouse: STOREHOUSE_PREFAB,
 };
 
 export function getPrefabDefinition(prefab_id: PrefabId): IPrefabDefinition {

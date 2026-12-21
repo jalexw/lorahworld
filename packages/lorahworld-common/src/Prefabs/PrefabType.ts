@@ -9,7 +9,9 @@
 // windmill, a chapel, an apiary, a gazebo, a picket-fenced cottage garden),
 // the open-air plots it sprawls out into its countryside with (an orchard,
 // a vegetable garden, a hay yard, a lily pond, a graveyard, a village
-// green, a lumber yard, a wayside shrine) — and the structures the world
+// green, a lumber yard, a wayside shrine), and the town's own buildings (a
+// narrow townhouse, a blacksmith, a bakery, a town hall, a stable, a
+// storehouse) — and the structures the world
 // generator builds — a goblin camp, a wizard's totem, an abandoned castle
 // rolled from a seed — as blocks alone (no garrison comes with them). Like
 // every other registry, adding one is an id here and a definition in
@@ -56,6 +58,13 @@ export const prefabIds = [
   "village_green",
   "lumber_yard",
   "wayside_shrine",
+  // The town's own buildings
+  "townhouse",
+  "blacksmith",
+  "bakery",
+  "town_hall",
+  "stable",
+  "storehouse",
 ] as const satisfies readonly string[];
 
 export type PrefabId = (typeof prefabIds)[number];

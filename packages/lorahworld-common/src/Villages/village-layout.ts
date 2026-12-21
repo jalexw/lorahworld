@@ -6,13 +6,16 @@
 // first, then outward from the centre —, the farm plots of its outskirts,
 // the houses filling its quarters in, the market stalls, the villagers
 // before their homes, and at last the decor its passes lay on it all
-// (`decor/`). Pure in the spec and the seed, and cached: every chunk a
-// village covers asks for it.
+// (`decor/`). Where it stands changes nothing but what grows in it (its
+// biome's `flora/`). Pure in the spec, the seed and the biome, and cached:
+// every chunk a village covers asks for it.
 
+import type { BiomeId } from "@/Terrain/ChunkTerrainGenerator/biomes/biome-registry";
 import { createSeededRandom, integerInRange, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { IVillageLayout, IVillageLot, IVillagePlan, IVillageRoad, IVillageTrail } from "./VillageLayout";
 import type { IVillageSpec } from "./VillageSpec";
 import { decorateVillage } from "./decor/decorate-village";
+import { plantVillageStyle, villageFloraFor } from "./flora";
 import { villageBuildingRect } from "./village-building";
 import { squareFrontages, streetFrontages } from "./village-frontages";
 import { rollVillageLanes } from "./village-lanes";
@@ -139,13 +142,20 @@ function buildLots(
 /**
  * Lay a village of this kind out from a seed (uncached). `max_extent`, when
  * the site gives one (`IVillageSite.max_extent`), holds the village closer
- * in than its spec's own `max_extent` would let it sprawl.
+ * in than its spec's own `max_extent` would let it sprawl; `biome`
+ * (`IVillageSite.biome`) says what grows in it — omitted, a green land's.
  */
-export function planVillageLayout(spec: IVillageSpec, seed: number, max_extent?: number): IVillageLayout {
+export function planVillageLayout(
+  spec: IVillageSpec,
+  seed: number,
+  max_extent?: number,
+  biome?: BiomeId,
+): IVillageLayout {
   const random = createSeededRandom(seed);
   const h = spec.square_half_size;
   const extent = Math.min(spec.max_extent, max_extent ?? spec.max_extent);
-  const style = VILLAGE_STYLES[spec.styles[Math.floor(random() * spec.styles.length)]!];
+  const flora = villageFloraFor(biome);
+  const style = plantVillageStyle(VILLAGE_STYLES[spec.styles[Math.floor(random() * spec.styles.length)]!], flora);
   const square: IVillageRect = { min_x: -h, min_z: -h, max_x: h, max_z: h };
   // A cell inside the extent: every building and street keeps one of its own round it
   const reach = extent - 1;
@@ -179,6 +189,7 @@ export function planVillageLayout(spec: IVillageSpec, seed: number, max_extent?:
   ]);
   const plan: IVillagePlan = {
     style,
+    flora,
     extent,
     square,
     roads,
@@ -196,17 +207,18 @@ export function planVillageLayout(spec: IVillageSpec, seed: number, max_extent?:
 const layouts = new Map<string, IVillageLayout>();
 const MAX_CACHED_LAYOUTS = 64 as const satisfies number;
 
-/** A village's layout, cached by its kind, seed and the extent its site holds it to. */
+/** A village's layout, cached by its kind, seed, the extent its site holds it to and the biome it stands in. */
 export function rollVillageLayout(
   kind: string,
   spec: IVillageSpec,
   seed: number,
   max_extent?: number,
+  biome?: BiomeId,
 ): IVillageLayout {
-  const key = `${kind}:${seed}:${max_extent ?? ""}`;
+  const key = `${kind}:${seed}:${max_extent ?? ""}:${biome ?? ""}`;
   let layout = layouts.get(key);
   if (!layout) {
-    layout = planVillageLayout(spec, seed, max_extent);
+    layout = planVillageLayout(spec, seed, max_extent, biome);
     if (layouts.size >= MAX_CACHED_LAYOUTS) {
       layouts.delete(layouts.keys().next().value!);
     }

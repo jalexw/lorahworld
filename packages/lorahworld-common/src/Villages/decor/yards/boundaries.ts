@@ -90,11 +90,11 @@ export const YARD_BOUNDARIES_PASS: IVillageDecorPass = {
   pass_id: "yard_boundaries",
   run(context) {
     const { plan, random } = context;
-    const { yard_boundary, yards } = plan.style.palette;
+    const { yard_boundary, hedge, yards } = plan.style.palette;
     const lines = new BoundaryLines(context);
     const fronted = new Set<IVillageLot>();
     for (const run of planFrontageRuns(plan, random)) {
-      lines.lay(run.cells, run.axis, run.material_roll < yards.front_hedges ? "HEDGE" : yard_boundary);
+      lines.lay(run.cells, run.axis, run.material_roll < yards.front_hedges ? hedge : yard_boundary);
       run.lots.forEach((lot) => fronted.add(lot));
     }
     for (const lot of plan.buildings) {
@@ -102,7 +102,7 @@ export const YARD_BOUNDARIES_PASS: IVillageDecorPass = {
         continue;
       }
       const frame = villageLotFrame(lot);
-      const block_type = random() < yards.back_hedges ? "HEDGE" : yard_boundary;
+      const block_type = random() < yards.back_hedges ? hedge : yard_boundary;
       const { from, to, depth, street_row } = frame;
       // A home behind the streets has no line to share: its own closes its yard
       const has_front = fronted.has(lot) || lot.kind === "back";
@@ -115,7 +115,7 @@ export const YARD_BOUNDARIES_PASS: IVillageDecorPass = {
         const sides = is_fronted ? ([-1, 1] as const) : ([random() < 0.5 ? -1 : 1] as const);
         for (const side of sides.filter((side) => !isPassage(context, frame, side))) {
           const cells = column(frame, side < 0 ? from - 1 : to + 1, is_fronted ? street_row : 0, -depth);
-          lines.lay(cells, lotAxes(frame).out, is_fronted ? block_type : "HEDGE");
+          lines.lay(cells, lotAxes(frame).out, is_fronted ? block_type : hedge);
         }
       }
     }

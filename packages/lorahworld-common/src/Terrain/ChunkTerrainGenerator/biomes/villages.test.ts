@@ -32,7 +32,10 @@ import { villageSurfaceAt } from "@/Villages/village-ground";
 import { hashStringToSeed } from "../noise";
 import { SPAWN_PLAZA_CHUNK_RADIUS } from "../hills-terrain-generator";
 import { BIOMES_TERRAIN_GENERATOR_ID, STRUCTURE_MIN_CHUNK_DISTANCE } from "./constants";
-import { VILLAGE_NEIGHBOUR_GAP, villageSiteSpan } from "./village-sites";
+import { VILLAGE_NEIGHBOUR_GAP, planBiomeSpawnTown, planBiomeVillageSite, villageSiteSpan } from "./village-sites";
+import { terracedBiomeStructureGround } from "./chunk-ground";
+import { chunkBiome } from "./climate";
+import { smoothChunkBiome } from "./smooth/biome";
 import { SMOOTH_BIOMES_TERRAIN_GENERATOR_ID, spawnPlazaHeight } from "./smooth";
 import type { IChunkTerrainGenerator, IGenerateChunkTerrainContext } from "../IChunkTerrainGenerator";
 
@@ -162,6 +165,32 @@ describe("a village's room", () => {
   });
 });
 
+describe("a village's biome", () => {
+  const definition = getStructureDefinition("village") as IVillageStructureDefinition;
+  const seed = hashStringToSeed("lorahworld");
+
+  test("is its centre's on biome_v1's terraces, whichever chunk rolled it", () => {
+    // Its real terraces are hardly ever level under a whole village: level ones, in its own biomes
+    const ground = {
+      ...terracedBiomeStructureGround,
+      villageLand: () => ({ kind: "terraced", chunk: () => ({ buildable: true, base_cell_y: 2, top_cell_y: 2 }) }) as const,
+    };
+    let elsewhere = 0;
+    for (let x = 20; x < 60; x += 4) {
+      const site = planBiomeVillageSite(definition, seed, x, -x, CHUNK_SIZE, ground)!.village!;
+      expect(site.biome).toBe(chunkBiome(seed, Math.floor(site.centre_x / CHUNK_SIZE), Math.floor(site.centre_z / CHUNK_SIZE)));
+      elsewhere += Number(site.biome !== chunkBiome(seed, x, -x));
+    }
+    expect(elsewhere).toBeGreaterThan(0);
+  });
+
+  test("is none for the spawn town, which stands on its plaza", () => {
+    expect(planBiomeSpawnTown(seed, CHUNK_SIZE, terracedBiomeStructureGround).village!.biome).toBeUndefined();
+    const [town] = generator(SMOOTH_BIOMES_TERRAIN_GENERATOR_ID).planChunkStructures!(chunk(0, 0), context(seed));
+    expect(town!.village!.biome).toBeUndefined();
+  });
+});
+
 describe("villages in the wilds", () => {
   const seed = hashStringToSeed("lorahworld");
   const villages = villagesNearSpawn(seed, 40);
@@ -170,6 +199,13 @@ describe("villages in the wilds", () => {
     expect(villages.length).toBeGreaterThan(2);
     for (const village of villages) {
       expect(Math.hypot(village.anchor[0], village.anchor[2]) / CHUNK_SIZE).toBeGreaterThan(10);
+    }
+  });
+
+  test("know the biome their centre lies in", () => {
+    for (const { village: site } of villages) {
+      const [cx, cz] = [site!.centre_x, site!.centre_z].map((at) => Math.floor(at / CHUNK_SIZE)) as [number, number];
+      expect(site!.biome).toBe(smoothChunkBiome(seed, cx, cz, CHUNK_SIZE));
     }
   });
 

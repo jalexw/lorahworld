@@ -4,11 +4,14 @@
 // it runs through all of it — which houses it mostly builds (weights over
 // the spec's own), and the palette its decor is made of (see `decor/`) — so
 // one village is thatch and plaster behind picket fences, the next stone
-// and brick, another a huddle of log cabins.
+// and brick, another a huddle of log cabins. What a style plants is what it
+// would in a green land; elsewhere the village's flora takes its place
+// (`flora/`).
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { PrefabId } from "@/Prefabs/PrefabType";
 import type { IVillageStreetPalette } from "./decor/streets/VillageStreetscape";
+import type { IVillageYardTree } from "./decor/yards/small-tree";
 
 export const villageStyleIds = ["thatch_and_plaster", "stone_and_brick", "timber_and_log"] as const;
 export type TVillageStyleId = (typeof villageStyleIds)[number];
@@ -19,6 +22,8 @@ export interface IVillagePalette {
   readonly lamp_post: BlockType;
   /** What its yards are bounded with. */
   readonly yard_boundary: BlockType;
+  /** What its hedges are, along its streets, round its yards and on its square. */
+  readonly hedge: BlockType;
   /** What grows in its beds and window boxes. */
   readonly flowers: readonly BlockType[];
   /** What its homes' yards are made of (see `decor/yards/`). */
@@ -28,11 +33,11 @@ export interface IVillagePalette {
 }
 
 export interface IVillageYardPalette {
-  /** How many of its front fences, and of its back yards', are hedges instead of `yard_boundary` (a share of 1). */
+  /** How many of its front fences, and of its back yards', are its `hedge` instead of `yard_boundary` (a share of 1). */
   readonly front_hedges: number;
   readonly back_hedges: number;
-  /** The small trees in its back yards. */
-  readonly trees: readonly { readonly log: BlockType; readonly leaves: BlockType }[];
+  /** The small trees in its back yards, if any grow there. */
+  readonly trees: readonly IVillageYardTree[];
   /** What is grown in its back yards, a kind to a row. */
   readonly crops: readonly BlockType[];
 }
@@ -63,6 +68,7 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
     palette: {
       lamp_post: "OAK_FENCE",
       yard_boundary: "WHITE_PICKET_FENCE",
+      hedge: "HEDGE",
       flowers: ["ROSE", "DAISY", "LAVENDER"],
       yards: {
         front_hedges: 0.2,
@@ -109,6 +115,7 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
     palette: {
       lamp_post: "STONE_BRICKS",
       yard_boundary: "COBBLESTONE",
+      hedge: "HEDGE",
       flowers: ["TULIP", "BLUEBELL", "LILY"],
       yards: {
         front_hedges: 0.3,
@@ -156,6 +163,7 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
     palette: {
       lamp_post: "WOOD_LOG",
       yard_boundary: "OAK_FENCE",
+      hedge: "HEDGE",
       flowers: ["CORNFLOWER", "POPPY", "DANDELION"],
       yards: {
         front_hedges: 0.1,

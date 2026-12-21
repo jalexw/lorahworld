@@ -40,7 +40,7 @@ export function villagePlanLayout(
   definition: IVillageStructureDefinition,
   site: IVillageSite,
 ): IVillageLayout {
-  return rollVillageLayout(definition.structure_id, definition.village, site.seed, site.max_extent);
+  return rollVillageLayout(definition.structure_id, definition.village, site.seed, site.max_extent, site.biome);
 }
 
 /** The farthest a village's footprint reaches from its centre, either way: as far as its kind may build, and its clearing. */

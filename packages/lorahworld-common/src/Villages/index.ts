@@ -59,6 +59,7 @@ export {
   isNearVillager,
 } from "./village-queries";
 export * from "./decor";
+export * from "./flora";
 export {
   planVillageLayout,
   rollVillageLayout,

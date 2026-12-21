@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
-import { VILLAGE_TEST_TIMEOUT_MS, villageTestLayouts } from "@/tests/village-test-layouts";
+import { VILLAGE_TEST_TIMEOUT_MS, villageBiomeTestLayouts, villageTestLayouts } from "@/tests/village-test-layouts";
 import type { IVillageLayout, TVillageCell } from "../VillageLayout";
 import { villageBuildingRect, villageDoorstep } from "../village-building";
 import { villageCellKey, type TVillageCellKey } from "../village-cells";
@@ -55,7 +55,7 @@ setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS);
 describe("a decorated village", () => {
   test("can be walked from its square to every door, along every way and up to every villager", () => {
     expect(VILLAGE_DECOR_PASSES.length).toBeGreaterThan(0);
-    for (const { definition, layout, seed, max_extent } of villageTestLayouts()) {
+    for (const { definition, layout, seed, max_extent, site } of [...villageTestLayouts(), ...villageBiomeTestLayouts()]) {
       const walked = walkedFromSquare(layout);
       const wanted: [string, TVillageCell][] = [
         ...[...layout.buildings, ...layout.plots].flatMap((lot): [string, TVillageCell][] => {
@@ -73,7 +73,7 @@ describe("a decorated village", () => {
       ];
       const cut_off = wanted
         .filter(([, [x, z]]) => !walked.has(villageCellKey(x, z)))
-        .map(([what, [x, z]]) => `${definition.structure_id} ${seed}@${max_extent ?? "full"}: ${what} at ${x},${z}`);
+        .map(([what, [x, z]]) => `${definition.structure_id} ${seed}@${max_extent ?? "full"} ${site.biome ?? ""}: ${what} at ${x},${z}`);
       expect(cut_off).toEqual([]);
     }
   });

@@ -13,6 +13,7 @@ import type { IVillageCells, TVillageCellKey } from "./village-cells";
 import type { TVillageRoadDirection } from "./village-streets";
 import type { IVillageRect } from "./village-rect";
 import type { IVillageStyle } from "./village-styles";
+import type { IVillageFlora } from "./flora";
 import type { IVillageLaidDecorBlock } from "./decor/VillageDecor";
 
 /** A cell of a layout, from the village's centre. */
@@ -62,7 +63,10 @@ export interface IVillageLot extends IVillageBuilding {
 }
 
 export interface IVillagePlan {
+  /** What it is built of, its palette already planted with what grows where it stands. */
   readonly style: IVillageStyle;
+  /** What grows where it stands. */
+  readonly flora: IVillageFlora;
   /** How far from the centre it may reach, either way (its zones are shares of this). */
   readonly extent: number;
   readonly square: IVillageRect;

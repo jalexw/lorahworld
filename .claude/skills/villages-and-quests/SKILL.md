@@ -20,7 +20,7 @@ layout kind, `"village"` (`IVillageStructureDefinition`: a `village:
 IVillageSpec`). A plan carries a `village: IVillageSite` — the layout's
 `seed`, its centre (the middle of its square), `floor_y` (the cell its
 square rests in), the `max_extent` its ground holds it to (the town on
-`biome_v1`) and `ground`, the sketch of the land its own ground is shaped
+`biome_v1`), the `biome` its centre lies in (see "Flora") and `ground`, the sketch of the land its own ground is shaped
 from. Everything is a pure function of the definition and that site.
 `structureBlocks` / `structureBlocksInChunk` / `structureFootprint` /
 `isCellInStructureClearing` handle it like a castle's.
@@ -37,7 +37,7 @@ wildflowers grow between the houses.
 
 ## The layout
 
-`planVillageLayout(spec, seed, max_extent?)` (`village-layout.ts`, pure) /
+`planVillageLayout(spec, seed, max_extent?, biome?)` (`village-layout.ts`, pure) /
 `rollVillageLayout` (cached), all in cells from the centre. An
 `IVillagePlan` is everything but the decor; an `IVillageLayout` is the plan
 plus what the decor passes laid (`decor`, `surfaces`, `lamp_posts`,
@@ -47,7 +47,8 @@ plus what the decor passes laid (`decor`, `surfaces`, `lamp_posts`,
    `thatch_and_plaster`, `stone_and_brick`, `timber_and_log`), through all
    of the village: `weights` multiply the spec's own building weights,
    `palette` is what decor is made of (`lamp_post`, `yard_boundary`,
-   `flowers`).
+   `hedge`, `flowers`, `yards`, `streets`) — already planted with the
+   village's flora on `plan.style` (see "Flora").
 2. **Streets** — the square, the main `roads` out of it (`road_reach`, a
    share of the extent), each carried on as a dirt **trail** that breaks up
    into patches, and **lanes** branched off any street at a right angle, in
@@ -127,6 +128,42 @@ nothing laid — whatever breaks a rule, so a pass may try any cell and go on:
   cells before one — ask `isBeforeDoor`.
 - **`random`** is the pass's own stream, seeded from the village's seed and
   its `pass_id`: no other pass shifts its rolls, and renaming it re-rolls it.
+
+## Flora
+
+The style says what a village is *built* of, its **flora**
+(`Villages/flora/`) what *grows* in it: a cherry-lined thatched village in a
+grove is cacti behind picket fences in the desert.
+
+- **The biome** is the site's (`IVillageSite.biome`): `planBiomeVillageSite`
+  (`biomes/village-sites.ts`) sets it, for both generators, to that of the
+  chunk holding the village's *centre* — often not the chunk that rolled it.
+  A village straddling two biomes is planted for its centre's throughout.
+  The spawn town has none: it stands on its plaza of grass. Sites are
+  planned anew from the seed, never stored or sent.
+- **The registry** (`flora/registry.ts`): `VILLAGE_FLORAS`, a file each in
+  `flora/floras/`, and `BIOME_VILLAGE_FLORAS`, biome → flora.
+  `villageFloraFor(biome?)`; no biome is `temperate`, which has no
+  `planting` of its own — the styles' palettes are what is planted there.
+- **An `IVillageFlora`** (`VillageFlora.ts`): `planting` takes the place of
+  the style's `flowers`, `crops`, trees (`street_trees`, `square_trees`,
+  `trees`, `yard_trees`) and scales its `hedges` (0: the style's
+  `yard_boundary` wherever a hedge would be); `grounds` is what comes up on
+  open ground, the raised beds' soil, what climbs the walls, and how thick
+  it all is (`growth`, per ground feature; `gardens`).
+- **Passes** read `plan.style.palette` (planted by `plantVillageStyle`) and
+  `plan.flora.grounds`. Never name a living block in a pass: a new one is a
+  field of either. The layout itself never depends on the flora.
+- **Adding a biome** is a line in `BIOME_VILLAGE_FLORAS`; **a flora** an id,
+  a file and a line in `VILLAGE_FLORAS`, and a biome of it in
+  `VILLAGE_TEST_BIOMES` (`tests/village-test-layouts.ts`), which has the
+  decor rules and reachability walked there. Match what the biome grows wild
+  (`biome-registry.ts`, `flower-patches.ts`, `boulder-kinds.ts`). Trees on
+  the square and streets need trunks tall enough for their crowns to clear
+  `VILLAGE_OVERHEAD_CLEARANCE` (the flora test checks); forked variants are
+  not for villages — their stems lose their feet.
+- What prefabs plant (the orchard, the cottage garden, the graveyard's
+  tree) is the prefab's own, whatever the biome.
 
 ## Elevation
 

@@ -4,7 +4,8 @@
 // side of the door and pots beside it, roses up a bare wall, and out behind
 // — wherever there is open ground against the back of the house — a patch
 // of crops, a kind to a row, or a small tree or two. In the core, where the
-// houses stand on the street, pots alone.
+// houses stand on the street, pots alone. How much of it there is, and what,
+// is the village's flora's.
 
 import { getBlockTypeDefinition, type BlockType } from "@/Blocks/BlockType";
 import { integerInRange } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
@@ -71,8 +72,8 @@ function plantBed(context: IVillageDecorContext, { from, to, cell }: IVillageLot
   }
 }
 
-/** Roses climbing a plain stretch of a side or the back of the house, two high. */
-function raiseTrellis(context: IVillageDecorContext, frame: IVillageLotFrame): void {
+/** Roses, or whatever climbs here, up a plain stretch of a side or the back of the house, two high. */
+function raiseTrellis(context: IVillageDecorContext, frame: IVillageLotFrame, climber: BlockType): void {
   const { random, putAll, isBeforeDoor, isNearVillager } = context;
   const { from, to, depth, cell, facingAlong, facingOut } = frame;
   const spots = [
@@ -93,7 +94,7 @@ function raiseTrellis(context: IVillageDecorContext, frame: IVillageLotFrame): v
   if (spots.length > 0) {
     const { along, out, facing } = pick(spots, random());
     const [x, z] = cell(along, out);
-    putAll([0, 1].map((dy) => ({ block_type: "ROSE_TRELLIS" as const, x, z, dy, facing })));
+    putAll([0, 1].map((dy) => ({ block_type: climber, x, z, dy, facing })));
   }
 }
 
@@ -134,14 +135,15 @@ function plantPatch(context: IVillageDecorContext, frame: IVillageLotFrame, open
 function plantTree(context: IVillageDecorContext, frame: IVillageLotFrame, open_rows: number, side: -1 | 1): void {
   const { random, plan, putAll, buildingAt, isBeforeDoor } = context;
   const { from, to, depth, cell } = frame;
-  if (open_rows < TREE_CLEARANCE) {
+  const { trees } = plan.style.palette.yards;
+  if (open_rows < TREE_CLEARANCE || trees.length === 0) {
     return;
   }
   const out = -depth + 1 - integerInRange([TREE_CLEARANCE, open_rows], random());
   const [x, z] = cell(side < 0 ? from + 1 : to - 1, out);
   const around = Array.from({ length: TREE_CLEARANCE * 2 - 1 }, (_, i) => i + 1 - TREE_CLEARANCE);
   if (!isBeforeDoor(x, z) && around.every((dx) => around.every((dz) => !buildingAt(x + dx, z + dz)))) {
-    putAll(smallTree(x, z, pick(plan.style.palette.yards.trees, random())));
+    putAll(smallTree(x, z, pick(trees, random())));
   }
 }
 
@@ -155,22 +157,23 @@ export const YARD_GARDENS_PASS: IVillageDecorPass = {
       }
       const frame = villageLotFrame(lot);
       const chances = CHANCES[lot.zone];
+      const { gardens, climber } = plan.flora.grounds;
       if (random() < chances.pots) {
         setPots(context, frame);
       }
-      if (random() < chances.bed) {
+      if (random() < chances.bed * gardens) {
         plantBed(context, frame);
       }
       const open_rows = openRowsBehind(context, frame);
       const side = random() < 0.5 ? -1 : 1;
-      if (random() < chances.tree) {
+      if (random() < chances.tree * gardens) {
         plantTree(context, frame, open_rows, side);
       }
-      if (random() < chances.patch && open_rows > 1) {
+      if (random() < chances.patch * gardens && open_rows > 1) {
         plantPatch(context, frame, open_rows, side < 0 ? 1 : -1);
       }
-      if (random() < chances.trellis) {
-        raiseTrellis(context, frame);
+      if (random() < chances.trellis && climber) {
+        raiseTrellis(context, frame, climber);
       }
     }
   },

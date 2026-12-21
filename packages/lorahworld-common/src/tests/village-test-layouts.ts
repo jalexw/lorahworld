@@ -4,11 +4,13 @@
 // seeds, and the town held to its plaza — each laid out once, and built
 // once (on level ground at the origin) for the tests that read its blocks.
 // Laying out a hundred and twenty of them takes seconds: a test file that
-// walks them gives its tests `VILLAGE_TEST_TIMEOUT_MS`.
+// walks them gives its tests `VILLAGE_TEST_TIMEOUT_MS`. None of them stands
+// in a biome; a few more do, one biome to each flora.
 
 import type { WorldBlockDefinition } from "@/Blocks/Block";
 import { TOWN, VILLAGE } from "@/Structures";
 import type { IVillageSite, IVillageStructureDefinition } from "@/Structures/StructureType";
+import type { BiomeId } from "@/Terrain/ChunkTerrainGenerator/biomes/biome-registry";
 import { planVillageLayout, villageBlocks, type IVillageLayout } from "@/Villages";
 
 /** Time enough for a test that walks every test village, on a busy machine. */
@@ -50,6 +52,37 @@ export function villageTestLayouts(): readonly IVillageTestLayout[] {
     })),
   );
   return layouts;
+}
+
+/** A biome for every village flora but the green lands', which the layouts above have. */
+export const VILLAGE_TEST_BIOMES = [
+  "beach", "desert", "cherry_grove", "dead_forest", "savanna", "jungle", "tundra", "taiga", "autumn_forest", "mountains",
+] as const satisfies readonly BiomeId[];
+/** Two villages and a town in each. */
+const BIOME_LAYOUTS = [[0, 0], [0, 2], [1, 1]] as const satisfies readonly (readonly [kind: number, seed: number])[];
+
+export interface IVillageBiomeTestLayout extends IVillageTestLayout {
+  readonly biome: BiomeId;
+}
+
+let biome_layouts: IVillageBiomeTestLayout[] | null = null;
+
+/** A few villages in each of `VILLAGE_TEST_BIOMES`. */
+export function villageBiomeTestLayouts(): readonly IVillageBiomeTestLayout[] {
+  biome_layouts ??= VILLAGE_TEST_BIOMES.flatMap((biome) =>
+    BIOME_LAYOUTS.map(([kind, index]) => {
+      const definition = VILLAGE_TEST_KINDS[kind]!;
+      const seed = VILLAGE_TEST_SEEDS[index]!;
+      return {
+        biome,
+        definition,
+        seed,
+        layout: planVillageLayout(definition.village, seed, undefined, biome),
+        site: { seed, centre_x: 0, centre_z: 0, floor_y: 0, biome },
+      };
+    }),
+  );
+  return biome_layouts;
 }
 
 const blocks = new WeakMap<IVillageTestLayout, readonly WorldBlockDefinition[]>();

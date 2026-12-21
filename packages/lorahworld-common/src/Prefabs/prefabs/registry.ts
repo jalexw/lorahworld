@@ -22,6 +22,14 @@ import { GAZEBO_PREFAB } from "./gazebo";
 import { COTTAGE_GARDEN_PREFAB } from "./cottage-garden";
 import { GOBLIN_CAMP_PREFAB, WIZARD_TOTEM_PREFAB } from "./structure-prefabs";
 import { ABANDONED_CASTLE_PREFAB } from "./abandoned-castle";
+import { ORCHARD_PREFAB } from "./orchard";
+import { VEGETABLE_GARDEN_PREFAB } from "./vegetable-garden";
+import { HAY_YARD_PREFAB } from "./hay-yard";
+import { LILY_POND_PREFAB } from "./lily-pond";
+import { GRAVEYARD_PREFAB } from "./graveyard";
+import { VILLAGE_GREEN_PREFAB } from "./village-green";
+import { LUMBER_YARD_PREFAB } from "./lumber-yard";
+import { WAYSIDE_SHRINE_PREFAB } from "./wayside-shrine";
 
 export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   cottage: COTTAGE_PREFAB,
@@ -45,6 +53,14 @@ export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   goblin_camp: GOBLIN_CAMP_PREFAB,
   wizard_totem: WIZARD_TOTEM_PREFAB,
   abandoned_castle: ABANDONED_CASTLE_PREFAB,
+  orchard: ORCHARD_PREFAB,
+  vegetable_garden: VEGETABLE_GARDEN_PREFAB,
+  hay_yard: HAY_YARD_PREFAB,
+  lily_pond: LILY_POND_PREFAB,
+  graveyard: GRAVEYARD_PREFAB,
+  village_green: VILLAGE_GREEN_PREFAB,
+  lumber_yard: LUMBER_YARD_PREFAB,
+  wayside_shrine: WAYSIDE_SHRINE_PREFAB,
 };
 
 export function getPrefabDefinition(prefab_id: PrefabId): IPrefabDefinition {

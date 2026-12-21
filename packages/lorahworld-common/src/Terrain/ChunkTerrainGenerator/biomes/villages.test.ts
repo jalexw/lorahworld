@@ -18,6 +18,7 @@ import {
   rectContainsCell,
   villageBuildingRect,
   villageClearing,
+  VILLAGE_RESTING_LIFT,
   villageElevation,
   villageLayoutPads,
   villageMaxReach,
@@ -224,10 +225,12 @@ describe("villages in the wilds", () => {
         const [x, z] = [site.centre_x + lx, site.centre_z + lz];
         const tile = ground.at(x, z);
         const { min, max } = heightfieldCellGround(tile, x - tile.origin[0], z - tile.origin[2]);
-        expect(lowest.get(`${x},${z}`)).toBe(Math.floor(min + 1e-6));
-        // ...in the cell anything planted there would rest in, but at the mouth of a stepped gap between houses
+        expect(lowest.get(`${x},${z}`)).toBe(Math.floor(min + VILLAGE_RESTING_LIFT));
+        // ...in the cell anything planted there would rest in — or the one above, where that would bury
+        // it nearly to its top — but at the mouth of a stepped gap between houses
         if (max - min <= 0.5 + 1e-9) {
-          expect(heightfieldRestingCellY(tile, x, z)).toBe(elevation.cellY(lx, lz));
+          const lifted = min - Math.floor(min + 1e-6) >= 1 - VILLAGE_RESTING_LIFT ? 1 : 0;
+          expect(elevation.cellY(lx, lz) - heightfieldRestingCellY(tile, x, z)!).toBe(lifted);
         }
       }
       for (const { position: [x, y, z] } of villageResidentNpcs(definition, site)) {

@@ -29,11 +29,25 @@ export interface IVillageElevation {
    * Beyond the village's footprint, the height at its nearest edge.
    */
   heightAt(x: number, z: number): number;
-  /** The lattice cell y a block standing on the ground of cell (x, z) rests in. */
+  /**
+   * The lattice cell y a block standing on the ground of cell (x, z) rests
+   * in: the cell holding the lowest of its ground, or the one above where
+   * that ground comes within `VILLAGE_RESTING_LIFT` of it.
+   */
   cellY(x: number, z: number): number;
   /** The cell y a building's ground layer rests in: the level of the ground made flat for it. */
   buildingY(building: IVillageBuilding): number;
 }
+
+/**
+ * How far a block may stand clear of the lowest corner of its cell. On a
+ * slope a block rests in the cell holding its column's lowest ground, as
+ * anything planted in the wilds does — but ground a hair under a whole
+ * level would bury a fence or a hedge to its top, a gap in every line that
+ * crosses a slope. A quarter of a block under one corner is not seen; a
+ * fence gone into the hill is.
+ */
+export const VILLAGE_RESTING_LIFT = 0.25 as const satisfies number;
 
 function levelElevation(floor_y: number): IVillageElevation {
   return { heightAt: () => floor_y, cellY: () => floor_y, buildingY: () => floor_y };
@@ -54,7 +68,9 @@ function gridElevation({ min_x, min_z, columns, rows, heights }: IVillageHeightG
     return north + (south - north) * tz;
   };
   const cellY = (x: number, z: number): number =>
-    Math.floor(Math.min(heightAt(x, z), heightAt(x + 1, z), heightAt(x, z + 1), heightAt(x + 1, z + 1)) + 1e-6);
+    Math.floor(
+      Math.min(heightAt(x, z), heightAt(x + 1, z), heightAt(x, z + 1), heightAt(x + 1, z + 1)) + VILLAGE_RESTING_LIFT,
+    );
   return {
     heightAt,
     cellY,

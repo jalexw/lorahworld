@@ -5,6 +5,7 @@ import {
   levelVillagePads,
   rectContainsCell,
   sketchVillageGround,
+  VILLAGE_RESTING_LIFT,
   villageElevation,
   villageLayoutPads,
   villagePlanLayout,
@@ -120,7 +121,8 @@ describe("a village's ground", () => {
         for (let x = footprint.min_x; x <= footprint.max_x; x++) {
           const corners = cellCorners(elevation, x, z);
           const rise = Math.max(...corners) - Math.min(...corners);
-          expect(elevation.cellY(x, z)).toBe(Math.floor(Math.min(...corners) + 1e-6));
+          // A block rests in the cell holding its lowest ground — or just clear of it, not sunk to its top
+          expect(elevation.cellY(x, z)).toBe(Math.floor(Math.min(...corners) + VILLAGE_RESTING_LIFT));
           if (rise > 0.5 + 1e-9) {
             steep++;
             expect(rise).toBe(1);

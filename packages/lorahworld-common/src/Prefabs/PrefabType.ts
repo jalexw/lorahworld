@@ -6,12 +6,14 @@
 // pen and a wheat field, and the houses of thatch, plaster and brick (a
 // thatched cottage, a two-storey brick house, a tavern), and what gives a
 // village its character (a fountain for the square, a market stall, a
-// windmill, a chapel, an apiary, a gazebo, a picket-fenced cottage garden) — and the
-// structures the world generator builds — a goblin camp, a wizard's totem,
-// an abandoned castle rolled from a seed — as blocks alone (no garrison
-// comes with them). Like every other
-// registry, adding one is an id here and a definition in `prefabs/`; the
-// wire, the server's placement and the editor's palette walk the registry.
+// windmill, a chapel, an apiary, a gazebo, a picket-fenced cottage garden),
+// and the town's own buildings (a narrow townhouse, a blacksmith, a bakery,
+// a town hall, a stable, a storehouse) — and the structures the world
+// generator builds — a goblin camp, a wizard's totem, an abandoned castle
+// rolled from a seed — as blocks alone (no garrison comes with them). Like
+// every other registry, adding one is an id here and a definition in
+// `prefabs/`; the wire, the server's placement and the editor's palette
+// walk the registry.
 //
 // A prefab is placed at an anchor — the cell its ground layer rests in,
 // under its middle — turned a number of quarter turns, and (for a rolled
@@ -45,6 +47,13 @@ export const prefabIds = [
   "goblin_camp",
   "wizard_totem",
   "abandoned_castle",
+  // The town's own buildings
+  "townhouse",
+  "blacksmith",
+  "bakery",
+  "town_hall",
+  "stable",
+  "storehouse",
 ] as const satisfies readonly string[];
 
 export type PrefabId = (typeof prefabIds)[number];

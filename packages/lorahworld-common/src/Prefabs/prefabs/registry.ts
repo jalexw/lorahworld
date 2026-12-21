@@ -22,6 +22,12 @@ import { GAZEBO_PREFAB } from "./gazebo";
 import { COTTAGE_GARDEN_PREFAB } from "./cottage-garden";
 import { GOBLIN_CAMP_PREFAB, WIZARD_TOTEM_PREFAB } from "./structure-prefabs";
 import { ABANDONED_CASTLE_PREFAB } from "./abandoned-castle";
+import { TOWNHOUSE_PREFAB } from "./townhouse";
+import { BLACKSMITH_PREFAB } from "./blacksmith";
+import { BAKERY_PREFAB } from "./bakery";
+import { TOWN_HALL_PREFAB } from "./town-hall";
+import { STABLE_PREFAB } from "./stable";
+import { STOREHOUSE_PREFAB } from "./storehouse";
 
 export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   cottage: COTTAGE_PREFAB,
@@ -45,6 +51,12 @@ export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   goblin_camp: GOBLIN_CAMP_PREFAB,
   wizard_totem: WIZARD_TOTEM_PREFAB,
   abandoned_castle: ABANDONED_CASTLE_PREFAB,
+  townhouse: TOWNHOUSE_PREFAB,
+  blacksmith: BLACKSMITH_PREFAB,
+  bakery: BAKERY_PREFAB,
+  town_hall: TOWN_HALL_PREFAB,
+  stable: STABLE_PREFAB,
+  storehouse: STOREHOUSE_PREFAB,
 };
 
 export function getPrefabDefinition(prefab_id: PrefabId): IPrefabDefinition {

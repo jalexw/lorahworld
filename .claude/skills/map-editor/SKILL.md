@@ -1,6 +1,6 @@
 ---
 name: map-editor
-description: Lorahworld's map editor — the admin-only `map-editor` game mode (no-clip flight, untouched and unharmed, the `edits_map` and `admin_only` flags), its block hands (any palette block placed without carrying it, any block broken at once, at the 32-block map editor reach, whatever the world's building setting), the prefab registry (the village's voxel models — the cottage, log cabin, two-storey stone house, barn, water well, watchtower, animal pen and wheat field, the thatched cottage, two-storey brick house and tavern, the village fountain, market stall, windmill, chapel, apiary and gazebo, and the cottage garden —, the generator's goblin camp and wizard totem, the seeded abandoned castle; layered ASCII voxel models, quarter-turn rotation, foundations and plinths down to the ground, doors and stairs a player walks through and up), the terrain brush (raise / lower / flatten / smooth on smooth heightfield ground, seamless across chunk borders, ground cover moved along), the acknowledged `placePrefab` / `editTerrain` commands, the batched `mapEdited` edit (one packed broadcast, one transactional write), and the client's panel (P), toolbar, key bindings, ghost / brush previews and the wiki's prefab entries. Use when the user mentions the map editor, editing the map, building mode, creative mode, admins building, prefabs, pre-made structures or houses, the cottage, the log cabin, the stone house, the barn, wells, the watchtower, animal pens, wheat fields, villages, placing a castle or camp by hand, thatched cottages, brick houses, the tavern, the village fountain, market stalls, windmills, the chapel, apiaries, gazebos, cottage gardens, voxel models, rotating a prefab, the terrain brush, sculpting, raising or lowering or flattening or smoothing the ground, oak planks, or the `mapEdited` event.
+description: Lorahworld's map editor — the admin-only `map-editor` game mode (no-clip flight, untouched and unharmed, the `edits_map` and `admin_only` flags), its block hands (any palette block placed without carrying it, any block broken at once, at the 32-block map editor reach, whatever the world's building setting), the prefab registry (the village's voxel models — the cottage, log cabin, two-storey stone house, barn, water well, watchtower, animal pen and wheat field, the thatched cottage, two-storey brick house and tavern, the village fountain, market stall, windmill, chapel, apiary and gazebo, and the cottage garden; the town's townhouse, blacksmith, bakery, town hall, stable and storehouse; the outskirts' plots — orchard, vegetable garden, hay yard, lily pond, graveyard, village green, lumber yard, wayside shrine —, the generator's goblin camp and wizard totem, the seeded abandoned castle; layered ASCII voxel models, quarter-turn rotation, foundations and plinths down to the ground, doors and stairs a player walks through and up), the terrain brush (raise / lower / flatten / smooth on smooth heightfield ground, seamless across chunk borders, ground cover moved along), the acknowledged `placePrefab` / `editTerrain` commands, the batched `mapEdited` edit (one packed broadcast, one transactional write), and the client's panel (P), toolbar, key bindings, ghost / brush previews and the wiki's prefab entries. Use when the user mentions the map editor, editing the map, building mode, creative mode, admins building, prefabs, pre-made structures or houses, the cottage, the log cabin, the stone house, the barn, wells, the watchtower, animal pens, wheat fields, villages, placing a castle or camp by hand, thatched cottages, brick houses, the tavern, the village fountain, market stalls, windmills, the chapel, apiaries, gazebos, cottage gardens, the town hall, townhouses, the blacksmith, bakery, stable or storehouse, orchards, hay yards, ponds, graveyards, lumber yards, shrines, voxel models, rotating a prefab, the terrain brush, sculpting, raising or lowering or flattening or smoothing the ground, oak planks, or the `mapEdited` event.
 ---
 
 # Map editor
@@ -74,12 +74,32 @@ south; `prefab-rotation.ts` turns an offset `(dx, dz)` → `(-dz, dx)` like
 | `apiary`, `gazebo` | The garden pieces: a fenced bee garden (7 × 7, a gate south) planted with lavender, sunflowers, daisies, cornflowers and poppies round three `BEE_HIVE`s on log stumps (set down at `APIARY_HIVE_GROWTH_STAGE`, filling faster for the flowers), a barrel and a lantern — dirt under its fence; and an open eight-sided pavilion (7 × 7) of birch boards a block up, an oak stair to it on each side between slender fence posts, a `TEA_TABLE` with four chairs and four lanterns under a stepped thatch roof — cobblestone foundation. `VillageCharacter.test.ts` holds the fountain playing in its pool with its seats facing out, the stall's stripes, the windows looking out, the hives among enough flowers and the gazebo's chairs at its table, at every rotation; `VillageLandmarks.test.ts` the sails' pinwheel clear of the wall and the pews facing the altar. |
 | `cottage_garden` | The cottagecore blocks' showcase (see `voxel-blocks`): a garden seven blocks square inside a `WHITE_PICKET_FENCE`, in under a rose arch of `ROSE_TRELLIS`es three blocks up over its south gate, roses and lavender along the north fence, a `TEA_TABLE` with two chairs and a lantern, a `PICNIC_BLANKET` two by two with a `PICNIC_BASKET` and `CANDLES`, daisies by the gate. Dirt under its fence. `VillageCharacter.test.ts` holds its fence, arch, chairs and picnic at every rotation. |
 | `animal_pen`, `wheat_field` | Paddocks closed by `OAK_FENCE` (no mob steps over one; a player hops it): the pen with a plank trough of still water and a lean-to; the field sown with `WHEAT` at its ripe stage (`WHEAT_FIELD_GROWTH_STAGE` — real crops, harvested and replanted like any) round a pumpkin-headed scarecrow. Dirt foundations under their fences. |
+| `townhouse`, `bakery`, `blacksmith` | The town's street (width × depth × height, front south): a narrow timber-framed house (5 × 12 × 12), its side walls blank and its roof flush with them so neighbours can stand hard by, the upper storey jutting over the step, stairs up to a bedroom; a brick and plaster shop (11 × 10 × 11) under a striped awning, a counter facing the door and a great oven behind it; a cobblestone smithy (12 × 10 × 12), its workshop beside an open forge under one long slate slope — a raised fire under a brick hood, a `STONE_BATTLEMENT` for an anvil, a quenching barrel, a water trough. Cobblestone foundations, like the next row's. |
+| `town_hall`, `stable`, `storehouse` | The town's landmark (15 × 13 × 22; its roof and clock tower are layers of their own, `prefabs/town-hall-roof.ts`): a pillared portico under a balcony, a hall with a long table, a two-wide flight up to the council's room; a long thatched shed (14 × 9 × 7) open along its front, three stalls and a tack bay, with no floor — it stands on the bare ground; a tall granary (10 × 12 × 13) with a doorway two wide up a ramp, a hoist with a bale hanging over it and stairs up to a loft. |
+| `orchard`, `vegetable_garden`, `hay_yard`, `lumber_yard` | A village's working plots, on dirt foundations: seven small fruit trees (apple and cherry) in an `OAK_FENCE` (13 × 11); four beds in a `WHITE_PICKET_FENCE` (11 × 10), sown with real `WHEAT` at every stage and pumpkins round a scarecrow; stacked bales, a loaded hand cart and a trough behind an opening three wide (13 × 11); long piles of logs, a lean-to over sawn boards and a campfire, open to the south (13 × 9). |
+| `lily_pond`, `graveyard`, `village_green`, `wayside_shrine` | The quiet ones: `STILL_WATER` held a block up inside a winding stone rim, a jetty and benches (13 × 10); headstones either side of a path to a stone cross, inside a low mossy wall (11 × 11); one great oak over benches, flower beds and a picnic, open all round (13 × 11, on dirt); a pillar with `CANDLES` in its niche under a tiny roof (3 × 4). Cobblestone foundations but the green's. |
 | `goblin_camp`, `wizard_totem` | `prefabs/structure-prefabs.ts`: the `Structures/` fixed layouts with their clearing radius (the totem on a stone foundation). Blocks only — no garrison is ever posted at a placed copy. |
 | `abandoned_castle` | `prefabs/abandoned-castle.ts`: rolled from the seed with the generator's own `rollAbandonedCastleLayout` + `abandonedCastleBlocks` (layout, ruin and loot), footprint centred on the anchor, its plinth following `groundCellY` per column (an `IStructureSite` with a `chunk_size: 1` ground grid). Its height per seed/rotation is cached for `bounds`. |
 
 To add a hand-built prefab: draw a voxel model beside `cottage-model.ts`,
 wrap it with `createVoxelPrefab`, add the id and the registry entry. The
 wire schema, the panel's list, the ghost and the wiki walk the registry.
+Layers too regular to draw by hand (posts, tree crowns) are stamped with
+`stampedLayer` (`prefabs/model-layers.ts`).
+
+**Build for a village too.** The villages raise these same prefabs (see
+`villages-and-quests`), and all they know of one is its bounds and its
+anchor: draw it facing south, its door or way in at the front on the
+anchor's column — where the footpath arrives; an asymmetric model sets its
+`origin` for it — with the cells before it open. It stands there on a level
+pad *without* its foundation, so nothing may depend on one. Being in the
+registry does not put it in a village: list it in a spec's `buildings`,
+`landmarks` or `outskirts.plots`.
+
+What a model has to respect: a fence's rails run into any solid cube beside
+it, logs only stand upright, still water needs a rim as high as itself
+(raised, not dug — nothing under the ground layer shows), and crops go in
+the ground layer.
 
 **Build for a player's size.** A character stands about 2.8 blocks tall
 (`getPlayerCollisionBody`, radius 0.4), so a doorway or a room needs three
@@ -90,7 +110,7 @@ upper floor is left open over a flight's last steps, and a spiral repeats
 no sooner than eight layers up. `Prefabs/PrefabWalkways.test.ts` walks a
 default body through each building's door and up its stairs with
 `stepPlayerMovement`, failing on any overlap or a body that never arrives —
-add a walk for a new building.
+add a walk for a new building (`walkPrefab`, `src/tests/prefab-walker.ts`).
 
 The server's `simulation/map-editor/apply-place-prefab.ts`
 (`resolvePlacePrefab`): the actor must be there, spawned, alive and
@@ -164,7 +184,7 @@ and persisted through the world's queue by `db/queries/world-blocks/applyMapEdit
 ## Tests
 
 Common `GameModes/GameModes.test.ts`, `Prefabs/Prefabs.test.ts`,
-`Prefabs/VillagePrefabs.test.ts`, `Prefabs/VillageHouses.test.ts`, `Prefabs/VillageCharacter.test.ts`, `Prefabs/VillageLandmarks.test.ts`, `Prefabs/PrefabWalkways.test.ts`,
+`Prefabs/VillagePrefabs.test.ts`, `Prefabs/VillageHouses.test.ts`, `Prefabs/VillageCharacter.test.ts`, `Prefabs/VillageLandmarks.test.ts`, `Prefabs/TownBuildings.test.ts`, `Prefabs/VillagePlots.test.ts`, `Prefabs/PrefabWalkways.test.ts`,
 `MapEditor/terrain-brush/TerrainBrush.test.ts`, `GameState/MapEditor.test.ts`,
 `SocketEvents/MapEditorEvents.test.ts`; server
 `game-loop/GameTickMapEditor.test.ts`, the map editor blocks of

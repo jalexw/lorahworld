@@ -2,3 +2,4 @@ settings.local.json
 
 # Installed by the SessionStart hook (bun run install:skills), not authored here
 skills/database-migrations/
+skills/bump-package-version/

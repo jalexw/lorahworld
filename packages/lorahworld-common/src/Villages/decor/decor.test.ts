@@ -1,11 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import type { IVillageSite } from "@/Structures/StructureType";
 import { isCellKeptBareByVillage, villageSurfaceAt } from "../village-ground";
 import { villageBuildingRect } from "../village-building";
 import { villageCellKey, villageCellOfKey, villageCellUses, villagePlanCells, type TVillageCellUse } from "../village-cells";
 import { rectContainsCell } from "../village-rect";
-import { VILLAGE_TEST_KINDS, villageTestLayouts } from "@/tests/village-test-layouts";
+import { VILLAGE_TEST_KINDS, VILLAGE_TEST_TIMEOUT_MS, villageTestLayouts } from "@/tests/village-test-layouts";
 import {
   VILLAGE_DECOR_PASSES,
   VILLAGE_OVERHEAD_CLEARANCE,
@@ -13,6 +13,9 @@ import {
   villageFreeGround,
   type IVillageDecorPass,
 } from ".";
+
+// Every test here walks a hundred and twenty villages and towns
+setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS);
 
 describe("a village's decor", () => {
   test("keeps the rules every pass must, whatever it lays", () => {

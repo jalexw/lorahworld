@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { blockCellKey } from "@/Blocks/Block";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import {
@@ -9,7 +9,6 @@ import {
   planVillageLayout,
   rectContainsCell,
   rectsOverlap,
-  villageBlocks,
   villageBuildingFrontPost,
   villageBuildingRect,
   villageDoorstep,
@@ -19,7 +18,16 @@ import {
   type IVillageLayout,
   type IVillageRect,
 } from ".";
-import { VILLAGE_TEST_KINDS, villageTestLayouts, type IVillageTestLayout } from "@/tests/village-test-layouts";
+import {
+  VILLAGE_TEST_KINDS,
+  VILLAGE_TEST_TIMEOUT_MS,
+  villageTestBlocks,
+  villageTestLayouts,
+  type IVillageTestLayout,
+} from "@/tests/village-test-layouts";
+
+// Every test here walks a hundred and twenty villages and towns
+setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS);
 
 function forEachLayout(visit: (tested: IVillageTestLayout) => void) {
   villageTestLayouts().forEach(visit);
@@ -202,9 +210,9 @@ describe("a village's layout", () => {
 
 describe("a village's blocks", () => {
   test("lie in its footprint, each cell once, its villagers' spots, streets and footpaths clear", () => {
-    forEachLayout(({ definition, layout, seed, max_extent }) => {
-      const site = { seed, centre_x: 0, centre_z: 0, floor_y: 0, max_extent };
-      const blocks = villageBlocks(definition, site);
+    forEachLayout((tested) => {
+      const { definition, layout, seed, site } = tested;
+      const blocks = villageTestBlocks(tested);
       const footprint = villageSiteFootprint(definition, site);
       const cells = new Set<string>();
       const solid = new Set<string>();
@@ -227,12 +235,12 @@ describe("a village's blocks", () => {
       }
       expect(lotsOf(layout).flatMap((lot) => lot.path).every(([x, z]) => isClear(x, z))).toBe(true);
     });
-    // Every block of a hundred and twenty villages and towns: slow on a busy machine
-  }, 30_000);
+  });
 
   test("put a lantern on every lamp post, along the lanes as along the roads", () => {
-    forEachLayout(({ definition, layout, seed, max_extent }) => {
-      const blocks = villageBlocks(definition, { seed, centre_x: 0, centre_z: 0, floor_y: 0, max_extent });
+    forEachLayout((tested) => {
+      const { layout } = tested;
+      const blocks = villageTestBlocks(tested);
       const lanterns = new Set(
         blocks.filter(({ block_type }) => block_type === "LANTERN").map(({ position: [x, , z] }) => `${x},${z}`),
       );

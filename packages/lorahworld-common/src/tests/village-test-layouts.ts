@@ -1,11 +1,18 @@
 // village-test-layouts.ts
 //
 // The villages the layout and decor tests walk: every kind, over many
-// seeds, and the town held to its plaza (each laid out once).
+// seeds, and the town held to its plaza — each laid out once, and built
+// once (on level ground at the origin) for the tests that read its blocks.
+// Laying out a hundred and twenty of them takes seconds: a test file that
+// walks them gives its tests `VILLAGE_TEST_TIMEOUT_MS`.
 
+import type { WorldBlockDefinition } from "@/Blocks/Block";
 import { TOWN, VILLAGE } from "@/Structures";
-import type { IVillageStructureDefinition } from "@/Structures/StructureType";
-import { planVillageLayout, type IVillageLayout } from "@/Villages";
+import type { IVillageSite, IVillageStructureDefinition } from "@/Structures/StructureType";
+import { planVillageLayout, villageBlocks, type IVillageLayout } from "@/Villages";
+
+/** Time enough for a test that walks every test village, on a busy machine. */
+export const VILLAGE_TEST_TIMEOUT_MS = 60_000 as const satisfies number;
 
 export const VILLAGE_TEST_SEEDS: readonly number[] = Array.from({ length: 40 }, (_, i) => (i + 1) * 104_729);
 
@@ -22,6 +29,8 @@ export interface IVillageTestLayout {
   readonly seed: number;
   readonly max_extent?: number;
   readonly layout: IVillageLayout;
+  /** The village on level ground at the origin. */
+  readonly site: IVillageSite;
 }
 
 let layouts: IVillageTestLayout[] | null = null;
@@ -37,7 +46,20 @@ export function villageTestLayouts(): readonly IVillageTestLayout[] {
       seed,
       max_extent,
       layout: planVillageLayout(definition.village, seed, max_extent),
+      site: { seed, centre_x: 0, centre_z: 0, floor_y: 0, max_extent },
     })),
   );
   return layouts;
+}
+
+const blocks = new WeakMap<IVillageTestLayout, readonly WorldBlockDefinition[]>();
+
+/** Every block of a test village, standing at its `site` (built once). */
+export function villageTestBlocks(tested: IVillageTestLayout): readonly WorldBlockDefinition[] {
+  let built = blocks.get(tested);
+  if (!built) {
+    built = villageBlocks(tested.definition, tested.site);
+    blocks.set(tested, built);
+  }
+  return built;
 }

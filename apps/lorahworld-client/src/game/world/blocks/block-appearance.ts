@@ -58,6 +58,7 @@ import { paintGeometry } from "./paint-geometry";
 import { createPumpkinGeometry } from "./pumpkin-geometry";
 import { createNestGeometry, createNestMaterial } from "./nest-block-appearance";
 import {
+  hasEndFaceTexture,
   hasPerFaceTextures,
   type BlockFace,
 } from "../textures/block-face-textures";
@@ -649,7 +650,8 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   if (!hasPerFaceTextures(block_type)) {
     return faceMaterial("side");
   }
-  // BoxGeometry face groups: +x, -x, +y (top), -y (bottom), +z, -z
+  // BoxGeometry face groups: +x, -x, +y (top), -y (bottom), +z (the front), -z
   const side = faceMaterial("side");
-  return [side, side, faceMaterial("top"), faceMaterial("bottom"), side, side];
+  const end = hasEndFaceTexture(block_type) ? faceMaterial("end") : side;
+  return [side, side, faceMaterial("top"), faceMaterial("bottom"), end, end];
 }

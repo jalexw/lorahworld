@@ -44,6 +44,7 @@ export const BAT: IBirdKindDefinition = {
     SAND: 0.5,
     SNOW: 0.5,
     GRAVEL: 1,
+    COBBLESTONE: 1,
     DRY_GRASS: 1,
     AUTUMN_GRASS: 1.5,
     water: 0.7,

@@ -287,6 +287,10 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   wool: WoolModel,
   shears: ShearsModel,
   bed: () => <BlockItemModel block_type="BED" />,
+  // The yard blocks, as miniatures of their blocks
+  hedge: () => <BlockItemModel block_type="HEDGE" />,
+  crate: () => <BlockItemModel block_type="CRATE" />,
+  woodpile: () => <BlockItemModel block_type="WOODPILE" />,
   // The angler's rod, and the catch held by the tail — grilled fish too
   fishing_rod: FishingRodModel,
   perch: () => <FishModel item_type_id="perch" />,

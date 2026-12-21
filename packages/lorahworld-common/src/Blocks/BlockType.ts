@@ -15,6 +15,7 @@ import { VILLAGE_BLOCK_TYPE_DEFINITIONS } from "./village-block-types";
 import { FOUNTAIN_BLOCK_TYPE_DEFINITIONS } from "./fountain-block-types";
 import { COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS } from "./cottage-decor-block-types";
 import { FORTRESS_BLOCK_TYPE_DEFINITIONS } from "./fortress-block-types";
+import { YARD_BLOCK_TYPE_DEFINITIONS } from "./yard-block-types";
 import { BED_BLOCK_TYPE_DEFINITIONS } from "./bed-block-types";
 
 /**
@@ -48,7 +49,8 @@ import { BED_BLOCK_TYPE_DEFINITIONS } from "./bed-block-types";
  * in `fence-block-types.ts` —, and what gives an old castle its character
  * (mossy, cracked and chiseled stone bricks, the arrow slit, the iron
  * portcullis, the heraldic banner, the suit of armour, the weapon rack, ivy
- * and cobwebs) in `fortress-block-types.ts`.
+ * and cobwebs) in `fortress-block-types.ts`, and what fills a village's
+ * yards (the hedge, the crate and the woodpile) in `yard-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -227,6 +229,11 @@ export const BLOCK_TYPES = [
   "COBWEB",
   // The bed that sets a player's spawn point (see bed-block-types.ts)
   "BED",
+  // The yard blocks (see yard-block-types.ts): the clipped hedge, the
+  // packing crate and the stack of firewood
+  "HEDGE",
+  "CRATE",
+  "WOODPILE",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -540,6 +547,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...FORTRESS_BLOCK_TYPE_DEFINITIONS,
   // The BED in bed-block-types.ts.
   ...BED_BLOCK_TYPE_DEFINITIONS,
+  // The HEDGE, the CRATE and the WOODPILE in yard-block-types.ts.
+  ...YARD_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

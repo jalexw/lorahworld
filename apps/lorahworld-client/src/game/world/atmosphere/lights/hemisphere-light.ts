@@ -52,6 +52,7 @@ export const GROUND_BOUNCES: Readonly<Partial<Record<TerrainType, IGroundBounce>
   DIRT: { color: "#86613f", luminance: 0.55 },
   STONE: { color: "#8c8782", luminance: 0.6 },
   GRAVEL: { color: "#8f877c", luminance: 0.6 },
+  COBBLESTONE: { color: "#978c7e", luminance: 0.6 },
   SNOW: { color: "#eef3ff", luminance: 0.82 },
   ICE: { color: "#dce9ff", luminance: 0.78 },
   OCEAN: { color: "#5f7f8c", luminance: 0.55 },

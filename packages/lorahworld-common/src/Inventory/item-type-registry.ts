@@ -22,6 +22,7 @@ import { VILLAGE_ITEM_TYPES } from "./village-item-types";
 import { FOUNTAIN_ITEM_TYPES } from "./fountain-item-types";
 import { COTTAGE_DECOR_ITEM_TYPES } from "./cottage-decor-item-types";
 import { FORTRESS_ITEM_TYPES } from "./fortress-item-types";
+import { YARD_ITEM_TYPES } from "./yard-item-types";
 import { WOOL_ITEM_TYPES } from "./wool-item-types";
 import { DYE_ITEM_TYPES } from "./dye-item-types";
 import { FISHING_ITEM_TYPES } from "./fishing-item-types";
@@ -469,6 +470,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   ...DYE_ITEM_TYPES,
   // The fishing rod, the fish and grilled fish live in fishing-item-types.ts.
   ...FISHING_ITEM_TYPES,
+  // The hedge, the crate and the woodpile live in yard-item-types.ts.
+  ...YARD_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

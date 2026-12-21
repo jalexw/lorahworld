@@ -88,3 +88,5 @@ export * from "./fortress-block-types";
 export type * from "./fortress-block-types";
 export * from "./bed-block-types";
 export type * from "./bed-block-types";
+export * from "./yard-block-types";
+export type * from "./yard-block-types";

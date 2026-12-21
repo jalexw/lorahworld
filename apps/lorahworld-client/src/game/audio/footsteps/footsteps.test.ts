@@ -32,6 +32,7 @@ describe("footstep surfaces", () => {
   test("snow crunches, gravel grinds, wood knocks hollow", () => {
     expect(TERRAIN_FOOTSTEP_SURFACES.SNOW).toBe("snow");
     expect(TERRAIN_FOOTSTEP_SURFACES.GRAVEL).toBe("gravel");
+    expect(TERRAIN_FOOTSTEP_SURFACES.COBBLESTONE).toBe("stone");
     expect(BLOCK_FOOTSTEP_SURFACES.wood).toBe("wood");
     expect(FOOTSTEP_SURFACE_SOUNDS.snow.grains).toBeDefined();
     expect(FOOTSTEP_SURFACE_SOUNDS.gravel.grains).toBeDefined();

@@ -21,6 +21,7 @@ export {
   villageStyleIds,
   type IVillagePalette,
   type IVillageStyle,
+  type IVillageYardPalette,
   type TVillageStyleId,
 } from "./village-styles";
 export { villageZoneAt } from "./village-zones";

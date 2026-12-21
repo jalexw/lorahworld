@@ -237,7 +237,7 @@ export function buildStructureWikiStats(
       label: "Footprint",
       value: describeStructureFootprint(definition),
       hint: village
-        ? `Laid out afresh for every village — its buildings, roads and ${formatNumber(VILLAGE_CLEARING_MARGIN)} cells of open ground round them, levelled flat and kept free of trees (wildflowers still grow between the houses)`
+        ? `The most it may sprawl over, laid out afresh for every village. Its ground follows the land — level under each building, sloping between them — and is kept free of trees where it is built on and for ${formatNumber(VILLAGE_CLEARING_MARGIN)} cells round that (wildflowers still grow between the houses)`
         : rolled
           ? "Rolled afresh for every castle (and turned to face any way) — the castle and the open ground round it, which the generator keeps free of trees and undergrowth"
           : "The clearing the generator keeps free of trees and undergrowth around it",
@@ -251,7 +251,7 @@ export function buildStructureWikiStats(
         )
         .join(", "),
       hint: village
-        ? "Every village is different — these are a typical one's buildings, lamp posts and market stalls, all made of ordinary blocks"
+        ? "Every village is different — these are a typical one's buildings, farm plots, lamp posts and market stalls, all made of ordinary blocks"
         : rolled
           ? "Every castle is different; this one stood on level ground. Its stone can be quarried like any other"
           : "Every block can be mined like any other; the garrison does not rebuild",
@@ -260,12 +260,12 @@ export function buildStructureWikiStats(
       ? {
           label: "Found in",
           value: "Every biome world, round its spawn",
-          hint: "The spawn plaza is its ground: every new player appears on its square, south of the fountain",
+          hint: "Its square stands at the world's origin, and every new player appears on it, south of the fountain. In the default generator's worlds the town sprawls on past the spawn plaza over the land around it; in the terraced ones it keeps to the plaza, and is smaller",
         }
       : {
           label: "Found in",
           value: describeStructureBiomes(definition.structure_id),
-          hint: "The biomes of the default generator that roll it, and how often per flat chunk (never on the spawn plaza). Far fewer are built than are rolled: only one structure stands in any neighbourhood",
+          hint: `The biomes of the default generator that roll it, and how often per chunk (never on the spawn plaza). Each also needs ground that will hold it${village ? " — for a village, dry and gentle land under all it may sprawl over" : ""}. Far fewer are built than are rolled: only one structure stands in any neighbourhood`,
         },
     {
       label: "Kept apart by",

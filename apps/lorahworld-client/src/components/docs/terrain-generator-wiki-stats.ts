@@ -203,7 +203,7 @@ export function buildTerrainGeneratorWikiStats(
         ...biomeGrowthWikiStats(),
         {
           ...spawnPlazaStat(),
-          hint: "Chunks this close to the origin stay flat grass at the height of the land around them (never below the sea), blending into it, so fresh spawns land on level, dry ground",
+          hint: "Chunks this close to the origin stay flat grass at the height of the land around them (never below the sea), blending into it, so fresh spawns land on level, dry ground: the spawn town's square, the town following the land from there",
         },
       );
       break;

@@ -44,9 +44,12 @@ export function plantVillageTree(
     return false;
   }
   const { trunk_block, canopy_block } = getTreeKindDefinition(kind);
+  const cells = treeCells({ kind, variant, trunk_x: 0, trunk_z: 0, base_y: 0, trunk_height, seed });
+  // Wood on the ground beside the trunk is a root; a saguaro's arm starts above it
+  const feet = new Set(cells.filter(({ dx, dy, dz }) => dy === 0 && (dx !== 0 || dz !== 0)).map(({ dx, dz }) => `${dx},${dz}`));
   const blocks: IVillageDecorBlock[] = [];
-  for (const { dx, dy, dz, part } of treeCells({ kind, variant, trunk_x: 0, trunk_z: 0, base_y: 0, trunk_height, seed })) {
-    const is_root = part === "trunk" && dy <= 1 && (dx !== 0 || dz !== 0);
+  for (const { dx, dy, dz, part } of cells) {
+    const is_root = part === "trunk" && dy <= 1 && feet.has(`${dx},${dz}`);
     const block_type = part === "trunk" ? trunk_block : canopy_block;
     if (block_type && !is_root) {
       blocks.push({ block_type, x: x + dx, z: z + dz, dy, rest_x: x, rest_z: z });

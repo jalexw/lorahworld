@@ -5,7 +5,7 @@ import { isCellKeptBareByVillage, villageSurfaceAt } from "../village-ground";
 import { villageBuildingRect } from "../village-building";
 import { villageCellKey, villageCellOfKey, villageCellUses, villagePlanCells, type TVillageCellUse } from "../village-cells";
 import { rectContainsCell } from "../village-rect";
-import { VILLAGE_TEST_KINDS, VILLAGE_TEST_TIMEOUT_MS, villageTestLayouts } from "@/tests/village-test-layouts";
+import { VILLAGE_TEST_KINDS, VILLAGE_TEST_TIMEOUT_MS, villageBiomeTestLayouts, villageTestLayouts } from "@/tests/village-test-layouts";
 import {
   VILLAGE_DECOR_PASSES,
   VILLAGE_OVERHEAD_CLEARANCE,
@@ -21,7 +21,7 @@ describe("a village's decor", () => {
   test("keeps the rules every pass must, whatever it lays", () => {
     const passes = new Map(VILLAGE_DECOR_PASSES.map((pass) => [pass.pass_id, pass]));
     expect(passes.size).toBe(VILLAGE_DECOR_PASSES.length);
-    for (const { definition, layout } of villageTestLayouts()) {
+    for (const { definition, layout } of [...villageTestLayouts(), ...villageBiomeTestLayouts()]) {
       const { keep_clear } = definition.village;
       const plan_cells = villagePlanCells(definition.village, layout);
       const structures = [layout.centrepiece, ...layout.stalls, ...layout.buildings, ...layout.plots].map(villageBuildingRect);

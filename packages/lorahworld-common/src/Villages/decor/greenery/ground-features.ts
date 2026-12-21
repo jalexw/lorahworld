@@ -1,8 +1,9 @@
 // ground-features.ts
 //
 // What may grow or lie on a village's open ground, as data: each feature,
-// how often it turns up in each ring of the village (against open grass),
-// and how it is laid about a cell. Laying one is a try: whatever does not
+// how often it turns up in each ring of the village (against open grass) in
+// a green land — its flora's `growth` thins or thickens it elsewhere — and
+// how it is laid about a cell, of what the flora's `grounds` name. Laying one is a try: whatever does not
 // fit is left out.
 
 import type { BlockType } from "@/Blocks/BlockType";
@@ -10,12 +11,13 @@ import { integerInRange } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import { BOULDER_KIND_DEFINITIONS } from "@/Terrain/ChunkTerrainGenerator/biomes/boulder-kinds";
 import { boulderCells } from "@/Terrain/ChunkTerrainGenerator/biomes/boulder-shape";
 import type { TVillageRange, TVillageZone } from "../../VillageSpec";
+import type { TVillageGrowth } from "../../flora";
 import type { IVillageDecorContext } from "../VillageDecor";
 import { villageLotGround } from "../village-lot-ground";
 import { plantVillageTree } from "./village-trees";
 
 export interface IVillageGroundFeature {
-  readonly feature_id: string;
+  readonly feature_id: "grass" | TVillageGrowth;
   readonly weight: Record<TVillageZone, number>;
   lay(context: IVillageDecorContext, x: number, z: number): void;
 }
@@ -45,15 +47,16 @@ function scatter(
 }
 
 function layBoulder({ plan, random, putAll }: IVillageDecorContext, x: number, z: number): void {
+  const kind = plan.flora.grounds.boulder;
   const cells = boulderCells({
-    kind: "mossy", center_x: 0, center_z: 0, base_y: 0, radius_x: 1, radius_z: 1, height: 2,
+    kind, center_x: 0, center_z: 0, base_y: 0, radius_x: 1, radius_z: 1, height: 2,
     seed: Math.floor(random() * 0x1_0000_0000),
   });
-  const { body_block, accent } = BOULDER_KIND_DEFINITIONS.mossy;
+  const { body_block, accent } = BOULDER_KIND_DEFINITIONS[kind];
   if (villageLotGround(plan).isClear(x, z, 1)) {
     putAll(
-      cells.map(({ dx, dy, dz, accent: mossy }) => ({
-        block_type: mossy && accent ? accent.block : body_block,
+      cells.map(({ dx, dy, dz, accent: is_accent }) => ({
+        block_type: is_accent && accent ? accent.block : body_block,
         x: x + dx,
         z: z + dz,
         dy,
@@ -83,24 +86,24 @@ export const VILLAGE_GROUND_FEATURES: readonly IVillageGroundFeature[] = [
       for (const [dx, dz] of COPSE_SPREAD.slice(0, integerInRange(COPSE_TREES, random()))) {
         plantVillageTree(context, [kind], x + dx, z + dz);
       }
-      scatter(context, x, z, ["FERN", "BUSH"], [2, 4], 4);
+      scatter(context, x, z, plan.flora.grounds.undergrowth, [2, 4], 4);
     },
   },
   {
     feature_id: "bushes",
     weight: { core: 1.5, inner: 2, outer: 1.5 },
-    lay: (context, x, z) => scatter(context, x, z, ["BUSH", "BUSH", "BERRY_BUSH"], [2, 4], 1),
+    lay: (context, x, z) => scatter(context, x, z, context.plan.flora.grounds.bushes, [2, 4], 1),
   },
   {
     feature_id: "flowers",
     weight: { core: 1.5, inner: 1.5, outer: 1 },
     lay: (context, x, z) =>
-      scatter(context, x, z, ["TALL_GRASS", "TALL_GRASS", ...context.plan.style.palette.flowers], [4, 8], 2),
+      scatter(context, x, z, [...context.plan.flora.grounds.tufts, ...context.plan.style.palette.flowers], [4, 8], 2),
   },
   {
     feature_id: "rocks",
     weight: { core: 0.3, inner: 0.4, outer: 0.5 },
-    lay: (context, x, z) => scatter(context, x, z, ["STONES", "STONES", "TALL_GRASS"], [2, 3], 1),
+    lay: (context, x, z) => scatter(context, x, z, context.plan.flora.grounds.rocks, [2, 3], 1),
   },
   { feature_id: "boulder", weight: { core: 0, inner: 0.2, outer: 0.5 }, lay: layBoulder },
 ];

@@ -23,6 +23,7 @@ import type { BlockCellPosition } from "@/Blocks/Block";
 import type { MobTypeId } from "@/Combat/MobType";
 import type { IAbandonedCastleSpec } from "./castle/AbandonedCastleSpec";
 import type { IVillageSpec } from "@/Villages/VillageSpec";
+import type { BiomeId } from "@/Terrain/ChunkTerrainGenerator/biomes/biome-registry";
 import type { IVillageGroundSketch } from "@/Villages/village-ground-sketch";
 
 export const structureTypeIds = [
@@ -145,6 +146,11 @@ export interface IVillageSite {
    * its centre, either way) where the land it may be built on ends sooner.
    */
   readonly max_extent?: number;
+  /**
+   * The biome its centre lies in: what grows in it (see `@/Villages`'
+   * `flora/`); omitted — the spawn town, on its plaza — a green land's.
+   */
+  readonly biome?: BiomeId;
   /** The land under it as its planner sampled it; omitted, level at `floor_y` everywhere. */
   readonly ground?: IVillageGroundSketch;
 }

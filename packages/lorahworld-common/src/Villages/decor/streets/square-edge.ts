@@ -24,8 +24,8 @@ const SIDES = [
 export function lineSquareEdge(context: IVillageDecorContext, { square_pieces }: IVillageStreetscape): void {
   const { plan, random, useAt, isNearVillager, isBeforeDoor, putAll } = context;
   const { square } = plan;
-  const { bench } = plan.style.palette.streets;
-  const flowers = plan.style.palette.flowers;
+  const { flowers, hedge, streets: { bench } } = plan.style.palette;
+  const { bed_soil } = plan.flora.grounds;
   /** The block or two of a piece's letter in a cell, at the level of the piece's first. */
   const drawn = (letter: string, x: number, z: number, facing: BlockFacing, rest: { rest_x: number; rest_z: number }): IVillageDecorBlock[] => {
     const at = { x, z, ...rest };
@@ -34,10 +34,10 @@ export function lineSquareEdge(context: IVillageDecorContext, { square_pieces }:
     }
     if (letter === "f") {
       const flower = flowers[Math.floor(random() * flowers.length)]!;
-      return [{ ...at, block_type: "GRASS_BLOCK", dy: 0 }, { ...at, block_type: flower, dy: 1 }];
+      return [{ ...at, block_type: bed_soil, dy: 0 }, { ...at, block_type: flower, dy: 1 }];
     }
-    const hedge: IVillageDecorBlock = { ...at, block_type: "HEDGE", dy: 0 };
-    return letter === "l" ? [hedge, { ...at, block_type: "LANTERN", dy: 1 }] : [hedge];
+    const clipped: IVillageDecorBlock = { ...at, block_type: hedge, dy: 0 };
+    return letter === "l" ? [clipped, { ...at, block_type: "LANTERN", dy: 1 }] : [clipped];
   };
   const spots = SIDES.flatMap((side) => {
     const [from, to] = side.axis === "x" ? [square.min_x, square.max_x] : [square.min_z, square.max_z];

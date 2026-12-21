@@ -49,6 +49,21 @@ export function villageSiteSpan(chunk_size: number): number {
   return STRUCTURE_MIN_CHUNK_DISTANCE * chunk_size - VILLAGE_NEIGHBOUR_GAP;
 }
 
+/** A planned village told the biome of the chunk its centre lies in: often not the one that rolled it. */
+function inItsBiome(
+  plan: IStructurePlan | null,
+  seed: number,
+  chunk_size: number,
+  ground: IBiomeStructureGround,
+): IStructurePlan | null {
+  if (!plan?.village) {
+    return plan;
+  }
+  const { centre_x, centre_z } = plan.village;
+  const biome = ground.biome(seed, Math.floor(centre_x / chunk_size), Math.floor(centre_z / chunk_size), chunk_size);
+  return { ...plan, village: { ...plan.village, biome } };
+}
+
 /** The village a chunk would build, footprint starting in it, on biome ground. */
 export function planBiomeVillageSite(
   definition: IVillageStructureDefinition,
@@ -61,14 +76,19 @@ export function planBiomeVillageSite(
   return rememberedPlans(ground).get(
     `${definition.structure_id},${seed},${chunk_x},${chunk_y},${chunk_size}`,
     () =>
-      planVillageSite(
-        definition,
+      inItsBiome(
+        planVillageSite(
+          definition,
+          seed,
+          chunk_x,
+          chunk_y,
+          chunk_size,
+          ground.villageLand(seed, chunk_size, definition.spawn_exclusion_chunk_radius),
+          villageSiteSpan(chunk_size),
+        ),
         seed,
-        chunk_x,
-        chunk_y,
         chunk_size,
-        ground.villageLand(seed, chunk_size, definition.spawn_exclusion_chunk_radius),
-        villageSiteSpan(chunk_size),
+        ground,
       ),
   );
 }

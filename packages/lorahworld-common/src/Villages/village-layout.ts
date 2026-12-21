@@ -1,111 +1,139 @@
 // village-layout.ts
 //
-// A village laid out from its site's seed, in cells from its centre: the
-// square with its centrepiece and market stalls, the roads leading out,
-// the buildings lining the square and the roads (landmarks first, nearest
-// the square), the villagers before their homes or round the centrepiece,
-// the lamp posts along the roads, and the bounds of it all. Pure in the
-// spec and the seed, and cached: every chunk a village covers asks for it.
+// A village laid out from its site's seed, in cells from its centre: its
+// style, its square with its centrepiece, its streets (main roads, the
+// trails they turn into, lanes), the buildings lining them — landmarks
+// first, then outward from the centre —, the farm plots of its outskirts,
+// the houses filling its quarters in, the market stalls, the villagers
+// before their homes, and at last the decor its passes lay on it all
+// (`decor/`). Pure in the spec and the seed, and cached: every chunk a
+// village covers asks for it.
 
-import type { PrefabId } from "@/Prefabs/PrefabType";
-import { createSeededRandom, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
-import type { NpcTypeId } from "@/Npcs/NpcTypeId";
+import { createSeededRandom, integerInRange, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
+import type { IVillageLayout, IVillageLot, IVillagePlan, IVillageRoad, IVillageTrail } from "./VillageLayout";
 import type { IVillageSpec } from "./VillageSpec";
-import {
-  villageBuildingFrontPost,
-  villageBuildingRect,
-  type IVillageBuilding,
-} from "./village-building";
-import {
-  roadFrontages,
-  roadRect,
-  squareFrontages,
-  villageRoadDirections,
-  type TVillageRoadDirection,
-} from "./village-frontages";
-import { fillVillageFrontage } from "./village-lots";
-import { villageCentrepiece, villageMarketStalls, villageSquarePosts } from "./village-square";
-import { villageLampPosts } from "./village-lamps";
-import { rectUnion, type IVillageRect } from "./village-rect";
+import { decorateVillage } from "./decor/decorate-village";
+import { villageBuildingRect } from "./village-building";
+import { squareFrontages, streetFrontages } from "./village-frontages";
+import { rollVillageLanes } from "./village-lanes";
+import { backLotFinder, type IVillageBackLotContext } from "./village-back-lots";
+import { fillVillageBackLots } from "./village-infill";
+import { fillVillageFrontages, placeVillageLandmark, type IVillageLotContext } from "./village-lots";
+import { postVillageResidents } from "./village-people";
+import { growRect, rectUnion, type IVillageRect } from "./village-rect";
+import { villageCentrepiece, villageMarketStalls } from "./village-square";
+import { rollVillageRoads } from "./village-streets";
+import { VILLAGE_STYLES, type IVillageStyle } from "./village-styles";
+import { rollVillageTrails } from "./village-trails";
+import { rollVillageBuilding, villageZoneAt } from "./village-zones";
 
-/** A villager's place: their cell (from the centre) and which way they face. */
-export interface IVillageResidentPost {
-  readonly npc_type_id: NpcTypeId;
-  readonly x: number;
-  readonly z: number;
-  readonly facing_yaw: number;
-}
+export type {
+  IVillageLayout,
+  IVillageLot,
+  IVillagePlan,
+  IVillageResidentPost,
+  IVillageRoad,
+  IVillageTrail,
+  TVillageCell,
+} from "./VillageLayout";
 
-export interface IVillageRoad {
-  readonly direction: TVillageRoadDirection;
-  readonly rect: IVillageRect;
-}
+/** How many houses at most a village gives up to make room for the fewest farm plots its spec asks for. */
+const MAX_LOTS_GIVEN_UP = 6 as const satisfies number;
 
-export interface IVillageLayout {
-  readonly square: IVillageRect;
+interface IVillageStreets {
   readonly roads: readonly IVillageRoad[];
-  readonly centrepiece: IVillageBuilding;
-  readonly stalls: readonly IVillageBuilding[];
-  /** The houses, farms and landmarks along the square and the roads. */
-  readonly buildings: readonly IVillageBuilding[];
-  readonly residents: readonly IVillageResidentPost[];
-  /** The cells (x, z) the lamp posts stand in. */
-  readonly lamp_posts: readonly (readonly [number, number])[];
-  /** Everything of it. */
-  readonly bounds: IVillageRect;
+  readonly trails: readonly IVillageTrail[];
 }
 
-function rollWeighted(spec: IVillageSpec, random: TSeededRandom): PrefabId {
-  const total = spec.buildings.reduce((sum, entry) => sum + entry.weight, 0);
-  let roll = random() * total;
-  for (const entry of spec.buildings) {
-    roll -= entry.weight;
-    if (roll < 0) {
-      return entry.prefab_id;
-    }
-  }
-  return spec.buildings[spec.buildings.length - 1]!.prefab_id;
-}
-
-function rollRoads(spec: IVillageSpec, random: TSeededRandom): TVillageRoadDirection[] {
-  const [min, max] = spec.roads;
-  const count = min + Math.floor(random() * (max - min + 1));
-  const pool: TVillageRoadDirection[] = [...villageRoadDirections];
-  const roads: TVillageRoadDirection[] = [];
-  while (roads.length < count && pool.length > 0) {
-    roads.push(pool.splice(Math.floor(random() * pool.length), 1)[0]!);
-  }
-  return villageRoadDirections.filter((direction) => roads.includes(direction));
-}
-
-function residentPosts(
+function layStreets(
   spec: IVillageSpec,
   random: TSeededRandom,
-  centrepiece: IVillageBuilding,
-  buildings: readonly IVillageBuilding[],
-  taken: readonly IVillageRect[],
-): IVillageResidentPost[] {
-  const claimed = new Set<IVillageBuilding>();
-  const square = villageSquarePosts(spec, centrepiece, taken);
-  const posts: IVillageResidentPost[] = [];
-  for (const resident of spec.residents) {
-    if (random() >= resident.chance) {
-      continue;
-    }
-    const home = resident.homes
-      .map((prefab_id) => buildings.find((building) => building.prefab_id === prefab_id && !claimed.has(building)))
-      .find((building) => building !== undefined);
-    if (home) {
-      claimed.add(home);
-      posts.push({ npc_type_id: resident.npc_type_id, ...villageBuildingFrontPost(home) });
-      continue;
-    }
-    const spot = square.shift();
-    if (spot) {
-      posts.push({ npc_type_id: resident.npc_type_id, ...spot });
+  extent: number,
+  square: IVillageRect,
+  limit: IVillageRect,
+): IVillageStreets {
+  const main = rollVillageRoads(spec, extent, random);
+  const trails = rollVillageTrails(spec, main, limit, random);
+  const lanes = rollVillageLanes({
+    spec: spec.lanes,
+    square,
+    roads: main,
+    closed: trails.map(({ rect }) => rect),
+    limit,
+    random,
+  });
+  return { roads: [...main, ...lanes], trails };
+}
+
+/** The buildings along the square and the streets, the farm plots, then the houses filling in behind them all. */
+function buildLots(
+  spec: IVillageSpec,
+  random: TSeededRandom,
+  extent: number,
+  square: IVillageRect,
+  limit: IVillageRect,
+  { roads, trails }: IVillageStreets,
+  style: IVillageStyle,
+): { buildings: IVillageLot[]; plots: IVillageLot[] } {
+  const buildings: IVillageLot[] = [];
+  const count = integerInRange(spec.building_count, random());
+  const zoneAt = (x: number, z: number) => villageZoneAt(spec.zones, extent, x, z);
+  const context: IVillageLotContext = {
+    random,
+    limit,
+    open_ground: [square, ...roads.map(({ rect }) => rect), ...trails.map(({ rect }) => rect)],
+    buildings,
+    zoneAt,
+    rollBuilding: ({ zone }) =>
+      rollVillageBuilding(
+        spec.buildings,
+        style,
+        zone,
+        (prefab_id) => buildings.filter((lot) => lot.prefab_id === prefab_id).length,
+        random,
+      ),
+    max_buildings: count,
+  };
+  const back: IVillageBackLotContext = { random, limit, square, roads, trails, zoneAt };
+  const frontages = [...squareFrontages(spec.square_half_size), ...roads.flatMap(streetFrontages)];
+  for (const landmark of spec.landmarks) {
+    if (!placeVillageLandmark(context, frontages, landmark)) {
+      // No street has room for it: the village has it all the same, on a back lot
+      const lot = backLotFinder(back, buildings, "back")({ prefab_id: landmark.prefab_id, max_path: 2 * extent });
+      if (lot) {
+        buildings.push(lot);
+      }
     }
   }
-  return posts;
+  fillVillageFrontages(context, frontages);
+  const layPlots = (): IVillageLot[] =>
+    fillVillageBackLots(back, buildings, {
+      kind: "plot",
+      weights: spec.outskirts.plots,
+      style,
+      count: integerInRange(spec.outskirts.count, random()),
+      max_path: spec.outskirts.max_path,
+      anywhere: true,
+    });
+  let plots = layPlots();
+  // A village its houses have filled gives the last of them up for its farms
+  const landmarks = spec.landmarks.length;
+  for (let given_up = 0; given_up < MAX_LOTS_GIVEN_UP && plots.length < spec.outskirts.count[0]; given_up++) {
+    if (buildings.length <= landmarks) {
+      break;
+    }
+    buildings.pop();
+    plots = layPlots();
+  }
+  const infill = fillVillageBackLots(back, [...buildings, ...plots], {
+    kind: "back",
+    weights: spec.buildings,
+    style,
+    count: count - buildings.length,
+    max_path: spec.max_back_path,
+    anywhere: false,
+  });
+  return { buildings: [...buildings, ...infill], plots };
 }
 
 /**
@@ -116,51 +144,53 @@ function residentPosts(
 export function planVillageLayout(spec: IVillageSpec, seed: number, max_extent?: number): IVillageLayout {
   const random = createSeededRandom(seed);
   const h = spec.square_half_size;
-  const w = spec.road_half_width;
   const extent = Math.min(spec.max_extent, max_extent ?? spec.max_extent);
+  const style = VILLAGE_STYLES[spec.styles[Math.floor(random() * spec.styles.length)]!];
   const square: IVillageRect = { min_x: -h, min_z: -h, max_x: h, max_z: h };
-  const directions = rollRoads(spec, random);
-  const roads: IVillageRoad[] = directions.map((direction) => ({
-    direction,
-    rect: roadRect(direction, h, w, extent),
-  }));
+  // A cell inside the extent: every building and street keeps one of its own round it
+  const reach = extent - 1;
+  const limit: IVillageRect = { min_x: -reach, min_z: -reach, max_x: reach, max_z: reach };
+  const streets = layStreets(spec, random, extent, square, limit);
+  const { roads, trails } = streets;
   const centrepiece = villageCentrepiece(spec);
   const keep_clear: IVillageRect[] = spec.keep_clear ? [spec.keep_clear] : [];
-  const stalls = villageMarketStalls(spec, random, directions, [
-    villageBuildingRect(centrepiece),
-    ...keep_clear,
-  ]);
-  const buildings: IVillageBuilding[] = [];
-  const context = {
+  const { buildings, plots } = buildLots(spec, random, extent, square, limit, streets, style);
+  const stalls = villageMarketStalls(
+    spec,
     random,
-    limit: { min_x: -extent, min_z: -extent, max_x: extent, max_z: extent },
-    open_ground: [square, ...roads.map((road) => road.rect)],
-    buildings,
-    landmarks: [...spec.landmarks],
-    rollBuilding: () => rollWeighted(spec, random),
-    max_buildings: spec.max_buildings,
-  };
-  for (const frontage of squareFrontages(h, h + 4)) {
-    fillVillageFrontage(context, frontage);
-  }
-  for (const direction of directions) {
-    for (const frontage of roadFrontages(direction, h, w, extent)) {
-      fillVillageFrontage(context, frontage);
-    }
-  }
-  const taken: IVillageRect[] = [
-    villageBuildingRect(centrepiece),
-    ...stalls.map(villageBuildingRect),
-    ...keep_clear,
-  ];
-  const residents = residentPosts(spec, random, centrepiece, buildings, taken);
-  const lamp_posts = villageLampPosts(spec, roads, [...buildings, ...stalls, centrepiece], residents, keep_clear);
+    roads.filter(({ kind }) => kind === "main").map(({ direction }) => direction),
+    [villageBuildingRect(centrepiece), ...keep_clear],
+    [...buildings, ...plots].map(({ path }) => path[path.length - 1]!),
+  );
+  const residents = postVillageResidents(
+    spec,
+    random,
+    centrepiece,
+    [...buildings, ...plots],
+    [...[centrepiece, ...stalls].map(villageBuildingRect), ...keep_clear],
+  );
   const bounds = rectUnion([
     square,
-    ...roads.map((road) => road.rect),
-    ...[centrepiece, ...stalls, ...buildings].map(villageBuildingRect),
+    ...trails.map(({ rect }) => rect),
+    ...[...roads.map(({ rect }) => rect), ...[...buildings, ...plots].map(villageBuildingRect)].map((rect) =>
+      growRect(rect, 1),
+    ),
+    ...[...buildings, ...plots].flatMap(({ path }) => path.map(([x, z]) => ({ min_x: x, max_x: x, min_z: z, max_z: z }))),
   ]);
-  return { square, roads, centrepiece, stalls, buildings, residents, lamp_posts, bounds };
+  const plan: IVillagePlan = {
+    style,
+    extent,
+    square,
+    roads,
+    trails,
+    centrepiece,
+    stalls,
+    buildings,
+    plots,
+    residents,
+    bounds,
+  };
+  return { ...plan, ...decorateVillage(spec, plan, seed) };
 }
 
 const layouts = new Map<string, IVillageLayout>();

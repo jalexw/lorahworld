@@ -154,10 +154,11 @@ export function describeVillageResidents(definition: IVillageStructureDefinition
     .join(", ");
 }
 
-/** "17 buildings round a square, 4 roads": a typical village of a kind. */
+/** "14 buildings and 3 farm plots, …, 4 roads out of the square and 2 lanes off them": a typical village of a kind. */
 function describeSampleVillage(definition: IVillageStructureDefinition): string {
   const layout = planVillageLayout(definition.village, SAMPLE_VILLAGE_SEED);
-  return `${formatNumber(layout.buildings.length)} buildings, ${formatNumber(layout.stalls.length)} market stalls and ${formatNumber(layout.lamp_posts.length)} lamp posts round a square, ${formatNumber(layout.roads.length)} roads leading out`;
+  const main_roads: number = layout.roads.filter((road) => road.kind === "main").length;
+  return `${formatNumber(layout.buildings.length)} buildings and ${formatNumber(layout.plots.length)} farm plots, ${formatNumber(layout.stalls.length)} market stalls and ${formatNumber(layout.lamp_posts.length)} lamp posts, ${formatNumber(main_roads)} roads out of the square and ${formatNumber(layout.roads.length - main_roads)} lanes off them`;
 }
 
 /** Who lives in a village, what it is like, and the rifts it keeps away. */
@@ -171,7 +172,7 @@ function villageStats(definition: IVillageStructureDefinition): WikiStat[] {
     {
       label: "A typical one",
       value: describeSampleVillage(definition),
-      hint: "Laid out afresh from every village's seed: houses, barns, fields and gardens along its roads, the landmarks nearest the square",
+      hint: "Laid out afresh from every village's seed, in a style of its own: houses close round the square and looser further out, barns, fields and gardens at its edge",
     },
     {
       label: "Rifts",

@@ -2,16 +2,18 @@
 //
 // What a village does to the ground it stands on, cell by cell: its
 // footprint (kept free of trees and boulders, levelled), the ground it
-// keeps bare of grass and flowers (its square, its roads, its buildings
-// and a cell round them, its lamp posts — the rest of it may grow
+// keeps bare of grass and flowers (its square, streets and paths, its
+// buildings and a cell round them, its decor — the rest of it may grow
 // wildflowers between the houses), and what its ground is made of where
-// it is not grass: gravel in the square, dirt along the roads. Pure.
+// it is not grass: gravel in the square, dirt along the streets, whatever
+// its decor lays. Each a lookup in the layout: the terrain generator asks
+// cell by cell. Pure.
 
 import type { TerrainType } from "@/Terrain";
 import type { IVillageSite, IVillageStructureDefinition } from "@/Structures/StructureType";
-import { villageBuildingRect } from "./village-building";
+import { villageCellKey } from "./village-cells";
 import { villagePlanLayout, villageSiteFootprint } from "./village-site";
-import { growRect, rectContainsCell } from "./village-rect";
+import { rectContainsCell } from "./village-rect";
 
 export function isCellInVillageFootprint(
   definition: IVillageStructureDefinition,
@@ -29,13 +31,9 @@ export function villageSurfaceAt(
   x: number,
   z: number,
 ): TerrainType | null {
-  const layout = villagePlanLayout(definition, site);
-  const lx = x - site.centre_x;
-  const lz = z - site.centre_z;
-  if (rectContainsCell(layout.square, lx, lz)) {
-    return "GRAVEL";
-  }
-  return layout.roads.some((road) => rectContainsCell(road.rect, lx, lz)) ? "DIRT" : null;
+  return (
+    villagePlanLayout(definition, site).surfaces.get(villageCellKey(x - site.centre_x, z - site.centre_z)) ?? null
+  );
 }
 
 /** Whether nothing may grow at a world cell of a village (no grass, no flower). */
@@ -45,14 +43,8 @@ export function isCellKeptBareByVillage(
   x: number,
   z: number,
 ): boolean {
-  const layout = villagePlanLayout(definition, site);
+  const { cells, surfaces } = villagePlanLayout(definition, site);
   const lx = x - site.centre_x;
   const lz = z - site.centre_z;
-  return (
-    villageSurfaceAt(definition, site, x, z) !== null ||
-    [layout.centrepiece, ...layout.stalls, ...layout.buildings].some((building) =>
-      rectContainsCell(growRect(villageBuildingRect(building), 1), lx, lz),
-    ) ||
-    layout.lamp_posts.some(([px, pz]) => px === lx && pz === lz)
-  );
+  return cells.useAt(lx, lz) !== "unbuilt" || surfaces.has(villageCellKey(lx, lz));
 }

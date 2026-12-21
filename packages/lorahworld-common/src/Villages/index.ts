@@ -1,24 +1,72 @@
 // Villages — the villages the world generator lays out (see `@/Structures`'
 // `village` and `town`): their specs, the layout rolled from a site's seed
-// (square, roads, buildings from the map editor's prefabs, lamp posts and
-// the villagers who give quests), the site a village stands on and the
-// ground it levels, and its blocks.
+// (square, streets, buildings from the map editor's prefabs, farm plots, the
+// villagers who give quests, and the decor laid over it all), the site a
+// village stands on and the ground it levels, and its blocks.
 
-export type { IVillageSpec, IVillageBuildingWeight, IVillageResidentSpec } from "./VillageSpec";
+export {
+  villageZones,
+  type IVillageSpec,
+  type IVillageBuildingWeight,
+  type IVillageLandmark,
+  type IVillageLaneSpec,
+  type IVillageOutskirtsSpec,
+  type IVillageResidentSpec,
+  type IVillageZoneSpec,
+  type TVillageRange,
+  type TVillageZone,
+} from "./VillageSpec";
+export {
+  VILLAGE_STYLES,
+  villageStyleIds,
+  type IVillagePalette,
+  type IVillageStyle,
+  type TVillageStyleId,
+} from "./village-styles";
+export { villageZoneAt } from "./village-zones";
 export type { IVillageRect } from "./village-rect";
 export { rectContainsCell, rectsOverlap, growRect, translateRect } from "./village-rect";
 export {
   villageBuildingRect,
   villageFrontDirection,
   villageBuildingFrontPost,
+  villageDoorstep,
   type IVillageBuilding,
+  type IVillageDoorstep,
 } from "./village-building";
-export { villageRoadDirections, type TVillageRoadDirection } from "./village-frontages";
+export {
+  villageRoadDirections,
+  villageStreetRun,
+  type IVillageStreetRun,
+  type TVillageRoadDirection,
+} from "./village-streets";
+export { VILLAGE_BACK_LOT_CLEARANCE } from "./village-back-lots";
+export {
+  villageCellUses,
+  villageCellKey,
+  villageCellOfKey,
+  type IVillageCells,
+  type TVillageCellKey,
+  type TVillageCellUse,
+} from "./village-cells";
+export {
+  villageLotRect,
+  cellDistanceToRect,
+  nearestVillageRoad,
+  isAtVillageRoadEdge,
+  isBeforeVillageDoor,
+  isNearVillager,
+} from "./village-queries";
+export * from "./decor";
 export {
   planVillageLayout,
   rollVillageLayout,
   type IVillageLayout,
+  type IVillageLot,
+  type IVillagePlan,
   type IVillageRoad,
+  type IVillageTrail,
+  type TVillageCell,
   type IVillageResidentPost,
 } from "./village-layout";
 export {

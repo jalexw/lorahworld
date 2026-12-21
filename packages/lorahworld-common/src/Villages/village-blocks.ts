@@ -1,9 +1,9 @@
 // village-blocks.ts
 //
 // A village's blocks in world cells: the centrepiece, the market stalls,
-// every building (the map editor's prefabs, set on the village's level
-// ground at their anchors and turns) and the lamp posts — an oak fence post
-// with a lantern on it — each at the level the village's ground has there
+// every building and farm plot (the map editor's prefabs, set on the ground
+// made level for them at their anchors and turns) and the decor its passes
+// laid (`decor/`), each at the level the village's ground has there
 // (`village-elevation.ts`). Each cell is claimed by the first block laid in it.
 // Built once per village and cached, grouped by chunk, so each chunk the
 // village covers lays only its own share.
@@ -35,16 +35,15 @@ export function villageBlocks(
   const layout = villagePlanLayout(definition, site);
   const elevation = villageElevation(definition, site);
   const laid: WorldBlockDefinition[] = [
-    ...[layout.centrepiece, ...layout.stalls, ...layout.buildings].flatMap((building) =>
+    ...[layout.centrepiece, ...layout.stalls, ...layout.buildings, ...layout.plots].flatMap((building) =>
       buildingBlocks(building, site, elevation),
     ),
-    ...layout.lamp_posts.flatMap(([x, z]) => {
-      const y: number = elevation.cellY(x, z);
-      return [
-        createWorldBlock("OAK_FENCE", [site.centre_x + x, y, site.centre_z + z]),
-        createWorldBlock("LANTERN", [site.centre_x + x, y + 1, site.centre_z + z]),
-      ];
-    }),
+    ...layout.decor.map(({ block_type, x, z, dy, facing, growth_stage, rest_x = x, rest_z = z }) =>
+      createWorldBlock(block_type, [site.centre_x + x, elevation.cellY(rest_x, rest_z) + dy, site.centre_z + z], {
+        facing,
+        growth_stage,
+      }),
+    ),
   ];
   const seen = new Set<BlockCellKey>();
   return laid.filter(({ position: [x, y, z] }) => {

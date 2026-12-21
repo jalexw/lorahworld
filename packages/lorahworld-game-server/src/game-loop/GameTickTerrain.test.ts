@@ -155,9 +155,10 @@ describe("game tick terrain broadcasting", () => {
     const movement = harness.state.player_positions[JOIN_REQUEST.uid];
     expect(movement).toBeDefined();
 
-    // Stand just west of the spawn chunk's eastern border (flat plaza ground)
+    // Stand just west of the spawn chunk's eastern border (flat plaza ground),
+    // before the mouth of the spawn town's east road, where nothing ever stands
     const chunk_size = server_config.chunk_size;
-    movement!.position = [chunk_size - 0.5, 0, 5];
+    movement!.position = [chunk_size - 0.5, 0, 0.5];
     movement!.velocity = [0, 0, 0];
     harness.runTick();
 

@@ -2,7 +2,7 @@
 // `village` and `town`): their specs, the layout rolled from a site's seed
 // (square, streets, buildings from the map editor's prefabs, farm plots, the
 // villagers who give quests, and the decor laid over it all), the site a
-// village stands on and the ground it levels, and its blocks.
+// village stands on and the ground it shapes there, and its blocks.
 
 export {
   villageZones,

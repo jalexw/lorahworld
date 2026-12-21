@@ -27,7 +27,9 @@ const NO_STRUCTURES: StructureChances = {};
  * rolled (it always stands at spawn).
  *
  * These are the odds of a chunk *rolling* a structure. Far fewer are built:
- * the winner must also be flat ground outside the starting lands and must
+ * the winner must also be ground that will take it (flat for a camp or a
+ * totem, level enough for a castle, dry and gentle for a village), outside
+ * the starting lands, and must
  * out-rank every other candidate within `STRUCTURE_MIN_CHUNK_DISTANCE`
  * chunks (see `structures.ts`), which is what stops a huddle of six totems
  * crowding into one valley.

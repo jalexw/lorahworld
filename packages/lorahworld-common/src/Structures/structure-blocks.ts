@@ -124,7 +124,7 @@ export function isCellKeptBareByStructure(plan: IStructurePlan, x: number, z: nu
   return isCellInStructureClearing(plan, x, z);
 }
 
-/** Whether a structure spans chunks (a castle, a village): it keeps its footprint clear of canopies too. */
+/** Whether a structure spans chunks (a castle, a village): it keeps its clearing free of canopies too. */
 export function isMultiChunkStructure(plan: IStructurePlan): boolean {
   return plan.site !== undefined || plan.village !== undefined;
 }

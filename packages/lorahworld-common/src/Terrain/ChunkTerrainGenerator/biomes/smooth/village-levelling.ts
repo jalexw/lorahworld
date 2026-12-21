@@ -4,7 +4,7 @@
 // biome_v2 ground is the village's own (`villageElevation` — level under
 // each building, climbing with the land between them), and beyond it that
 // ground's edge blends back into the land over VILLAGE_LEVEL_BLEND units
-// (the hills have already partly given way — see `castle-hills.ts`). A
+// (the hills have already partly given way — see `village-hills.ts`). A
 // function of the world point and the villages alone, gathered from a
 // tile's 3 × 3 chunk neighbourhood, so tiles agree along their borders.
 

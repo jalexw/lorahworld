@@ -6,12 +6,14 @@ import {
   heightfieldCellTerrainType,
   heightfieldCellWaterFrozen,
   heightfieldHasOpenWater,
+  heightfieldRestingCellY,
   heightfieldSurfaceHeightAt,
   heightfieldSurfaceTerrainTypeAt,
   heightfieldWaterFrozenAt,
   heightfieldWaterLevelAt,
 } from ".";
-import { createTerrainDefinitionSchema, type HeightfieldTerrainDefinition } from "../Terrain";
+import { TERRAIN_TYPES, createTerrainDefinitionSchema, type HeightfieldTerrainDefinition } from "../Terrain";
+import { isTillableTerrainType } from "@/Farming/tilling";
 import { createWorldCollision } from "@/Blocks/block-collision";
 import { bodyFootprint, maxTerrainHeightUnderFootprint } from "@/physics/collision/body-footprint";
 
@@ -60,6 +62,38 @@ describe("heightfield surface patches", () => {
     expect(heightfieldCellTerrainType(tile, 6, 1)).toBe("GRAVEL");
     expect(heightfieldSurfaceTerrainTypeAt(tile, 6.5, 1.5)).toBe("GRAVEL");
     expect(heightfieldCellTerrainType(tile, 6, 2)).toBe("SAND");
+  });
+
+  it("takes cobblestone as dry, mild paving: never tilled, sand (never cold gravel) at the water", () => {
+    const paved = coast(false, {
+      surface_patches: [{ terrain_type: "COBBLESTONE", cells: [column(1, 2), column(6, 2)] }],
+    });
+    expect(heightfieldCellTerrainType(paved, 1, 2)).toBe("COBBLESTONE");
+    expect(heightfieldSurfaceTerrainTypeAt(paved, 1.5, 2.5)).toBe("COBBLESTONE");
+    // Things rest on it exactly as on gravel
+    const gravelled = coast(false, { surface_patches: [{ terrain_type: "GRAVEL", cells: [column(1, 2)] }] });
+    expect(heightfieldRestingCellY(paved, 1, 2)).toBe(1);
+    expect(heightfieldRestingCellY(paved, 1, 2)).toBe(heightfieldRestingCellY(gravelled, 1, 2));
+    // Under water its bed is the mild shore's sand
+    expect(heightfieldCellTerrainType(paved, 6, 2)).toBe("SAND");
+    expect(isTillableTerrainType("COBBLESTONE")).toBe(false);
+    expect(createTerrainDefinitionSchema(z).safeParse(paved).success).toBe(true);
+  });
+
+  it("keeps every terrain type's place in the list the column codes index", () => {
+    expect([...TERRAIN_TYPES]).toEqual([
+      "GRASS",
+      "OCEAN",
+      "STONE",
+      "SAND",
+      "DIRT",
+      "SNOW",
+      "ICE",
+      "GRAVEL",
+      "DRY_GRASS",
+      "AUTUMN_GRASS",
+      "COBBLESTONE",
+    ]);
   });
 
   it("is valid by the terrain schema, which turns away a negative column", () => {

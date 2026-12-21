@@ -115,6 +115,8 @@ export const COBWEB_BLOCK_WEATHER: IBlockWeatherProfile = {
 
 /** Cloth and straw and rind, and snow, which only greys a little in the rain. */
 const CLOTH_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.6 };
+/** A clipped hedge: too dense to stir — solid, it must not part from its neighbours — and it soaks like leaves. */
+export const HEDGE_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: LEAF_BLOCK_WEATHER.wet };
 const RIND_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.8 };
 const SNOW_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.25 };
 
@@ -135,6 +137,9 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
   }
   if (isLeafBlockType(block_type)) {
     return LEAF_BLOCK_WEATHER;
+  }
+  if (block_type === "HEDGE") {
+    return HEDGE_BLOCK_WEATHER;
   }
   if (block_type === "COBWEB") {
     return COBWEB_BLOCK_WEATHER;

@@ -40,8 +40,10 @@ import semver from "semver";
  * them standing frozen where it last saw them; a player's state is sent
  * only when it changes, which stopped older clients' status effect and
  * respawn countdowns (they counted from that state's tick).
+ * 0.0.48: the hedge, crate and woodpile blocks and their items, and the
+ * cobblestone ground — ids older clients throw on.
  */
-export const MINIMUM_CLIENT_VERSION = "0.0.47" as const satisfies string;
+export const MINIMUM_CLIENT_VERSION = "0.0.48" as const satisfies string;
 
 /** The range accepted when ACCEPTED_CLIENT_VERSIONS is unset or blank. */
 export const DEFAULT_ACCEPTED_CLIENT_VERSIONS: string = `>=${MINIMUM_CLIENT_VERSION}`;

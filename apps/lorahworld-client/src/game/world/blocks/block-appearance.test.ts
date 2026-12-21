@@ -112,6 +112,26 @@ describe("block shape geometry", () => {
     }
   });
 
+  it("draws a woodpile's cut ends on its front and back, and turns them by its facing", () => {
+    const faces = createBlockMaterial("WOODPILE") as MeshStandardMaterial[];
+    expect(faces).toHaveLength(6);
+    // +x and -x show bark, +z (the front) and -z the ends
+    expect(faces[0]!.map).toBe(getBlockFaceTexture("WOODPILE", "side"));
+    expect(faces[1]).toBe(faces[0]!);
+    expect(faces[4]!.map).toBe(getBlockFaceTexture("WOODPILE", "end"));
+    expect(faces[5]).toBe(faces[4]!);
+    expect(faces[4]!.map).not.toBe(faces[0]!.map);
+    for (const facing of BLOCK_FACINGS) {
+      const { position, yaw } = computeBlockInstancePlacement("WOODPILE", [2, 0, 3], undefined, facing);
+      expect(position).toEqual(computeBlockInstancePlacement("STONE", [2, 0, 3]).position);
+      const front = new Vector3(0, 0, 1).applyQuaternion(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw));
+      const [x, z] = blockFacingStep(facing);
+      expect(front.x).toBeCloseTo(x);
+      expect(front.z).toBeCloseTo(z);
+    }
+    disposeBlockMaterial(faces);
+  });
+
   it("draws logs with one material per face group, sides shared, ends distinct", () => {
     for (const block_type of ["WOOD_LOG", "PINE_LOG", "ACACIA_LOG", "JUNGLE_LOG", "CHERRY_LOG", "DEAD_LOG", "MAPLE_LOG", "ASPEN_LOG", "CACTUS"] as const) {
       const material = createBlockMaterial(block_type);

@@ -6,6 +6,7 @@ export const craftingRecipeIds = [
   // Materials
   "tree_sticks",
   "glass_flasks",
+  "woodpile_sticks",
   // Tools
   "stone_axe",
   "stone_pickaxe",
@@ -37,6 +38,7 @@ export const craftingRecipeIds = [
   "cracked_stone_bricks",
   "chiseled_stone_bricks",
   "arrow_slit",
+  "hedge",
   // Decor
   "hay_bale",
   "bookshelf",
@@ -57,6 +59,8 @@ export const craftingRecipeIds = [
   "white_picket_fence",
   "weapon_rack",
   "bed",
+  "crate",
+  "woodpile",
   // Clothing
   "flower_crown",
   "knit_cap",

@@ -38,6 +38,7 @@ export const BIRD_HABITAT: Readonly<Partial<Record<TerrainType, number>>> = {
   DIRT: 0.45,
   STONE: 0.2,
   GRAVEL: 0.2,
+  COBBLESTONE: 0.35, // the sparrows of a town square
   SAND: 0.15,
   SNOW: 0.05,
 };

@@ -36,7 +36,7 @@ export const SONGBIRD: IBirdKindDefinition = {
     agility: 1.3,
   },
   flock_size: [5, 12],
-  grounds: { GRASS: 3, AUTUMN_GRASS: 3, DRY_GRASS: 1 },
+  grounds: { GRASS: 3, AUTUMN_GRASS: 3, DRY_GRASS: 1, COBBLESTONE: 2 },
   perches: true,
   roosts: true,
 };

@@ -75,6 +75,8 @@ export type { FountainItemTypeId } from "./fountain-item-types";
 export { COTTAGE_DECOR_ITEM_TYPE_IDS, COTTAGE_DECOR_ITEM_TYPES } from "./cottage-decor-item-types";
 export { FORTRESS_ITEM_TYPE_IDS, FORTRESS_ITEM_TYPES } from "./fortress-item-types";
 export type { FortressItemTypeId } from "./fortress-item-types";
+export { YARD_ITEM_TYPE_IDS, YARD_ITEM_TYPES } from "./yard-item-types";
+export type { YardItemTypeId } from "./yard-item-types";
 export { WOOL_ITEM_TYPE_IDS, WOOL_ITEM_TYPES, SHEARS_MINING_SPEED } from "./wool-item-types";
 export type { WoolItemTypeId } from "./wool-item-types";
 export {

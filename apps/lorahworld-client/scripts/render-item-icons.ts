@@ -21,6 +21,7 @@
 // the cherry and birch planks, the hay bale, the bookshelf and the woven rug (its top),
 // the pine planks, thatch, clay bricks, plaster, the timber frame and the barrel,
 // the mossy, cracked and chiseled stone bricks and the arrow slit,
+// the hedge, the crate and the woodpile (its cut ends),
 // the crafting stations — the workbench and the alchemy table, their furniture drawn on their faces —
 // the dungeons' walls and the drawbridge planks, the oak's,
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
@@ -50,7 +51,7 @@ import {
   renderTallGrassSprite,
   type IPixelImage,
 } from "../src/game/world/textures/pixel-textures";
-import { renderBlockFaceTexture } from "../src/game/world/textures/block-face-textures";
+import { renderBlockFaceTexture, type BlockFace } from "../src/game/world/textures/block-face-textures";
 import type { BlockType } from "@lorahworld/common/Blocks";
 import { isFlowerBlockType } from "@lorahworld/common/Blocks";
 import {
@@ -169,10 +170,10 @@ const FLOWER_ICONS: Record<string, () => IPixelImage> = Object.fromEntries(
   }),
 );
 
-/** A cube block item's icon: one side face of the block, at icon size. */
-function blockFaceIcon(block_type: BlockType): () => IPixelImage {
+/** A cube block item's icon: one face of the block (a side unless asked otherwise), at icon size. */
+function blockFaceIcon(block_type: BlockType, face: BlockFace = "side"): () => IPixelImage {
   return (): IPixelImage => {
-    const image = renderBlockFaceTexture(block_type);
+    const image = renderBlockFaceTexture(block_type, face);
     if (!image) {
       throw new Error(`Block ${block_type} has no face texture to render an icon from`);
     }
@@ -276,6 +277,10 @@ const ICONS: Record<string, () => IPixelImage> = {
   ...WOOL_SPRITES,
   // The angler's kit: the fishing rod, the fish and grilled fish
   ...FISHING_SPRITES,
+  // The yard blocks: the hedge, the crate's braced side, the woodpile's cut ends
+  hedge: blockFaceIcon("HEDGE"),
+  crate: blockFaceIcon("CRATE"),
+  woodpile: blockFaceIcon("WOODPILE", "end"),
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

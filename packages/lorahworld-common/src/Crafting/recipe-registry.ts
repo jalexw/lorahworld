@@ -16,6 +16,7 @@ import { COOKING_RECIPES } from "./recipes/cooking-recipes";
 import { VILLAGE_RECIPES } from "./recipes/village-recipes";
 import { COTTAGE_DECOR_RECIPES } from "./recipes/cottage-decor-recipes";
 import { FORTRESS_RECIPES } from "./recipes/fortress-recipes";
+import { YARD_RECIPES } from "./recipes/yard-recipes";
 import { CLOTHING_RECIPES } from "./recipes/clothing-recipes";
 import { WOOL_RECIPES } from "./recipes/wool-recipes";
 import { DYE_RECIPES } from "./recipes/dye-recipes";
@@ -29,6 +30,7 @@ export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinitio
   ...VILLAGE_RECIPES,
   ...COTTAGE_DECOR_RECIPES,
   ...FORTRESS_RECIPES,
+  ...YARD_RECIPES,
   ...CLOTHING_RECIPES,
   ...WOOL_RECIPES,
   ...DYE_RECIPES,

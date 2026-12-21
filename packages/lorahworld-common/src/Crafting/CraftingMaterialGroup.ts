@@ -2,7 +2,7 @@
 //
 // Ingredients any of several items will do for: any log makes sticks, any
 // red flower a healing draught (or red dye), any planks a bed's frame, any
-// common fish a grilled one. A recipe asking for a group takes whichever
+// leaves a hedge, any common fish a grilled one. A recipe asking for a group takes whichever
 // of its items the crafter carries, in any mix.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
@@ -22,6 +22,7 @@ export const craftingMaterialGroupIds = [
   "planks",
   "fibre",
   "raw_fish",
+  "leaves",
 ] as const satisfies readonly string[];
 
 export type CraftingMaterialGroupId = (typeof craftingMaterialGroupIds)[number];
@@ -103,6 +104,20 @@ export const CRAFTING_MATERIAL_GROUPS: Record<CraftingMaterialGroupId, ICrafting
     group_id: "raw_fish",
     display_name: "Any common fish (a perch, trout, bass or salmon)",
     item_type_ids: RAW_FISH_ITEM_TYPE_IDS,
+  },
+  leaves: {
+    group_id: "leaves",
+    display_name: "Any leaves",
+    item_type_ids: [
+      "leaves_block",
+      "birch_leaves",
+      "pine_leaves",
+      "acacia_leaves",
+      "jungle_leaves",
+      "cherry_leaves",
+      "maple_leaves",
+      "aspen_leaves",
+    ],
   },
 };
 

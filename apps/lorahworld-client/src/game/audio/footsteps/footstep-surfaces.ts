@@ -115,6 +115,7 @@ export const TERRAIN_FOOTSTEP_SURFACES: Readonly<Record<TerrainType, FootstepSur
   ICE: "ice",
   STONE: "stone",
   GRAVEL: "gravel",
+  COBBLESTONE: "stone",
 };
 
 /** The surface each block material is underfoot. */

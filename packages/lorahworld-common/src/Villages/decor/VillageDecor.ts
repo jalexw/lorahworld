@@ -48,7 +48,7 @@ export interface IVillageDecorContext {
   readonly random: TSeededRandom;
 
   /** What a cell is used for so far. */
-  useAt(x: number, z: number): TVillageCellUse;
+  usageAt(x: number, z: number): TVillageCellUse;
   /** Whether this pass could stand a block on the ground of a cell now. */
   isFree(x: number, z: number): boolean;
   /** The building, plot, stall or centrepiece whose claimed cells hold a cell. */

@@ -40,10 +40,10 @@ function row(frame: IVillageLotFrame, out: number, from: number, to: number): TV
 }
 
 /** Whether the ground beside a house is a passage between it and the next: too tight to run a line down. */
-function isPassage({ useAt }: IVillageDecorContext, frame: IVillageLotFrame, side: -1 | 1): boolean {
+function isPassage({ usageAt }: IVillageDecorContext, frame: IVillageLotFrame, side: -1 | 1): boolean {
   const edge = side < 0 ? frame.from : frame.to;
   return Array.from({ length: frame.depth }, (_, i) => -i).some((out) =>
-    [2, 3].some((off) => useAt(...frame.cell(edge + side * off, out)) === "building"),
+    [2, 3].some((off) => usageAt(...frame.cell(edge + side * off, out)) === "building"),
   );
 }
 
@@ -54,11 +54,11 @@ function encloseBackYard(
   block_type: BlockType,
   has_front: boolean,
 ): boolean {
-  const { random, useAt, isFree } = context;
+  const { random, usageAt, isFree } = context;
   const { from, to, depth, street_row, cell } = frame;
   const axes = lotAxes(frame);
   const yard = planBackYard(frame, integerInRange(BACK_YARD_DEPTH, random()), {
-    isOpen: (x, z) => useAt(x, z) === "unbuilt" && isFree(x, z),
+    isOpen: (x, z) => usageAt(x, z) === "unbuilt" && isFree(x, z),
     hasLine: (x, z, axis) => lines.has(x, z, axis),
   });
   if (!yard) {

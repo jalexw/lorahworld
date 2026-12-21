@@ -74,7 +74,7 @@ function shuffled<T>(entries: readonly T[], random: TSeededRandom): T[] {
 }
 
 function setKit(context: IVillageDecorContext, frame: IVillageLotFrame, kit: IClutterKit): void {
-  const { random, putAll, useAt, isBeforeDoor, isNearVillager } = context;
+  const { random, putAll, usageAt, isBeforeDoor, isNearVillager } = context;
   const piece: IClutterPiece = CLUTTER_PIECES[kit.pieces[Math.floor(random() * kit.pieces.length)]!];
   const span = Math.max(...piece.blocks.map(({ at }) => at)) + 1;
   const places = shuffled(
@@ -89,7 +89,7 @@ function setKit(context: IVillageDecorContext, frame: IVillageLotFrame, kit: ICl
   ).sort((a, b) => Number(b.plain) - Number(a.plain));
   for (const { stretch, start } of places) {
     const blocks = pieceBlocks(piece, stretch, start);
-    const clear = blocks.every(({ x, z }) => useAt(x, z) === "pad" && !isBeforeDoor(x, z) && !isNearVillager(x, z));
+    const clear = blocks.every(({ x, z }) => usageAt(x, z) === "pad" && !isBeforeDoor(x, z) && !isNearVillager(x, z));
     if (clear && putAll(blocks)) {
       return;
     }

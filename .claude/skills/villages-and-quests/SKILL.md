@@ -154,7 +154,7 @@ A pass is an `IVillageDecorPass` (`VillageDecor.ts`): a `pass_id` and
 whose functions may be destructured and which refuses — returns `false`,
 nothing laid — whatever breaks a rule, so a pass may try any cell and go on:
 
-- **Ask**: `plan`, `spec`, `useAt`, `isFree`, `buildingAt`, `doorstep`,
+- **Ask**: `plan`, `spec`, `usageAt`, `isFree`, `buildingAt`, `doorstep`,
   `lotRect` (a lot with its front yard), `nearestRoad`, `isAtRoadEdge`,
   `isBeforeDoor(x, z, reach = 2)`, `isNearVillager(x, z, reach = 1)`.
 - **Lay**: `put(block)`, `putAll(blocks)` (all or none — anything of

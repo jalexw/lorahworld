@@ -22,7 +22,7 @@ const SIDES = [
 ] as const satisfies readonly { axis: "x" | "z"; side: string; facing: BlockFacing }[];
 
 export function lineSquareEdge(context: IVillageDecorContext, { square_pieces }: IVillageStreetscape): void {
-  const { plan, random, useAt, isNearVillager, isBeforeDoor, putAll } = context;
+  const { plan, random, usageAt, isNearVillager, isBeforeDoor, putAll } = context;
   const { square } = plan;
   const { flowers, hedge, streets: { bench } } = plan.style.palette;
   const { bed_soil } = plan.flora.grounds;
@@ -51,17 +51,17 @@ export function lineSquareEdge(context: IVillageDecorContext, { square_pieces }:
     const at = (i: number): [number, number] => (axis === "x" ? [along + i, square[side]] : [square[side], along + i]);
     const takesPiece = (i: number): boolean => {
       const [x, z] = at(i);
-      return useAt(x, z) === "square_edge" && !isNearVillager(x, z) && !isBeforeDoor(x, z, 1) && !isBeforeStall(plan, x, z);
+      return usageAt(x, z) === "square_edge" && !isNearVillager(x, z) && !isBeforeDoor(x, z, 1) && !isBeforeStall(plan, x, z);
     };
     let room = 0;
     while (room < LONGEST_PIECE && takesPiece(room)) {
       room++;
     }
     // Pieces and lamp posts keep a cell between them
-    if (useAt(...at(-1)) === "decor") {
+    if (usageAt(...at(-1)) === "decor") {
       continue;
     }
-    const piece = shuffled(PIECES, random).find(({ length }) => length <= room && useAt(...at(length)) !== "decor");
+    const piece = shuffled(PIECES, random).find(({ length }) => length <= room && usageAt(...at(length)) !== "decor");
     if (!piece) {
       continue;
     }

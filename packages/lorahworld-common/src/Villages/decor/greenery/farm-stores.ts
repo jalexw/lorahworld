@@ -31,7 +31,7 @@ export const VILLAGE_FARM_STORES: Partial<Record<PrefabId, TFarmStore>> = {
 
 const FARM_STORE_CHANCE = 0.7 as const satisfies number;
 
-export function stackFarmStores({ plan, random, isFree, isBeforeDoor, isNearVillager, useAt, putAll }: IVillageDecorContext): void {
+export function stackFarmStores({ plan, random, isFree, isBeforeDoor, isNearVillager, usageAt, putAll }: IVillageDecorContext): void {
   const lots = villageLotGround(plan);
   for (const plot of plan.plots) {
     const store = VILLAGE_FARM_STORES[plot.prefab_id];
@@ -53,8 +53,8 @@ export function stackFarmStores({ plan, random, isFree, isBeforeDoor, isNearVill
           !lots.isLot(x + i, z) &&
           !isBeforeDoor(x + i, z) &&
           !isNearVillager(x + i, z) &&
-          useAt(x + i, z - 1) !== "path" &&
-          useAt(x + i, z + 1) !== "path",
+          usageAt(x + i, z - 1) !== "path" &&
+          usageAt(x + i, z + 1) !== "path",
       ),
     );
     if (free) {

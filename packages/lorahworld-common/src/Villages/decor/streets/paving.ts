@@ -51,7 +51,7 @@ function crossingCorners(road: IVillageRoad): [number, number][] {
 }
 
 function pave(context: IVillageDecorContext, streetscape: IVillageStreetscape): void {
-  const { plan, random, surface, useAt } = context;
+  const { plan, random, surface, usageAt } = context;
   const { worn_ground, footpath } = plan.style.palette.streets;
   const seed = Math.floor(random() * 0x1_0000_0000);
   const lots = villageLotGround(plan);
@@ -61,7 +61,7 @@ function pave(context: IVillageDecorContext, streetscape: IVillageStreetscape): 
     return pavingAt(pavingReachAt(reaches, shareAt(x, z), seed, x, z), worn_ground, seed, x, z);
   };
   const isLand = (x: number, z: number): boolean => {
-    const use = useAt(x, z);
+    const use = usageAt(x, z);
     return use === "unbuilt" || use === "pad";
   };
   /** Wear the land in patches along the outside of a paved rect. */
@@ -82,10 +82,10 @@ function pave(context: IVillageDecorContext, streetscape: IVillageStreetscape): 
   };
 
   eachCell(plan.square, (x, z) => {
-    if (useAt(x, z) !== "square") {
+    if (usageAt(x, z) !== "square") {
       return;
     }
-    const beside_kept = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dz) => useAt(x + dx, z + dz) === "reserved"));
+    const beside_kept = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dz) => usageAt(x + dx, z + dz) === "reserved"));
     const paved = pavingAt(streetscape.square, worn_ground, seed, x, z);
     surface(x, z, beside_kept && random() < TRODDEN_CHANCE ? spillOf(paved) : paved);
   });

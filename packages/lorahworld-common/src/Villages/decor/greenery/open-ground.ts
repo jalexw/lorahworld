@@ -39,7 +39,7 @@ function weightedFeatures({ grounds: { growth } }: IVillageFlora): TWeightedFeat
 export const OPEN_GROUND_PASS: IVillageDecorPass = {
   pass_id: OPEN_GROUND_PASS_ID,
   run(context) {
-    const { spec, plan, random, useAt, isNearVillager } = context;
+    const { spec, plan, random, usageAt, isNearVillager } = context;
     if (!spec.streetscape) {
       return;
     }
@@ -52,7 +52,7 @@ export const OPEN_GROUND_PASS: IVillageDecorPass = {
         for (let attempt = 0; attempt < GROUND_TRIES; attempt++) {
           const x = from_x + Math.floor(random() * GROUND_PITCH);
           const z = from_z + Math.floor(random() * GROUND_PITCH);
-          if (x <= max_x && z <= max_z && useAt(x, z) === "unbuilt" && !lots.isLot(x, z) && !isNearVillager(x, z)) {
+          if (x <= max_x && z <= max_z && usageAt(x, z) === "unbuilt" && !lots.isLot(x, z) && !isNearVillager(x, z)) {
             const { zone } = villageZoneAt(spec.zones, plan.extent, x, z);
             pickWeighted(features[zone], random()).lay(context, x, z);
             break;

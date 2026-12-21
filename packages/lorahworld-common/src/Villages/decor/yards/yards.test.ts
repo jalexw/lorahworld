@@ -56,7 +56,7 @@ describe("yard boundaries", () => {
       for (const { block_type, x, z, dy } of laidBy(layout, YARD_BOUNDARIES_PASS)) {
         expect([yard_boundary, "HEDGE"]).toContain(block_type);
         expect(dy).toBe(0);
-        expect(["unbuilt", "pad"]).toContain(cells.useAt(x, z));
+        expect(["unbuilt", "pad"]).toContain(cells.usageAt(x, z));
         expect(isNearVillager(layout, x, z, 1)).toBe(false);
       }
       for (const lot of layout.buildings.filter(({ zone, kind }) => zone === "core" && kind === "frontage")) {

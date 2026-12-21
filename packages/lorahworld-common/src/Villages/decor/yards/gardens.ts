@@ -44,8 +44,8 @@ function pick<T>(entries: readonly T[], roll: number): T {
 }
 
 /** Whether a garden may use a cell: a yard's own ground, not the square's edge. */
-function isGarden({ useAt, isFree }: IVillageDecorContext, [x, z]: readonly [number, number]): boolean {
-  const use = useAt(x, z);
+function isGarden({ usageAt, isFree }: IVillageDecorContext, [x, z]: readonly [number, number]): boolean {
+  const use = usageAt(x, z);
   return (use === "unbuilt" || use === "pad") && isFree(x, z);
 }
 

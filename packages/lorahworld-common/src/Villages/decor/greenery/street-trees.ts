@@ -22,8 +22,8 @@ const CORNER_INSET = 2 as const satisfies number;
 const TREE_STRIDE = 6 as const satisfies number;
 
 /** Whether something already stands within a cell of this one. */
-function isCrowded({ useAt }: IVillageDecorContext, x: number, z: number): boolean {
-  return [-1, 0, 1].some((dx) => [-1, 0, 1].some((dz) => useAt(x + dx, z + dz) === "decor"));
+function isCrowded({ usageAt }: IVillageDecorContext, x: number, z: number): boolean {
+  return [-1, 0, 1].some((dx) => [-1, 0, 1].some((dz) => usageAt(x + dx, z + dz) === "decor"));
 }
 
 export function plantStreetTrees(context: IVillageDecorContext, spacing: number): void {
@@ -55,7 +55,7 @@ export function plantStreetTrees(context: IVillageDecorContext, spacing: number)
 }
 
 export function plantSquareTrees(context: IVillageDecorContext, count: TVillageRange): void {
-  const { spec, plan, random, useAt, isNearVillager, isBeforeDoor, put } = context;
+  const { spec, plan, random, usageAt, isNearVillager, isBeforeDoor, put } = context;
   const { square_trees, bench } = plan.style.palette.streets;
   const { min_x, min_z, max_x, max_z } = plan.square;
   const [west, east, north, south] = [min_x + CORNER_INSET, max_x - CORNER_INSET, min_z + CORNER_INSET, max_z - CORNER_INSET];
@@ -71,13 +71,13 @@ export function plantSquareTrees(context: IVillageDecorContext, count: TVillageR
     if (left <= 0) {
       return;
     }
-    if (useAt(x, z) !== "square" || isNearVillager(x, z, 2) || isBeforeDoor(x, z) || isBeforeStall(plan, x, z) || !plantVillageTree(context, square_trees, x, z)) {
+    if (usageAt(x, z) !== "square" || isNearVillager(x, z, 2) || isBeforeDoor(x, z) || isBeforeStall(plan, x, z) || !plantVillageTree(context, square_trees, x, z)) {
       continue;
     }
     left--;
     for (const facing of BLOCK_FACINGS) {
       const [dx, dz] = blockFacingStep(facing);
-      if (useAt(x + dx, z + dz) === "square" && !isBeforeStall(plan, x + dx, z + dz)) {
+      if (usageAt(x + dx, z + dz) === "square" && !isBeforeStall(plan, x + dx, z + dz)) {
         put({ block_type: bench, x: x + dx, z: z + dz, dy: 0, facing, rest_x: x, rest_z: z });
       }
     }

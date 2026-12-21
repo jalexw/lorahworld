@@ -30,7 +30,7 @@ const GOODS_PER_STALL = [2, 4] as const satisfies TVillageRange;
 const COUNTER_ROWS = 2 as const satisfies number;
 
 export function strewMarketClutter({
-  spec, plan, random, useAt, isBeforeDoor, isNearVillager, putAll,
+  spec, plan, random, usageAt, isBeforeDoor, isNearVillager, putAll,
 }: IVillageDecorContext): void {
   const lots = villageLotGround(plan);
   const way = spec.road_half_width + 1;
@@ -44,7 +44,7 @@ export function strewMarketClutter({
     const around = growRect(rect, 1);
     for (let z = around.min_z; z <= around.max_z; z++) {
       for (let x = around.min_x; x <= around.max_x; x++) {
-        const use = useAt(x, z);
+        const use = usageAt(x, z);
         if (
           !rectContainsCell(rect, x, z) &&
           back(x, z) >= COUNTER_ROWS &&

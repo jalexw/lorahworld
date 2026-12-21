@@ -38,7 +38,7 @@ describe("a village's decor", () => {
         // Nothing on a villager's spot, nor above it
         expect(layout.residents.some((post) => post.x === x && post.z === z)).toBe(false);
         // On open ground only where its pass says so — or hanging high enough to walk under
-        const use: TVillageCellUse = plan_cells.useAt(x, z);
+        const use: TVillageCellUse = plan_cells.usageAt(x, z);
         const allowed: readonly TVillageCellUse[] = [...villageFreeGround, ...(pass.stands_on ?? [])];
         expect(allowed.includes(use) || (pass.hangs_over === true && dy >= VILLAGE_OVERHEAD_CLEARANCE)).toBe(true);
         expect(dy).toBeGreaterThanOrEqual(0);
@@ -82,7 +82,7 @@ describe("a decor pass", () => {
     const cells = villagePlanCells(spec, plan);
     for (let z = plan.bounds.min_z; z <= plan.bounds.max_z; z++) {
       for (let x = plan.bounds.min_x; x <= plan.bounds.max_x; x++) {
-        if (cells.useAt(x, z) === use) return [x, z];
+        if (cells.usageAt(x, z) === use) return [x, z];
       }
     }
     throw new Error(`no cell is ${use}`);
@@ -121,7 +121,7 @@ describe("a decor pass", () => {
     );
     expect(results).toEqual([true, false, true, false, false]);
     expect(decor.map(({ pass_id, dy }) => [pass_id, dy])).toEqual([["first", 0], ["first", 1]]);
-    expect(cells.useAt(x, z)).toBe("decor");
+    expect(cells.usageAt(x, z)).toBe("decor");
   });
 
   test("lays all of a thing or none of it, and nothing where another kept the ground clear", () => {
@@ -162,12 +162,12 @@ describe("a decor pass", () => {
     const lot = plan.buildings.find(({ setback }) => setback > 0)!;
     run({
       pass_id: "ask",
-      run: ({ buildingAt, doorstep, lotRect, isBeforeDoor, isAtRoadEdge, useAt }) => {
+      run: ({ buildingAt, doorstep, lotRect, isBeforeDoor, isAtRoadEdge, usageAt }) => {
         const step = doorstep(lot);
         expect(buildingAt(step.x - step.dx, step.z - step.dz)).toBe(lot);
         expect(buildingAt(step.x, step.z)).toBeNull();
         expect(isBeforeDoor(step.x, step.z, 0)).toBe(true);
-        expect(useAt(step.x, step.z)).toBe("path");
+        expect(usageAt(step.x, step.z)).toBe("path");
         const [x, z] = lot.path[lot.path.length - 1]!;
         expect(rectContainsCell(lotRect(lot), x, z)).toBe(true);
         expect(isAtRoadEdge(x, z)).toBe(true);

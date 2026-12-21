@@ -40,7 +40,7 @@ export function benchBlocks(
 }
 
 export function setSquareBenches(context: IVillageDecorContext, { benches }: IVillageStreetscape): void {
-  const { spec, plan, random, useAt, isNearVillager, putAll } = context;
+  const { spec, plan, random, usageAt, isNearVillager, putAll } = context;
   const rect = villageBuildingRect(plan.centrepiece);
   /** The cells a road carries on through, straight across the square. */
   const lane = spec.road_half_width + 1;
@@ -62,7 +62,7 @@ export function setSquareBenches(context: IVillageDecorContext, { benches }: IVi
     const beside = on_side.get(facing!) ?? 0;
     const fits = beside < BENCHES_A_SIDE && bench.every(
       ({ x, z }) =>
-        useAt(x, z) === "square" &&
+        usageAt(x, z) === "square" &&
         Math.abs(x) > lane &&
         Math.abs(z) > lane &&
         !isNearVillager(x, z) &&

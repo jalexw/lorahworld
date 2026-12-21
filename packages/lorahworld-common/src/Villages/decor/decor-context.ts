@@ -60,7 +60,7 @@ export function createVillageDecorContext(
   const isInside = (x: number, z: number): boolean =>
     Number.isInteger(x) && Number.isInteger(z) && rectContainsCell(plan.bounds, x, z);
   const mayStand = (x: number, z: number): boolean => {
-    const use = cells.useAt(x, z);
+    const use = cells.usageAt(x, z);
     return (
       (villageFreeGround as readonly TVillageCellUse[]).includes(use) ||
       open.includes(use) ||
@@ -68,7 +68,7 @@ export function createVillageDecorContext(
     );
   };
   const mayHang = (x: number, z: number): boolean => {
-    const use = cells.useAt(x, z);
+    const use = cells.usageAt(x, z);
     return use !== "building" && use !== "reserved" && (use === "decor" || pass.hangs_over === true || mayStand(x, z));
   };
   const laidKey = ({ x, z, dy }: IVillageDecorBlock): string => `${villageCellKey(x, z)}:${dy}`;
@@ -95,7 +95,7 @@ export function createVillageDecorContext(
     spec,
     plan,
     random,
-    useAt: (x, z) => cells.useAt(x, z),
+    usageAt: (x, z) => cells.usageAt(x, z),
     isFree: (x, z) => accepts({ block_type: "DIRT", x, z, dy: 0 }),
     buildingAt: (x, z) => cells.buildingAt(x, z),
     doorstep: villageDoorstep,
@@ -119,7 +119,7 @@ export function createVillageDecorContext(
       return true;
     },
     surface(x, z, terrain_type) {
-      const use = cells.useAt(x, z);
+      const use = cells.usageAt(x, z);
       const key = villageCellKey(x, z);
       if (!isInside(x, z) || use === "building" || (own_ground.has(key) && !open.includes(use))) {
         return false;
@@ -128,7 +128,7 @@ export function createVillageDecorContext(
       return true;
     },
     reserve(x, z) {
-      if (!isInside(x, z) || !(villageFreeGround as readonly TVillageCellUse[]).includes(cells.useAt(x, z))) {
+      if (!isInside(x, z) || !(villageFreeGround as readonly TVillageCellUse[]).includes(cells.usageAt(x, z))) {
         return false;
       }
       cells.set(x, z, "reserved");

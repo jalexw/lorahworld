@@ -64,7 +64,7 @@ describe("a village's trees", () => {
       let unbuilt = 0;
       for (let x = min_x; x <= max_x; x++) {
         for (let z = min_z; z <= max_z; z++) {
-          if (layout.cells.useAt(x, z) === "unbuilt") unbuilt++;
+          if (layout.cells.usageAt(x, z) === "unbuilt") unbuilt++;
         }
       }
       // What the greenery itself stands on (the yards' fences and beds are the yard passes' own)

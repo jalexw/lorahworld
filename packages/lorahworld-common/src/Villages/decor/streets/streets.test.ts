@@ -42,7 +42,7 @@ describe("a village's paving", () => {
     for (const tested of villageTestLayouts().filter(({ definition }) => definition.structure_id === "town")) {
       const { layout } = tested;
       const cells = villagePlanCells(tested.definition.village, layout);
-      const open = cellsOf(layout.square).filter(([x, z]) => cells.useAt(x, z) === "square");
+      const open = cellsOf(layout.square).filter(([x, z]) => cells.usageAt(x, z) === "square");
       expect(shares(tested, open)("COBBLESTONE")).toBeGreaterThan(0.45);
       const road = layout.roads.filter(({ kind }) => kind === "main").flatMap(({ rect }) => cellsOf(rect));
       const out = ([x, z]: readonly [number, number]): number => Math.max(Math.abs(x), Math.abs(z)) / layout.extent;
@@ -84,7 +84,7 @@ describe("a village's paving", () => {
       let worn = 0;
       for (const key of layout.surfaces.keys()) {
         const [x, z] = villageCellOfKey(key);
-        if (!["unbuilt", "pad"].includes(plan_cells.useAt(x, z))) continue;
+        if (!["unbuilt", "pad"].includes(plan_cells.usageAt(x, z))) continue;
         worn++;
         const distance = Math.min(...streets.map((rect) => cellDistanceToRect(rect, x, z)));
         expect(distance).toBeLessThanOrEqual(lots.some((lot) => rectContainsCell(lot, x, z)) ? 1 : 2);
@@ -122,7 +122,7 @@ describe("the square's furniture", () => {
       const seats = new Set(benches.map(({ x, z }) => `${x},${z}`));
       for (const { x, z, facing } of benches) {
         const [dx, dz] = blockFacingStep(facing!);
-        expect(tested.layout.cells.useAt(x + dx, z + dz)).not.toBe("building");
+        expect(tested.layout.cells.usageAt(x + dx, z + dz)).not.toBe("building");
         expect(seats.has(`${x + dz},${z + dx}`) || seats.has(`${x - dz},${z - dx}`)).toBe(true);
       }
     }
@@ -160,7 +160,7 @@ describe("the passes over a village's public ground", () => {
         if (!passes.includes(pass_id)) continue;
         expect(lots.some((lot) => rectContainsCell(lot, x, z))).toBe(false);
         if (dy < 3) {
-          expect(["road", "lane", "trail", "path"]).not.toContain(cells.useAt(x, z));
+          expect(["road", "lane", "trail", "path"]).not.toContain(cells.usageAt(x, z));
         }
       }
     }
@@ -182,7 +182,7 @@ describe("the passes over a village's public ground", () => {
       while (queue.length > 0) {
         const [x, z] = queue.pop()!;
         const key = villageCellKey(x, z);
-        if (reached.has(key) || blocked.has(key) || !rectContainsCell(bounds, x, z) || layout.cells.useAt(x, z) === "building") continue;
+        if (reached.has(key) || blocked.has(key) || !rectContainsCell(bounds, x, z) || layout.cells.usageAt(x, z) === "building") continue;
         reached.add(key);
         queue.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
       }

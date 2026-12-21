@@ -22,7 +22,7 @@ const GATE_SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7] as const sa
 const BOUNDARY_GAP_CHANCE = 0.22 as const satisfies number;
 
 function raiseGate(context: IVillageDecorContext, road: IVillageRoad, gate: IVillageGateSpec): void {
-  const { plan, random, isFree, isBeforeDoor, isNearVillager, putAll, put, useAt } = context;
+  const { plan, random, isFree, isBeforeDoor, isNearVillager, putAll, put, usageAt } = context;
   const { gate_post, boundary } = plan.style.palette.streets;
   const lots = villageLotGround(plan);
   const { axis, step, end, low, high } = villageStreetRun(road);
@@ -52,7 +52,7 @@ function raiseGate(context: IVillageDecorContext, road: IVillageRoad, gate: IVil
         return;
       }
       // Never up against a footpath: whoever takes it keeps an arm's room
-      const beside_path = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dz]) => useAt(x + dx, z + dz) === "path");
+      const beside_path = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dz]) => usageAt(x + dx, z + dz) === "path");
       if (!beside_path && random() >= BOUNDARY_GAP_CHANCE) {
         put({ block_type: boundary, x, z, dy: 0 });
       }

@@ -39,6 +39,14 @@ handlers start using more of the Socket.IO server, add it to
 `GameServerTransport.ts` and `LocalSocketServer`; when the client starts
 using more of its socket, add it to `LocalClientSocket`.
 
+**Nothing in the two packages is named like a React hook** (`useSomething`).
+Under `next dev`, Fast Refresh takes a call to such a name for a hook call
+and wraps the inline callback that makes it; in the worker, where Fast
+Refresh is not installed, the wrapper returns nothing in the callback's
+place — `x is not a function` from inside a loop, in dev mode only, and
+only offline (the dedicated server never sees the transform). Each
+package's `tests/worker-safe-names.test.ts` scans its source for the shape.
+
 ## The client (`apps/lorahworld-client/src/`)
 
 | File | Role |

@@ -52,7 +52,7 @@ export function villageCellOfKey(key: TVillageCellKey): TVillageCell {
 /** What a village's cells are used for, to read. */
 export interface IVillageCells {
   readonly bounds: IVillageRect;
-  useAt(x: number, z: number): TVillageCellUse;
+  usageAt(x: number, z: number): TVillageCellUse;
   /** The building, plot, stall or centrepiece whose claimed cells hold this one. */
   buildingAt(x: number, z: number): IVillageBuilding | null;
 }
@@ -95,7 +95,7 @@ export class VillageCellGrid implements IVillageCells {
       : -1;
   }
 
-  useAt(x: number, z: number): TVillageCellUse {
+  usageAt(x: number, z: number): TVillageCellUse {
     return villageCellUses[this.uses[this.indexOf(x, z)] ?? 0]!;
   }
 
@@ -154,7 +154,7 @@ export function villagePlanCells(spec: IVillageSpec, plan: IVillagePlan): Villag
   for (const resident of plan.residents) {
     const [dx, dz] = yawStep(resident.facing_yaw);
     cells.set(resident.x, resident.z, "reserved");
-    if (cells.useAt(resident.x + dx, resident.z + dz) !== "building") {
+    if (cells.usageAt(resident.x + dx, resident.z + dz) !== "building") {
       cells.set(resident.x + dx, resident.z + dz, "reserved");
     }
   }

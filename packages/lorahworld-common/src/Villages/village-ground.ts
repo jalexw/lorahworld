@@ -47,5 +47,5 @@ export function isCellKeptBareByVillage(
   const { cells, surfaces } = villagePlanLayout(definition, site);
   const lx = x - site.centre_x;
   const lz = z - site.centre_z;
-  return cells.useAt(lx, lz) !== "unbuilt" || surfaces.has(villageCellKey(lx, lz));
+  return cells.usageAt(lx, lz) !== "unbuilt" || surfaces.has(villageCellKey(lx, lz));
 }

@@ -22,7 +22,7 @@ const HEDGE_GAP = [1, 3] as const satisfies TVillageRange;
 const WALKED: readonly TVillageCellUse[] = ["path", "trail"];
 
 export function growHedgerows(context: IVillageDecorContext): void {
-  const { plan, random, isFree, isBeforeDoor, isNearVillager, isAtRoadEdge, useAt, put } = context;
+  const { plan, random, isFree, isBeforeDoor, isNearVillager, isAtRoadEdge, usageAt, put } = context;
   const { boundary } = plan.style.palette.streets;
   const lots = villageLotGround(plan);
   const takesHedge = (x: number, z: number): boolean =>
@@ -31,7 +31,7 @@ export function growHedgerows(context: IVillageDecorContext): void {
     !lots.isLot(x, z) &&
     !isBeforeDoor(x, z, 1) &&
     !isNearVillager(x, z) &&
-    ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => WALKED.includes(useAt(x + dx!, z + dz!)));
+    ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => WALKED.includes(usageAt(x + dx!, z + dz!)));
   for (const road of plan.roads) {
     const { axis, step, start, end, low, high } = villageStreetRun(road);
     const length = Math.abs(end - start) + 1;

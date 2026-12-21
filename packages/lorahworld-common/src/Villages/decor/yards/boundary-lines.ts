@@ -42,8 +42,8 @@ export class BoundaryLines {
   }
 
   private mayTake(x: number, z: number, axis: TBoundaryAxis): boolean {
-    const { useAt, isFree, isNearVillager } = this.context;
-    const use = useAt(x, z);
+    const { usageAt, isFree, isNearVillager } = this.context;
+    const use = usageAt(x, z);
     return (use === "unbuilt" || use === "pad") && isFree(x, z) && !isNearVillager(x, z) && !this.isBesideAnother(x, z, axis);
   }
 
@@ -74,7 +74,7 @@ export class BoundaryLines {
         run.push([x, z]);
       } else {
         // A lamp post in the row is a post of it
-        const is_post = this.context.useAt(x, z) === "decor" && !this.isBesideAnother(x, z, axis);
+        const is_post = this.context.usageAt(x, z) === "decor" && !this.isBesideAnother(x, z, axis);
         meets ||= is_post;
         finish();
         meets = is_post;

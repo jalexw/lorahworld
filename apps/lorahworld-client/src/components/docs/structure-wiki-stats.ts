@@ -237,7 +237,7 @@ export function buildStructureWikiStats(
       label: "Footprint",
       value: describeStructureFootprint(definition),
       hint: village
-        ? `The most it may sprawl over, laid out afresh for every village. Its ground follows the land — level under each building, sloping between them — and is kept free of wild trees where it is built on and for ${formatNumber(VILLAGE_CLEARING_MARGIN)} cells round that (it plants its own, and wildflowers still grow between the houses)`
+        ? `The most it may sprawl over, laid out afresh for every village. Its ground follows the land — level under each building, sloping between them — and is kept free of wild trees where it is built on and for ${formatNumber(VILLAGE_CLEARING_MARGIN)} cells round that (it plants trees of its own, and wildflowers still grow between the houses)`
         : rolled
           ? "Rolled afresh for every castle (and turned to face any way) — the castle and the open ground round it, which the generator keeps free of trees and undergrowth"
           : "The clearing the generator keeps free of trees and undergrowth around it",
@@ -251,7 +251,7 @@ export function buildStructureWikiStats(
         )
         .join(", "),
       hint: village
-        ? "Every village is different — these are a typical one's buildings, farm plots, lamp posts, market stalls, fences, trees and hedges, all made of ordinary blocks"
+        ? "Every village is different — these are a typical one's buildings, farm plots, market stalls, lamp posts, fences, hedges and trees, all made of ordinary blocks"
         : rolled
           ? "Every castle is different; this one stood on level ground. Its stone can be quarried like any other"
           : "Every block can be mined like any other; the garrison does not rebuild",

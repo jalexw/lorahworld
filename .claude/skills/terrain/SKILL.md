@@ -11,7 +11,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 
 | File | Role |
 | --- | --- |
-| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces), `heightfield` (smooth ground with its `water` — see "Smooth ground and water" below); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves), and `COBBLESTONE` (paving — ground, not the block of the same name; no generator lays it yet). `TERRAIN_TYPES` is append only: a heightfield's columns store indices into it. Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
+| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces), `heightfield` (smooth ground with its `water` — see "Smooth ground and water" below); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves), and `COBBLESTONE` (paving — ground, not the block of the same name: the villages' decor lays it, the town's square and inner roads above all). `TERRAIN_TYPES` is append only: a heightfield's columns store indices into it. Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
 | `TerrainGeometry.ts` | Surface-height / corner math, `terrainSurfaceTypeAt` (per column on a heightfield), `terrainWaterLevelAt`, and the ground height sampler — `TerrainHeightIndex.sample`, and `sampleWater` for the open water over a point (ramps are walkable, cliffs act as walls). |
 | `heightfield/` | The smooth tile: its vertex grid and bilinear ground (`heightfield-grid.ts`), its water and ice (`heightfield-water.ts`), what each block column shows and whether things rest on it (`heightfield-cells.ts`), the per-column surface patches and ice exceptions where biomes meet (`heightfield-column-mix.ts`), and `createHeightfieldTerrain` (`heightfield-build.ts`). Re-exported by the `Terrain` barrel. |
 | `resting-cell.ts` | `terrainRestingCellY`: the lattice cell something set down on a block column rests in (flat ground at a whole block, or a dry, level heightfield column) — tilling, the Flower Field spell and rift placement read it. |
@@ -415,9 +415,10 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   `VILLAGE_HILL_FADE` past its footprint), every vertex on its footprint
   takes the village's own height, blending into the land over
   `VILLAGE_LEVEL_BLEND` beyond (`village-levelling.ts`, `villagesAround` the
-  tile's 3 × 3 neighbourhood), its gravel and dirt are laid over the surface
-  patches (`village-surfaces.ts`), and `village-land.ts` says which land may
-  hold one. On the town's part of the plaza only the square is sure to be
+  tile's 3 × 3 neighbourhood), its cobbles, gravel and dirt are laid over the
+  surface patches (`village-surfaces.ts`), and `village-land.ts` says which land may
+  hold one. No wild tree grows on the ground it built on: the trees there are
+  its own decor, built from the same `tree-shapes` variants. On the town's part of the plaza only the square is sure to be
   dead level.
 - **Tile** (`chunk-tile.ts`, `describeSmoothBiomeChunkTile`, memoized): the
   heights, the water and the biome's surface (`smoothBiomeSurfaceType` in

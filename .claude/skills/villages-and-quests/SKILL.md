@@ -1,6 +1,6 @@
 ---
 name: villages-and-quests
-description: Lorahworld's villages and quests — the villages the biome generators lay out in the overworld (rolled `village`s out in the wilds, and the large `town` every biome world's spawn stands in), their procedural layout from a seed (a gravel square with a well or fountain and market stalls, main roads, lanes and trails, the map editor's prefabs on lots along them and on back lots behind, core / inner / outer zones, landmarks, farm plots on the outskirts, one building style and palette per village, the villagers' posts), the decor passes laid over it (footpaths, lamp posts), the ground that follows the land (a level pad under each building, slopes between), where one may be sited, the spawn plaza the town stands on and sprawls out from, the villagers posted as NPCs while players are near (only where the village was really built), no rifts inside a village (random or `/rift`), and the quest registry the villagers give from (slay / gather / clear-dungeon objectives, rewards, repeatable and chained quests, quest dialogs built from the quests), each character's quest log (persisted, counted, `questLog`), and the client's quest tracker, the "!" / "?" markers and the wiki's Quests page. Use when the user mentions villages, the town, the spawn town or where players spawn, villagers, the village elder, hunter, farmer, innkeeper or watch captain, quests, quest givers, quest logs or trackers, bounties, "!" or "?" over NPCs, rifts opening in villages, village streets, lanes, lots, outskirts, styles, decor or lamp posts, villages on hills, or adding a quest, a villager, a village building, farm plot, style or decor pass, or a kind of village.
+description: Lorahworld's villages and quests — the villages the biome generators lay out in the overworld (rolled `village`s out in the wilds, and the large `town` every biome world's spawn stands in), their procedural layout from a seed (a gravel square with a well or fountain and market stalls, main roads, lanes and trails, the map editor's prefabs on lots along them and on back lots behind, core / inner / outer zones, landmarks, farm plots on the outskirts, one building style and palette per village, the villagers' posts), the decor passes laid over it (footpaths, lamp posts, paving, square furniture, gates, yards with fences and gardens, clutter, hedgerows, trees and open ground), the ground that follows the land (a level pad under each building, slopes between), where one may be sited, the spawn plaza the town stands on and sprawls out from, the villagers posted as NPCs while players are near (only where the village was really built), no rifts inside a village (random or `/rift`), and the quest registry the villagers give from (slay / gather / clear-dungeon objectives, rewards, repeatable and chained quests, quest dialogs built from the quests), each character's quest log (persisted, counted, `questLog`), and the client's quest tracker, the "!" / "?" markers and the wiki's Quests page. Use when the user mentions villages, the town, the spawn town or where players spawn, villagers, the village elder, hunter, farmer, innkeeper or watch captain, quests, quest givers, quest logs or trackers, bounties, "!" or "?" over NPCs, rifts opening in villages, village streets, lanes, lots, outskirts, styles, decor, paving, lamp posts, benches, village gates, yards, gardens, fences or clutter, villages on hills, or adding a quest, a villager, a village building, farm plot, style or decor pass, or a kind of village.
 ---
 
 # Villages and quests
@@ -30,7 +30,7 @@ from. Everything is a pure function of the definition and that site.
 over, `villageSiteReach` cells either way of its centre — known without
 laying the village out, so siting stays cheap. The clearing
 (`villageClearing`: the layout's `bounds` + `VILLAGE_CLEARING_MARGIN`) is
-what it did build on: trees, their canopies and boulders keep out of it,
+what it did build on: wild trees, their canopies and boulders keep out of it,
 and the woods come back between the two. `isCellKeptBareByVillage` keeps
 grass and flowers off every cell with a use of its own (or a surface), so
 wildflowers grow between the houses.
@@ -47,7 +47,9 @@ plus what the decor passes laid (`decor`, `surfaces`, `lamp_posts`,
    `thatch_and_plaster`, `stone_and_brick`, `timber_and_log`), through all
    of the village: `weights` multiply the spec's own building weights,
    `palette` is what decor is made of (`lamp_post`, `yard_boundary`,
-   `flowers`).
+   `flowers`; `yards`: the share of fences that are hedges, the trees and
+   crops of its yards; `streets`: its worn ground, footpaths, benches, gate
+   posts, boundaries and trees).
 2. **Streets** — the square, the main `roads` out of it (`road_reach`, a
    share of the extent), each carried on as a dirt **trail** that breaks up
    into patches, and **lanes** branched off any street at a right angle, in
@@ -76,7 +78,7 @@ and back lots, `plots` the farm plots; each `IVillageLot` has its `kind`
 
 | File (`Villages/`) | Role |
 | --- | --- |
-| `VillageSpec.ts` | `IVillageSpec`, field by field: square, centrepiece and its offset, `market_stalls`, `roads` / `road_half_width` / `road_reach` / `trail_length`, `lanes`, `max_extent`, `zones`, `landmarks`, `buildings`, `building_count`, `max_back_path`, `outskirts`, `styles`, `residents` (`npc_type_id`, `chance`, `homes` — the prefabs they stand before), `lamp_spacing`, `keep_clear` (the town's spawn ground). |
+| `VillageSpec.ts` | `IVillageSpec`, field by field: square, centrepiece and its offset, `market_stalls`, `roads` / `road_half_width` / `road_reach` / `trail_length`, `lanes`, `max_extent`, `zones`, `landmarks`, `buildings`, `building_count`, `max_back_path`, `outskirts`, `styles`, `residents` (`npc_type_id`, `chance`, `homes` — the prefabs they stand before), `lamp_spacing`, `streetscape` (how grand its streets are — see "Decor"), `keep_clear` (the town's spawn ground). |
 | `village-streets.ts`, `village-trails.ts`, `village-lanes.ts` | `rollVillageRoads` (and `villageStreetRun`, a street as a run along its axis), `rollVillageTrails`, `rollVillageLanes`. |
 | `village-frontages.ts`, `village-lots.ts` | `squareFrontages` / `streetFrontages`; `placeVillageLandmark` and `fillVillageFrontages`, which keep a rolled building until it fits. |
 | `village-back-lots.ts`, `village-infill.ts`, `village-paths.ts`, `village-taken-cells.ts` | Ground off the streets: `backLotFinder` with `VILLAGE_BACK_LOT_CLEARANCE`, `fillVillageBackLots` (houses and plots alike), `villageWays` (the footpaths), `takenCellCounter` (which rects are free, at once). |
@@ -86,7 +88,7 @@ and back lots, `plots` the farm plots; each `IVillageLot` has its `kind`
 | `village-cells.ts`, `village-queries.ts` | What each cell is used for (`TVillageCellUse`: `unbuilt`, `pad`, `square_edge`, `square`, `road`, `lane`, `trail`, `path`, `building`, `reserved`, `decor`; `villageCellUses`, `villageCellKey`), and the questions asked of a plan (`villageLotRect`, `nearestVillageRoad`, `isAtVillageRoadEdge`, `isBeforeVillageDoor`, `isNearVillager`). |
 | `village-pads.ts`, `village-elevation*.ts`, `village-ground-sketch.ts` | Its ground — see "Elevation". |
 | `village-site.ts`, `village-land.ts` | Where it may stand — see "Siting". |
-| `village-ground.ts` | `isCellInVillageClearing`, `villageSurfaceAt` (the layout's `surfaces`: gravel square, dirt streets, trails and footpaths), `isCellKeptBareByVillage`. |
+| `village-ground.ts` | `isCellInVillageClearing`, `villageSurfaceAt` (the layout's `surfaces`, as the paving pass left them — laid on `biome_v2` alone: on `biome_v1` the ground stays the terrace's own), `isCellKeptBareByVillage`. |
 | `village-blocks.ts` | Every block, each cell once, cached grouped per chunk: the prefabs without foundations at their own level (`buildingY`), the decor at its cell's (`cellY`). |
 | `village-residents.ts` | `villageResidentNpcs` (an NPC per post, id `<structure>_<cx>_<cz>_<i>`, feet on the ground there), `villageCentrepieceCells`. |
 
@@ -96,9 +98,55 @@ Everything that joins the buildings up is laid by **passes**
 (`Villages/decor/`), one kind of decor each, in the order of
 `VILLAGE_DECOR_PASSES` (`registry.ts`: an earlier one has first claim on a
 cell). `decorateVillage` surfaces the square (gravel), streets and trails
-(dirt), then runs them: `DOOR_PATHS_PASS` (the dirt footpaths of the lots)
-and `LAMP_POSTS_PASS` (the style's post and a `LANTERN` at the square's
-corners, the roads' mouths and along every street, sides alternating).
+(dirt), then runs them:
+
+| `pass_id` | Lays |
+| --- | --- |
+| `door_paths` | The footpaths of the lots, dirt until they are paved. |
+| `lamp_posts` | The style's post and a `LANTERN` at the square's corners, the roads' mouths and along every street, sides alternating. |
+| `paving` (`streets/paving.ts`, `paving-mix.ts`) | Surfaces only: the square, streets and footpaths in their streetscape's paving, patched by a smooth noise, one paving strewn into the next, with ragged verges, worn corners where streets meet and trodden footpath mouths. The town's square and inner roads are `COBBLESTONE`, then gravel, then dirt; a village's square gravel, its streets dirt and gravel. Of a lot's ground it touches only the cell at the street's edge. |
+| `square_furniture` (`streets/`) | Benches looking on to the centrepiece, goods beside and behind the stalls, hedged flower beds and benches along the square's edge — never on the ways across it. |
+| `village_gates` (`streets/village-gates.ts`, `lane-arches.ts`) | A lit post either side of each main road's end with a broken line of the style's `boundary` running out from it (a town's are stone pillars with banners); lantern arches over the mouths of a lane or two in a town. |
+| `yard_boundaries` (`yards/boundaries.ts`) | Homes outside the core: front fences rolled a whole side of a street at a time (`street-frontages.ts`), so neighbours' lines run on; back yards with a gate left in them (`back-yards.ts`); or sides alone. `yard_boundary` or `HEDGE`. |
+| `yard_gardens` (`yards/gardens.ts`) | Homes: pots by the door, flower beds along the front, rose trellises on plain walls, crop patches and small trees behind (in the core, pots and the odd trellis only). |
+| `yard_clutter` (`yards/clutter.ts`) | What stands against each kind of building's walls and by the farm plots' gates, from `CLUTTER_KITS`. |
+| `street_greenery` (`greenery/`) | Trees with a seat round the trunk on the square, trees along a town's main roads, and hedgerows (`hedgerows.ts`) where no lot fronts a street. |
+| `open_ground` (`greenery/open-ground.ts`) | The rest: one roll of `VILLAGE_GROUND_FEATURES` to each square of a loose grid, most of it left grass, thicker towards the edge; and what farms keep outside their fences (`farm-stores.ts`). |
+
+**Streetscape.** How grand a kind of village's streets are is its spec's
+`streetscape` (`IVillageStreetscape`, `streets/VillageStreetscape.ts`), what
+they are made of its style's `palette.streets`. Paving is a `base` with a
+`patch` (the style's `worn_ground` when omitted) showing through where the
+noise falls `patch_below`, listed out to a `reach` (a share of the extent)
+for `roads`, `lanes` and `paths`. Without a streetscape the paving, square,
+gate and greenery passes lay nothing.
+
+| `streetscape` | `village` | `town` |
+| --- | --- | --- |
+| `square` | gravel, worn to the style's ground | cobblestone, patched with gravel |
+| `roads` | dirt patched with gravel, less further out | cobblestone to 0.52, gravel to 0.74, dirt |
+| `lanes` / `paths` | dirt and gravel / the style's `footpath` | gravel to 0.6, dirt / gravel to 0.5, dirt |
+| `benches`, `square_pieces`, `square_trees` | 3, 3, 1 | 4, 6, 2–3 |
+| `gate` | posts 2 high, the style's `gate_post` | stone brick pillars 4 high, a chiseled cap, a banner |
+| `lane_arches`, `street_tree_spacing` | 0, none | 2, 7 |
+
+**Helpers** a pass should reach for before writing its own:
+
+- `villageLotGround(plan)` (`village-lot-ground.ts`): `isLot`, `isClear(x, z,
+  reach)` — how the street and greenery passes stay off everybody's lots.
+- `villageLotFrame(lot)` (`yards/lot-frame.ts`): a lot seen from its door,
+  however it is turned — `along` 0 the door's column, `out` 1 the doorstep's
+  row, 0 the building's front row, `-depth` the row just behind it; `cell`,
+  `facingAlong`, `facingOut`. `isPlainWall(frame, along, out)`: a wall with no
+  window or overhang to stand things against.
+- `BoundaryLines` (`yards/boundary-lines.ts`): draws a fence, breaking it at
+  ways and villagers, sharing a line already within
+  `BOUNDARY_LINE_SPACING` (2) cells instead of doubling it, dropping runs too
+  short to be one, joining other lines and lamp posts.
+- `plantVillageTree(context, trees, x, z)` (`greenery/village-trees.ts`): one
+  of the wild trees' own variants at a trunk height the village picks, whole
+  or not at all, resting on its trunk's cell and clear of every lot.
+- `villageStreetRun`, and `shuffled` (`shuffled.ts`).
 
 A pass is an `IVillageDecorPass` (`VillageDecor.ts`): a `pass_id` and
 `run(context)`. It asks and lays through the context (`decor-context.ts`),
@@ -122,7 +170,12 @@ nothing laid — whatever breaks a rule, so a pass may try any cell and go on:
   decor, or on the open ground it names in `stands_on` (`square`, `road`,
   `lane`, `trail`, `path`). From there up it may hang over other decor too,
   and over open ground with `hangs_over: true`. `surface` leaves the
-  square, streets and trails alone unless they are in `stands_on`.
+  square, streets and trails alone unless they are in `stands_on` — and even
+  then their `square_edge`, `reserved` and `decor` cells: the town's cobbles
+  leave a gravel rim, and gravel where players appear.
+- **Ways stay open**: `reachability.test.ts` walks every test village from
+  its square to every door, footpath, street, trail and villager. Every pass
+  must keep it green.
 - **Doors are the pass's own business**: `put` does not refuse the free
   cells before one — ask `isBeforeDoor`.
 - **`random`** is the pass's own stream, seeded from the village's seed and
@@ -152,6 +205,10 @@ A village follows its land: level under each building, sloping between.
 - **Read it** through `villageElevation(definition, site)`
   (`village-elevation.ts`, cached per site): `heightAt(x, z)` in world
   units, `cellY(x, z)` the cell something rests in, `buildingY(building)`.
+  `cellY` is the cell holding its column's lowest ground, or the one above
+  where that leaves the block at most `VILLAGE_RESTING_LIFT` (0.25) clear —
+  or ground a hair under a level would bury a fence to its top. A pass
+  cannot see the ground, so a fence line may still break at a step.
 
 `biome_v2`'s side is in `biomes/smooth/` (constants in its `constants.ts`):
 `village-hills.ts` lowers the hills under a village to `VILLAGE_HILL_SCALE`
@@ -228,12 +285,15 @@ world (`broadcast-npcs.ts`).
 ## No rifts in villages
 
 `village-rift-exclusion.ts`: `riftColumnsAllowedNear` (no column within
-`VILLAGE_RIFT_MARGIN` of a village's footprint — the whole square it could
-sprawl over, unbuilt corners included) is passed to
+`VILLAGE_RIFT_MARGIN` of a village) is passed to
 `findDungeonPortalSpot` / `findDungeonPortalSpotNear` (`TRiftGroundNear`) and
 checked by `planDungeonPortalAt` for the arch, its approaches and its
 arrival columns. An admin's `/rift` standing in a village is refused
 `in_village` (`isInVillage`; phrased by `explain-admin-player-command-failure.ts`).
+"In a village", here and for rousing its villagers, is `listVillagesNear`'s
+(`world-villages.ts`): an `IWorldVillage`'s `footprint` is the village's
+*clearing*, not the square it may sprawl over — that square is only checked
+first, so no village out of reach is laid out.
 
 ## Quests (`Quests/`)
 
@@ -309,18 +369,30 @@ entries (`structure-wiki-stats.ts`: villagers, a typical one, rifts).
   the specs' `buildings` (`weight`, `zones`, `most` for one there should be
   few of) or `landmarks`; weigh it in `VILLAGE_STYLES` where a style
   should build more or fewer. A small one without a `most` fills every gap.
-  Villages stand it on its level pad without its foundation.
+  Villages stand it on its level pad without its foundation. A house gets a
+  yard and a garden by being in `HOMES` (`decor/yards/yard-kinds.ts`), and
+  clutter by an entry in `CLUTTER_KITS`.
 - **A plot:** the same, in `outskirts.plots` — and in the farmer's `homes` if
-  the farmer should be found beside it.
+  the farmer should be found beside it, and in `VILLAGE_FARM_STORES`
+  (`decor/greenery/farm-stores.ts`: stacks side by side, each bottom block
+  first) if it keeps hay, wood or a harvest outside its fence.
+- **Clutter:** a piece in `CLUTTER_PIECES` (`decor/yards/clutter-kits.ts`:
+  blocks `at` cells along a wall, `dy`, which way an orientable one `faces`) and its id in
+  the kits of the prefabs that have it (`pieces`, `sides`, `chance`).
+- **An open-ground feature:** an entry in `VILLAGE_GROUND_FEATURES`
+  (`decor/greenery/ground-features.ts`): its `weight` in each zone, against
+  `grass`, and a `lay` that tries and leaves out what does not fit.
 - **A style:** an id in `villageStyleIds`, its entry in `VILLAGE_STYLES`
   (`weights` over the specs', `palette`) and the id in the `styles` of the
   kinds that may be built in it. `Villages.test.ts` checks that a style's
   village builds mostly its own houses.
 - **A decor pass:** a file in `Villages/decor/` exporting an
   `IVillageDecorPass`, listed in `VILLAGE_DECOR_PASSES` where its claim
-  belongs (after `DOOR_PATHS_PASS`: footpaths first); take materials from
+  belongs (ways first, then what lines them, the yards, and whatever fills
+  the rest last); take materials from
   `plan.style.palette`. `decor.test.ts` holds the rules over everything laid
-  in every test layout; add a test of what the pass is for.
+  in every test layout and `reachability.test.ts` the ways; add a test of
+  what the pass is for.
 - **A kind of village:** a structure id, a definition with a `village`
   spec, chances in `BIOME_STRUCTURE_CHANCES` (appended to
   `structureTypeIds`, whose order is `STRUCTURE_ORDER`), a `max_extent`
@@ -335,15 +407,21 @@ replies), `GameState/Quests.test.ts` (taking, counting, handing in, giving
 up, persistence, join), `Villages/Villages.test.ts` (the layout: reach,
 overlaps, footpaths from every door, plots, lanes, density by zone, styles,
 residents and landmarks, blocks), `Villages/decor/decor.test.ts` (the
-passes' rules), `Villages/village-elevation.test.ts` (pads flat, slopes
+passes' rules), `decor/reachability.test.ts` (every way still open),
+`decor/streets/streets.test.ts`, `decor/yards/yards.test.ts` and
+`decor/greenery/greenery.test.ts` (what each lays),
+`Villages/village-elevation.test.ts` (pads flat, slopes
 walkable), `Villages/village-site.test.ts` (land taken and refused, room),
 `Terrain/ChunkTerrainGenerator/biomes/villages.test.ts` (in the real
 generators: the town round spawn, spawn ground level and empty, every block
-and villager on the ground, tile borders agreeing, surfaced, treeless).
+and villager on the ground, tile borders agreeing, surfaced, no wild tree inside).
 The layout and decor tests walk `src/tests/village-test-layouts.ts`:
 `villageTestLayouts()` is every kind (`VILLAGE_TEST_KINDS`) over
 `VILLAGE_TEST_SEEDS`, and the town again held to `TOWN_PLAZA_EXTENT` — laid
-out once per test file, so check a new rule over all of them.
+out once per test file, so check a new rule over all of them. Each carries its
+`site` (level ground at the origin), and `villageTestBlocks(tested)` builds
+its blocks once; a test file that walks them all calls
+`setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS)`.
 `GameState/Villages.test.ts`
 (villagers out and home, never where unbuilt; rifts never in or beside a
 village; `/rift` refused); server `character-state-row-mapping.test.ts`;

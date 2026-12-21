@@ -122,8 +122,8 @@ export default function DocsStructuresPage(): ReactElement {
           at most one per chunk, and only the town on the spawn plaza — and
           are as much a part of the landscape as the trees: deterministic in
           the world&rsquo;s seed, persisted with the chunk, and mineable block by
-          block. Each one keeps a clearing around itself free of trees and
-          undergrowth. Camps and totems sit on one flat chunk; an abandoned
+          block. Each one keeps the wild trees off a clearing around itself.
+          Camps and totems sit on one flat chunk; an abandoned
           castle is rolled afresh for every site — the Demon King&rsquo;s
           castle plan, smaller and moatless — and spans several chunks,
           raised on a cobblestone plinth wherever the ground under it is
@@ -135,9 +135,15 @@ export default function DocsStructuresPage(): ReactElement {
           roads and side lanes leading off it, houses close together in the
           middle and looser further out — mostly of one style in any one
           place — and fields, orchards, ponds and gardens on the outskirts,
-          with footpaths to the doors and lamp posts along the streets. They
-          follow the land rather than flatten it: each building stands on
-          level ground of its own, and the streets climb between them.
+          with footpaths to the doors and lamp posts along the streets. In
+          the default generator&rsquo;s worlds the town&rsquo;s square and
+          the main roads near it are cobbled, a village&rsquo;s mostly
+          gravel and dirt. Benches and flower beds line the
+          square, lantern-lit posts mark where the main roads leave, homes
+          beyond the middle have fenced or hedged yards, and trees and
+          hedgerows grow in the ground between. They follow the land rather
+          than flatten it: each building stands on level ground of its own,
+          and the streets climb between them.
         </p>
         <p className="text-sm text-muted-foreground">
           They are landmarks, so they are kept well apart: a chunk that rolls

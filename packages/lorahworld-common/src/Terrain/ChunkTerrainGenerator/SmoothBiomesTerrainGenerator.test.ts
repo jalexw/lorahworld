@@ -34,6 +34,7 @@ import {
   smoothBiomeStructureGround,
 } from "./biomes";
 import { planStructuresOverlappingChunk } from "./biomes/structures";
+import { unbuiltGroundHeight } from "./biomes/smooth";
 
 const CHUNK_SIZE = 10;
 const config = { ...MockServerConfig, chunk_size: CHUNK_SIZE };
@@ -70,6 +71,9 @@ function generateBlocks(seed: number, x: number, y: number): readonly WorldBlock
 }
 
 const SEED = hashStringToSeed("smooth-biomes-test");
+
+const TOWN = getStructureDefinition("town");
+const TOWN_SQUARE_HALF_SIZE: number = TOWN.layout === "village" ? TOWN.village.square_half_size : 0;
 
 describe("SmoothBiomesTerrainGenerator", () => {
   it("is the default generator, with the terraced biome_v1 still registered", () => {
@@ -147,7 +151,15 @@ describe("SmoothBiomesTerrainGenerator", () => {
           const tile = describeSmoothBiomeChunkTile(seed, x, y, CHUNK_SIZE);
           for (let j = 0; j <= CHUNK_SIZE; j++) {
             for (let i = 0; i <= CHUNK_SIZE; i++) {
-              expect(heightfieldVertexHeight(tile, i, j)).toBe(plaza);
+              const world_x = x * CHUNK_SIZE + i;
+              const world_z = y * CHUNK_SIZE + j;
+              expect(unbuiltGroundHeight(seed, world_x, world_z, CHUNK_SIZE)).toBe(plaza);
+              // The town's square keeps to it; towards the plaza's edge its
+              // houses may already step off with the land beyond
+              const on_square = Math.max(Math.abs(world_x), Math.abs(world_z)) <= TOWN_SQUARE_HALF_SIZE;
+              if (on_square) {
+                expect(heightfieldVertexHeight(tile, i, j)).toBe(plaza);
+              }
             }
           }
           expect(heightfieldHasSubmergedGround(tile)).toBe(false);

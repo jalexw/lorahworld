@@ -2,23 +2,25 @@
 //
 // Where a village stands, and what follows: its layout (rolled from the
 // site's seed), its footprint — everything it builds, and a margin of open
-// ground round it — the ground levelled for it, and the chunks it covers.
+// ground round it — and the chunks it covers.
 // A rolled village (`village`) has its footprint start in the chunk that
-// rolled it and is kept only where every chunk it covers will take it
-// (land, level enough to be levelled flat); the spawn town (`town`) stands
-// on the spawn plaza at its centre. Pure.
+// rolled it and is kept only where the land under it will take it — dry,
+// gentle and not rising further than it can follow — carrying a sketch of
+// that land for its ground to follow (`village-elevation.ts`); the spawn
+// town (`town`) stands on the spawn plaza at its centre. Pure.
 
 import { createSeededRandom, hashLatticeSeed } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
-import type { ICastleSiteChunk, TCastleSiteGround } from "@/Structures/castle/castle-site";
 import type {
   IStructurePlan,
   IVillageSite,
   IVillageStructureDefinition,
 } from "@/Structures/StructureType";
 import { rollVillageLayout, type IVillageLayout } from "./village-layout";
+import { sketchVillageGround } from "./village-ground-sketch";
+import { chunksUnder, surveyRollingLand, surveyTerracedLand, type TVillageLand } from "./village-land";
 import { growRect, translateRect, type IVillageRect } from "./village-rect";
 
-/** Open ground kept round everything a village builds: no tree grows in it, and it is levelled too. */
+/** Open ground kept round everything a village builds: no tree grows in it, and the village shapes it too. */
 export const VILLAGE_CLEARING_MARGIN = 2 as const satisfies number;
 
 /** Salts the world's seed into each village site's own. */
@@ -66,9 +68,9 @@ function plan(definition: IVillageStructureDefinition, site: IVillageSite): IStr
 
 /**
  * The village a chunk would build, footprint starting inside it, or null
- * when the ground will not take one: a chunk it covers unbuildable, or its
- * ground rising more than `max_rise` levels from its lowest to its highest.
- * It stands at the middle of that range, the ground levelled to it.
+ * when the land will not take one: a chunk it covers unbuildable, or its
+ * ground too low, too steep or rising too far for it to follow (on
+ * terraced land: not all level). Its square lies at the land's level there.
  */
 export function planVillageSite(
   definition: IVillageStructureDefinition,
@@ -76,42 +78,57 @@ export function planVillageSite(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
-  ground: TCastleSiteGround,
-  max_rise: number,
+  land: TVillageLand,
 ): IStructurePlan | null {
   const seed = villageSiteSeed(world_seed, chunk_x, chunk_y);
   const layout = rollVillageLayout(definition.structure_id, definition.village, seed);
   const random = createSeededRandom(hashLatticeSeed(seed, 1, VILLAGE_SITE_SEED_SALT));
-  const footprint = growRect(layout.bounds, VILLAGE_CLEARING_MARGIN);
-  const min_x = chunk_x * chunk_size + Math.floor(random() * chunk_size);
-  const min_z = chunk_y * chunk_size + Math.floor(random() * chunk_size);
-  const centre_x = min_x - footprint.min_x;
-  const centre_z = min_z - footprint.min_z;
-  const last_x = Math.floor((centre_x + footprint.max_x) / chunk_size);
-  const last_y = Math.floor((centre_z + footprint.max_z) / chunk_size);
-  let lowest = Number.POSITIVE_INFINITY;
-  let highest = Number.NEGATIVE_INFINITY;
-  for (let cy = chunk_y; cy <= last_y; cy++) {
-    for (let cx = chunk_x; cx <= last_x; cx++) {
-      const chunk: ICastleSiteChunk = ground(cx, cy);
-      if (!chunk.buildable) {
-        return null;
-      }
-      lowest = Math.min(lowest, chunk.base_cell_y);
-      highest = Math.max(highest, chunk.top_cell_y);
-    }
+  const reach = growRect(layout.bounds, VILLAGE_CLEARING_MARGIN);
+  const centre_x = chunk_x * chunk_size + Math.floor(random() * chunk_size) - reach.min_x;
+  const centre_z = chunk_y * chunk_size + Math.floor(random() * chunk_size) - reach.min_z;
+  const footprint = translateRect(reach, centre_x, centre_z);
+  const chunks = chunksUnder(footprint, chunk_size);
+  if (land.kind === "terraced") {
+    const floor = surveyTerracedLand(land, chunks);
+    return floor && plan(definition, { seed, centre_x, centre_z, ...floor });
   }
-  if (highest - lowest > max_rise) {
+  if (!chunks.every(([cx, cy]) => land.isBuildable(cx, cy))) {
     return null;
   }
-  return plan(definition, { seed, centre_x, centre_z, floor_y: Math.round((lowest + highest) / 2) });
+  const survey = surveyRollingLand(land, footprint, translateRect(layout.square, centre_x, centre_z));
+  return survey && plan(definition, { seed, centre_x, centre_z, ...survey });
 }
 
-/** The spawn town: centred on the world's spawn, its ground at the spawn plaza's level. */
+/** The ground a world gives its spawn town. */
+export interface ISpawnTownGround {
+  /** The level of its square: the spawn plaza's. */
+  readonly floor_y: number;
+  /** The farthest from the centre, either way, it may build. */
+  readonly max_extent: number;
+  /**
+   * The land under and round the plaza for it to follow, given its
+   * footprint (in world cells); omitted, level at `floor_y` everywhere.
+   */
+  heightAt?(x: number, z: number, footprint: IVillageRect): number;
+}
+
+/** The spawn town: centred on the world's spawn, its square at the spawn plaza's level. */
 export function planSpawnTown(
   definition: IVillageStructureDefinition,
   world_seed: number,
-  floor_y: number,
+  { floor_y, max_extent, heightAt }: ISpawnTownGround,
 ): IStructurePlan {
-  return plan(definition, { seed: villageSiteSeed(world_seed, 0, 0), centre_x: 0, centre_z: 0, floor_y });
+  const site: IVillageSite = {
+    seed: villageSiteSeed(world_seed, 0, 0),
+    centre_x: 0,
+    centre_z: 0,
+    floor_y,
+    max_extent,
+  };
+  if (!heightAt) {
+    return plan(definition, site);
+  }
+  const footprint = villageSiteFootprint(definition, site);
+  const ground = sketchVillageGround(footprint, (x, z) => heightAt(x, z, footprint));
+  return plan(definition, { ...site, ground });
 }

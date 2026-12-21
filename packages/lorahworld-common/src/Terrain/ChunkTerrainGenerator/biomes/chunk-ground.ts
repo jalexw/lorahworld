@@ -12,7 +12,9 @@
 import { blockCellIndexAtSurface } from "@/Blocks/Block";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import type { ICastleSiteChunk } from "@/Structures";
-import { isSpawnPlazaChunk } from "../hills-terrain-generator";
+import { VILLAGE_CLEARING_MARGIN, type ISpawnTownGround } from "@/Villages/village-site";
+import type { TVillageLand } from "@/Villages/village-land";
+import { isSpawnPlazaChunk, SPAWN_PLAZA_CHUNK_RADIUS } from "../hills-terrain-generator";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS } from "./biome-registry";
@@ -71,14 +73,13 @@ export interface IBiomeStructureGround {
     spawn_exclusion_chunk_radius: number,
   ): ICastleSiteChunk;
   /**
-   * How many levels a village's ground may rise from its lowest to its
-   * highest (seen as a castle sees it) and still be levelled flat under it:
-   * 0 where the ground cannot be levelled (biome_v1's terraces — a village
-   * there stands only on flat chunks all at one level).
+   * The land as a rolled village's planner sees it, a village standing
+   * nowhere nearer spawn than `spawn_exclusion_chunk_radius` chunks: rolling
+   * land it follows, or terraces it stands on only where they are level.
    */
-  readonly village_max_rise: number;
-  /** The cell y the spawn town's ground rests in (the spawn plaza's level). */
-  spawnTownFloorY(seed: number, chunk_size: number): number;
+  villageLand(seed: number, chunk_size: number, spawn_exclusion_chunk_radius: number): TVillageLand;
+  /** The ground under and round the spawn town. */
+  spawnTownGround(seed: number, chunk_size: number): ISpawnTownGround;
 }
 
 /**
@@ -120,7 +121,21 @@ export const terracedBiomeStructureGround: IBiomeStructureGround = {
       top_cell_y: blockCellIndexAtSurface(top),
     };
   },
-  village_max_rise: 0,
-  // The plaza is always level 0 here (see `biomeChunkHeightLevel`)
-  spawnTownFloorY: () => 0,
+  villageLand: (seed, chunk_size, spawn_exclusion_chunk_radius) => ({
+    kind: "terraced",
+    chunk: (chunk_x, chunk_y) =>
+      terracedBiomeStructureGround.castleSiteChunk(
+        seed,
+        chunk_x,
+        chunk_y,
+        chunk_size,
+        spawn_exclusion_chunk_radius,
+      ),
+  }),
+  // The plaza is always level 0 here (see `biomeChunkHeightLevel`), and its
+  // terrace the only ground sure to be: the town keeps to it, clearing and all
+  spawnTownGround: (_seed, chunk_size) => ({
+    floor_y: 0,
+    max_extent: SPAWN_PLAZA_CHUNK_RADIUS * chunk_size - VILLAGE_CLEARING_MARGIN,
+  }),
 };

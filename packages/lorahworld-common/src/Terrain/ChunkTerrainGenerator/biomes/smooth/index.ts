@@ -20,6 +20,8 @@ export type { IGroundExtent } from "./structure-ground";
 export { clearingLevelWeight, fixedStructuresAround } from "./levelled-clearings";
 export { castleHillScale, castlesAround } from "./castle-hills";
 export { villagesAround, villageLevelWeight, levelVillages } from "./village-levelling";
+export { villageHillScale } from "./village-hills";
+export { smoothSpawnTownGround, smoothVillageLand } from "./village-land";
 export { withVillageSurfaces } from "./village-surfaces";
 export { describeSmoothBiomeChunkTile } from "./chunk-tile";
 export { smoothBiomeChunkGround } from "./chunk-ground";

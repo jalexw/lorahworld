@@ -5,10 +5,27 @@ import ChunkCoordinates from "@/ChunkCoordinates";
 import MockServerConfig from "@/tests/MockServerConfig";
 import { blockCellKey } from "@/Blocks/Block";
 import { getStructureDefinition, structureBlocks, structureFootprint, type IStructurePlan } from "@/Structures";
-import { heightfieldCellSurface, heightfieldVertexHeight } from "@/Terrain/heightfield";
+import {
+  heightfieldCellGround,
+  heightfieldCellSurface,
+  heightfieldGroundHeightAt,
+  heightfieldRestingCellY,
+  heightfieldVertexHeight,
+} from "@/Terrain/heightfield";
+import type { IVillageStructureDefinition } from "@/Structures/StructureType";
+import {
+  levelVillagePads,
+  villageBuildingRect,
+  villageElevation,
+  villageLayoutPads,
+  villagePlanLayout,
+  villageResidentNpcs,
+  villageSketchHeightAt,
+} from "@/Villages";
 import type { HeightfieldTerrainDefinition } from "@/Terrain";
 import { villageSurfaceAt } from "@/Villages/village-ground";
 import { hashStringToSeed } from "../noise";
+import { SPAWN_PLAZA_CHUNK_RADIUS } from "../hills-terrain-generator";
 import { BIOMES_TERRAIN_GENERATOR_ID } from "./constants";
 import { SMOOTH_BIOMES_TERRAIN_GENERATOR_ID, spawnPlazaHeight } from "./smooth";
 import type { IChunkTerrainGenerator, IGenerateChunkTerrainContext } from "../IChunkTerrainGenerator";
@@ -66,6 +83,55 @@ describe("the spawn town", () => {
   }
 });
 
+describe("the spawn town's ground", () => {
+  test("is dead level where players appear", () => {
+    const gen = generator(SMOOTH_BIOMES_TERRAIN_GENERATOR_ID);
+    for (const world of ["lorahworld", "hills-a", "waterworld4", "spawn-town"]) {
+      const seed = hashStringToSeed(world);
+      const ground = tileReader(gen, seed);
+      for (let x = SPAWN_GROUND.min_x; x <= SPAWN_GROUND.max_x + 1; x++) {
+        for (let z = SPAWN_GROUND.min_z; z <= SPAWN_GROUND.max_z + 1; z++) {
+          expect(ground.vertexAt(x, z)).toBe(spawnPlazaHeight(seed, CHUNK_SIZE));
+        }
+      }
+    }
+  });
+
+  test("lies wholly on the plaza on biome_v1's terraces", () => {
+    const gen = generator(BIOMES_TERRAIN_GENERATOR_ID);
+    for (const world of ["lorahworld", "hills-a", "waterworld4", "spawn-town"]) {
+      const [town] = gen.planChunkStructures!(chunk(0, 0), context(hashStringToSeed(world)));
+      const footprint = structureFootprint(town!);
+      expect(town!.village!.max_extent).toBe(38);
+      expect(Math.min(footprint.min_x, footprint.min_z)).toBeGreaterThanOrEqual(-SPAWN_PLAZA_CHUNK_RADIUS * CHUNK_SIZE);
+      expect(Math.max(footprint.max_x, footprint.max_z)).toBeLessThan((SPAWN_PLAZA_CHUNK_RADIUS + 1) * CHUNK_SIZE);
+    }
+  });
+});
+
+/** The ground a generator lays, read at world points. */
+function tileReader(gen: IChunkTerrainGenerator, seed: number) {
+  const tiles = new Map<string, HeightfieldTerrainDefinition>();
+  const tileOf = (cx: number, cz: number): HeightfieldTerrainDefinition => {
+    const key = `${cx},${cz}`;
+    let tile = tiles.get(key);
+    if (!tile) {
+      tile = gen.generateChunkTerrain(chunk(cx, cz), context(seed))[0] as HeightfieldTerrainDefinition;
+      tiles.set(key, tile);
+    }
+    return tile;
+  };
+  const at = (x: number, z: number) => tileOf(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
+  return {
+    tileOf,
+    at,
+    vertexAt: (x: number, z: number): number => {
+      const tile = at(x, z);
+      return heightfieldVertexHeight(tile, x - tile.origin[0], z - tile.origin[2]);
+    },
+  };
+}
+
 /** The villages the default generator plans within `radius` chunks of spawn. */
 function villagesNearSpawn(seed: number, radius: number): IStructurePlan[] {
   const gen = generator(SMOOTH_BIOMES_TERRAIN_GENERATOR_ID);
@@ -89,11 +155,113 @@ describe("villages in the wilds", () => {
     }
   });
 
-  test("stand on ground levelled to their floor, their square gravel, their roads dirt, no tree among them", () => {
-    const gen = generator(SMOOTH_BIOMES_TERRAIN_GENERATOR_ID);
+  const gen = generator(SMOOTH_BIOMES_TERRAIN_GENERATOR_ID);
+  const ground = tileReader(gen, seed);
+  const definition = getStructureDefinition("village") as IVillageStructureDefinition;
+
+  test("lay every pad flat at its level, and stand every building on its own", () => {
+    for (const { village: site } of villages) {
+      const elevation = villageElevation(definition, site!);
+      const pads = villageLayoutPads(villagePlanLayout(definition, site!));
+      const levelled = levelVillagePads(pads, site!.floor_y, (x, z) =>
+        villageSketchHeightAt(site!.ground!, site!.centre_x + x, site!.centre_z + z),
+      );
+      levelled.forEach(({ core, level }, index) => {
+        for (const rect of core) {
+          for (let x = rect.min_x; x <= rect.max_x + 1; x++) {
+            for (let z = rect.min_z; z <= rect.max_z + 1; z++) {
+              expect(ground.vertexAt(site!.centre_x + x, site!.centre_z + z)).toBe(level);
+            }
+          }
+        }
+        const building = pads[index]!.building;
+        if (building) {
+          expect(elevation.buildingY(building)).toBe(level);
+        }
+      });
+    }
+  });
+
+  test("rest every block and every villager on the ground, wherever the land takes them", () => {
+    for (const village of villages) {
+      const site = village.village!;
+      const layout = villagePlanLayout(definition, site);
+      const elevation = villageElevation(definition, site);
+      const lowest = new Map<string, number>();
+      for (const { position: [x, y, z] } of structureBlocks(village)) {
+        const key = `${x},${z}`;
+        lowest.set(key, Math.min(lowest.get(key) ?? Infinity, y));
+      }
+      for (const building of [layout.centrepiece, ...layout.stalls, ...layout.buildings]) {
+        const rect = villageBuildingRect(building);
+        const bottoms: number[] = [];
+        for (let x = rect.min_x; x <= rect.max_x; x++) {
+          for (let z = rect.min_z; z <= rect.max_z; z++) {
+            const bottom = lowest.get(`${site.centre_x + x},${site.centre_z + z}`);
+            if (bottom !== undefined) bottoms.push(bottom);
+          }
+        }
+        expect(Math.min(...bottoms)).toBe(elevation.buildingY(building));
+      }
+      for (const [lx, lz] of layout.lamp_posts) {
+        const [x, z] = [site.centre_x + lx, site.centre_z + lz];
+        const tile = ground.at(x, z);
+        const { min, max } = heightfieldCellGround(tile, x - tile.origin[0], z - tile.origin[2]);
+        expect(lowest.get(`${x},${z}`)).toBe(Math.floor(min + 1e-6));
+        // ...in the cell anything planted there would rest in, but at the mouth of a stepped gap between houses
+        if (max - min <= 0.5 + 1e-9) {
+          expect(heightfieldRestingCellY(tile, x, z)).toBe(elevation.cellY(lx, lz));
+        }
+      }
+      for (const { position: [x, y, z] } of villageResidentNpcs(definition, site)) {
+        expect(y).toBeCloseTo(heightfieldGroundHeightAt(ground.at(x, z), x, z)!, 6);
+      }
+    }
+  });
+
+  test("some climb a hillside, and none meets the land about it at a cliff", () => {
+    const rises = villages.map((village) => {
+      const footprint = structureFootprint(village);
+      let [lowest, highest] = [Infinity, -Infinity];
+      for (let x = footprint.min_x - 9; x <= footprint.max_x + 9; x++) {
+        for (let z = footprint.min_z - 9; z <= footprint.max_z + 9; z++) {
+          const height = ground.vertexAt(x, z);
+          expect(Math.abs(ground.vertexAt(x + 1, z) - height)).toBeLessThan(2.2);
+          expect(Math.abs(ground.vertexAt(x, z + 1) - height)).toBeLessThan(2.2);
+          if (x >= footprint.min_x && x <= footprint.max_x && z >= footprint.min_z && z <= footprint.max_z) {
+            lowest = Math.min(lowest, height);
+            highest = Math.max(highest, height);
+          }
+        }
+      }
+      return highest - lowest;
+    });
+    expect(Math.max(...rises)).toBeGreaterThan(3);
+  });
+
+  test("shape neighbouring tiles alike along their borders", () => {
+    for (const village of villages) {
+      const footprint = structureFootprint(village);
+      for (let cx = Math.floor(footprint.min_x / CHUNK_SIZE) - 1; cx <= Math.floor(footprint.max_x / CHUNK_SIZE) + 1; cx++) {
+        for (let cz = Math.floor(footprint.min_z / CHUNK_SIZE) - 1; cz <= Math.floor(footprint.max_z / CHUNK_SIZE) + 1; cz++) {
+          const tile = ground.tileOf(cx, cz);
+          const [east, south] = [ground.tileOf(cx + 1, cz), ground.tileOf(cx, cz + 1)];
+          for (let k = -1; k <= CHUNK_SIZE + 1; k++) {
+            for (const past of [-1, 0, 1]) {
+              // The border, and the apron either side of it
+              expect(heightfieldVertexHeight(tile, CHUNK_SIZE + past, k)).toBe(heightfieldVertexHeight(east, past, k));
+              expect(heightfieldVertexHeight(tile, k, CHUNK_SIZE + past)).toBe(heightfieldVertexHeight(south, k, past));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test("stand on their own ground, their square gravel, their roads dirt, no tree among them", () => {
     for (const village of villages.slice(0, 3)) {
-      const definition = getStructureDefinition("village");
-      if (definition.layout !== "village" || !village.village) throw new Error("not a village");
+      const site = village.village!;
+      const elevation = villageElevation(definition, site);
       const footprint = structureFootprint(village);
       const expected = new Set(structureBlocks(village).map((block) => blockCellKey(...block.position)));
       let laid = 0;
@@ -105,8 +273,8 @@ describe("villages in the wilds", () => {
               const x = cx * CHUNK_SIZE + i;
               const z = cy * CHUNK_SIZE + j;
               if (x < footprint.min_x || x > footprint.max_x || z < footprint.min_z || z > footprint.max_z) continue;
-              expect(heightfieldVertexHeight(tile, i, j)).toBe(village.anchor[1]);
-              const surface = villageSurfaceAt(definition, village.village, x, z);
+              expect(heightfieldVertexHeight(tile, i, j)).toBe(elevation.heightAt(x - site.centre_x, z - site.centre_z));
+              const surface = villageSurfaceAt(definition, site, x, z);
               if (surface) {
                 expect(heightfieldCellSurface(tile, i, j)).toBe(surface);
               }

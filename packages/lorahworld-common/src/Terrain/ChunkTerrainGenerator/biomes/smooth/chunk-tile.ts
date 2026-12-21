@@ -2,9 +2,9 @@
 //
 // One biome_v2 chunk's terrain: a heightfield tile of its ground (the
 // unbuilt ground with its camps' and totems' clearings levelled, the hills
-// laid flat under any castle or village, and a village's footprint levelled
-// to its floor — its square gravel and its roads dirt) under the
-// sea's level of water — frozen over in the cold — surfaced with its
+// laid flat under any castle and low under any village, and a village's
+// footprint shaped to its own ground — its square gravel and its roads
+// dirt) under the sea's level of water — frozen over in the cold — surfaced with its
 // biome's material, mixed along its borders with its neighbours' (their
 // surfaces straggling over, the ice breaking up into floes and leads —
 // see `biome-blend.ts`).
@@ -44,7 +44,7 @@ export function describeSmoothBiomeChunkTile(
     const origin_x = chunk_x * chunk_size;
     const origin_z = chunk_y * chunk_size;
     const villages = villagesAround(seed, chunk_x, chunk_y, chunk_size);
-    // The hills give way to castles and villages alike
+    // The hills give way to castles, and partly to villages
     const castles = [...castlesAround(seed, chunk_x, chunk_y, chunk_size), ...villages];
     const tile = createHeightfieldTerrain({
       id: BLANK_EXAMPLE_UUID,

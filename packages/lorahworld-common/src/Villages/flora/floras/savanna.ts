@@ -21,6 +21,10 @@ export const SAVANNA_FLORA: IVillageFlora = {
     ],
     yard_trees: [{ log: "ACACIA_LOG", leaves: "ACACIA_LEAVES", crown: "flat" }],
   },
+  builds: {
+    orchard: 0.3, lily_pond: 0.3, village_green: 0.3, cottage_garden: 0.4, lumber_yard: 0.5,
+    animal_pen: 1.5,
+  },
   grounds: {
     growth: { tree: 0.6, copse: 0.5, bushes: 0.8, flowers: 0.8 },
     gardens: 0.8,

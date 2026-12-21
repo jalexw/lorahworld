@@ -21,6 +21,9 @@ export const BLEAK_FLORA: IVillageFlora = {
     ],
     yard_trees: [],
   },
+  builds: {
+    orchard: 0, village_green: 0, cottage_garden: 0.2, apiary: 0.3, lily_pond: 0.4, graveyard: 3,
+  },
   grounds: {
     growth: { bushes: 0.8, flowers: 0.5, rocks: 1.5 },
     gardens: 0.6,

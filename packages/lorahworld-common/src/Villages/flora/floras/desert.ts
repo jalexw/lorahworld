@@ -22,6 +22,10 @@ export const DESERT_FLORA: IVillageFlora = {
     ],
     yard_trees: [{ log: "ACACIA_LOG", leaves: "ACACIA_LEAVES", crown: "flat" }],
   },
+  builds: {
+    orchard: 0, lily_pond: 0, village_green: 0, lumber_yard: 0, cottage_garden: 0.2, apiary: 0.3,
+    vegetable_garden: 0.5, animal_pen: 1.5, wayside_shrine: 1.5,
+  },
   grounds: {
     growth: { tree: 0.6, copse: 0.4, bushes: 0.5, flowers: 0, rocks: 1.5 },
     gardens: 0.4,

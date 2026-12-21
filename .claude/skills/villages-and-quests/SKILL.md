@@ -203,10 +203,16 @@ grove is cacti behind picket fences in the desert.
   `trees`, `yard_trees`) and scales its `hedges` (0: the style's
   `yard_boundary` wherever a hedge would be); `grounds` is what comes up on
   open ground, the raised beds' soil, what climbs the walls, and how thick
-  it all is (`growth`, per ground feature; `gardens`).
+  it all is (`growth`, per ground feature; `gardens`); `builds` is the
+  land's say in what is built — a factor per prefab over the style's
+  `weights` (0: never), for the plots that are planted in themselves (no
+  orchard, lily pond or village green in the dunes or on the ice; more
+  graveyards in a dead forest, lumber yards in the taiga).
 - **Passes** read `plan.style.palette` (planted by `plantVillageStyle`) and
   `plan.flora.grounds`. Never name a living block in a pass: a new one is a
-  field of either. The layout itself never depends on the flora.
+  field of either. Only a flora with `builds` changes the layout (which
+  prefabs are rolled, so everything after them); with none, a village is
+  laid out as it would be on green land and only its planting differs.
 - **Adding a biome** is a line in `BIOME_VILLAGE_FLORAS`; **a flora** an id,
   a file and a line in `VILLAGE_FLORAS`, and a biome of it in
   `VILLAGE_TEST_BIOMES` (`tests/village-test-layouts.ts`), which has the
@@ -216,7 +222,8 @@ grove is cacti behind picket fences in the desert.
   `VILLAGE_OVERHEAD_CLEARANCE` (the flora test checks); forked variants are
   not for villages — their stems lose their feet.
 - What prefabs plant (the orchard, the cottage garden, the graveyard's
-  tree) is the prefab's own, whatever the biome.
+  tree) is the prefab's own, whatever the biome: a flora keeps one out
+  with `builds`, it cannot replant it.
 
 ## Elevation
 

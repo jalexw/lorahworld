@@ -21,6 +21,10 @@ export const ALPINE_FLORA: IVillageFlora = {
     ],
     yard_trees: [{ log: "PINE_LOG", leaves: "PINE_LEAVES", crown: "spire" }],
   },
+  builds: {
+    orchard: 0.2, lily_pond: 0.3, village_green: 0.3, cottage_garden: 0.4, apiary: 0.5,
+    animal_pen: 1.5,
+  },
   grounds: {
     growth: { tree: 0.5, copse: 0.4, bushes: 0.5, flowers: 0.35, rocks: 2.5, boulder: 2 },
     gardens: 0.5,

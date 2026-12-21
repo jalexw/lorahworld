@@ -23,6 +23,9 @@ export const BOREAL_FLORA: IVillageFlora = {
     ],
     yard_trees: [{ log: "PINE_LOG", leaves: "PINE_LEAVES", crown: "spire" }],
   },
+  builds: {
+    orchard: 0.3, cottage_garden: 0.5, lily_pond: 0.5, lumber_yard: 2.5,
+  },
   grounds: {
     growth: { bushes: 0.6, flowers: 0.5 },
     gardens: 0.6,

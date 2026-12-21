@@ -22,6 +22,10 @@ export const FROZEN_FLORA: IVillageFlora = {
     ],
     yard_trees: [{ log: "PINE_LOG", leaves: "PINE_LEAVES", crown: "spire" }],
   },
+  builds: {
+    orchard: 0, lily_pond: 0, village_green: 0, cottage_garden: 0.2, apiary: 0.2,
+    vegetable_garden: 0.4, lumber_yard: 0.5, animal_pen: 1.5, hay_yard: 1.5, storehouse: 1.5,
+  },
   grounds: {
     growth: { tree: 0.35, copse: 0.2, bushes: 0.4, flowers: 0.25, rocks: 2, boulder: 1.5 },
     gardens: 0.4,

@@ -1,5 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { BLOCK_TYPES, getBlockTypeDefinition, type BlockType } from "@/Blocks/BlockType";
+import { prefabIds, type PrefabId } from "@/Prefabs/PrefabType";
 import { BIOME_IDS, type BiomeId } from "@/Terrain/ChunkTerrainGenerator/biomes/biome-registry";
 import { BIOME_STRUCTURE_CHANCES } from "@/Terrain/ChunkTerrainGenerator/biomes/structure-chances";
 import { getTreeKindDefinition, getTreeVariant, treeCells } from "@/Terrain/ChunkTerrainGenerator/biomes/tree-shapes";
@@ -88,11 +89,14 @@ describe("the village floras", () => {
       for (const flora of floras.filter(({ planting }) => planting)) {
         const { palette, weights } = plantVillageStyle(style, flora);
         const { lamp_post, yard_boundary, hedge, streets } = palette;
-        expect({ lamp_post, yard_boundary, weights }).toEqual({
+        expect({ lamp_post, yard_boundary }).toEqual({
           lamp_post: style.palette.lamp_post,
           yard_boundary: style.palette.yard_boundary,
-          weights: style.weights,
         });
+        // Its weights are the style's, but for what the land has its say in
+        for (const prefab_id of prefabIds) {
+          expect(weights[prefab_id] ?? 1).toBeCloseTo((style.weights[prefab_id] ?? 1) * (flora.builds?.[prefab_id] ?? 1));
+        }
         const { worn_ground, footpath, bench, gate_post } = style.palette.streets;
         expect(streets).toMatchObject({ worn_ground, footpath, bench, gate_post });
         if (flora.planting!.hedges === 0) {
@@ -117,8 +121,28 @@ describe("a village in a biome", () => {
     expect(taiga.has("PINE_LEAVES")).toBe(true);
   });
 
-  test("is built as it would be anywhere: only what grows differs", () => {
-    for (const { biome, definition, seed, layout } of villageBiomeTestLayouts()) {
+  test("builds none of what its land rules out: no orchard in the dunes or the snow", () => {
+    const builtIn = (...biomes: BiomeId[]): Set<PrefabId> =>
+      new Set(
+        villageBiomeTestLayouts()
+          .filter(({ biome }) => biomes.includes(biome))
+          .flatMap(({ layout }) => [...layout.buildings, ...layout.plots].map(({ prefab_id }) => prefab_id)),
+      );
+    for (const biome of VILLAGE_TEST_BIOMES) {
+      const built = builtIn(biome);
+      const ruled_out = Object.entries(villageFloraFor(biome).builds ?? {}).filter(([, times]) => times === 0);
+      expect(ruled_out.filter(([prefab_id]) => built.has(prefab_id as PrefabId))).toEqual([]);
+    }
+    expect((["orchard", "lily_pond", "village_green"] as const).filter((prefab_id) => builtIn("desert", "tundra").has(prefab_id))).toEqual([]);
+    // And a land that has no say builds whatever a green one would
+    expect(villageFloraFor("cherry_grove").builds).toBeUndefined();
+    expect(VILLAGE_FLORAS.temperate.builds).toBeUndefined();
+  });
+
+  test("is laid out as it would be anywhere where its land has no say in what is built: only what grows differs", () => {
+    const same_buildings = villageBiomeTestLayouts().filter(({ biome }) => !villageFloraFor(biome).builds);
+    expect(same_buildings.length).toBeGreaterThan(0);
+    for (const { biome, definition, seed, layout } of same_buildings) {
       const { style, flora, decor: _decor, cells: _cells, surfaces, ...plan } = layout;
       const elsewhere = villageTestLayouts().find(
         (tested) => tested.definition === definition && tested.seed === seed && tested.max_extent === undefined,

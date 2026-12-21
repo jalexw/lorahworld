@@ -6,6 +6,7 @@
 // trees, flowers, crops and hedges, and what comes up on its open ground.
 
 import type { BlockType } from "@/Blocks/BlockType";
+import type { PrefabId } from "@/Prefabs/PrefabType";
 import type { BoulderKind } from "@/Terrain/ChunkTerrainGenerator/biomes/boulder-kinds";
 import type { IVillageTreeWeight } from "../decor/greenery/village-trees";
 import type { IVillageYardTree } from "../decor/yards/small-tree";
@@ -73,5 +74,12 @@ export interface IVillageFlora {
   readonly display_name: string;
   /** Omitted, the village plants what its style would. */
   readonly planting?: IVillagePlanting;
+  /**
+   * How many times more (or less) often a village on this land builds a
+   * prefab, over its style's own weights; omitted, as often. For the plots
+   * that are planted in themselves — no orchard in the dunes, no lily pond
+   * on the ice — and what such a land keeps instead.
+   */
+  readonly builds?: Readonly<Partial<Record<PrefabId, number>>>;
   readonly grounds: IVillageGrounds;
 }

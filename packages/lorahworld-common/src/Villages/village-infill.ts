@@ -34,7 +34,10 @@ export function fillVillageBackLots(
 ): IVillageLot[] {
   const built: IVillageLot[] = [];
   let find = backLotFinder(context, lots, kind);
-  let entries = weights.map((entry) => ({ ...entry, weight: entry.weight * (style.weights[entry.prefab_id] ?? 1) }));
+  // What the style (or the land, through it) weighs at nothing is never built
+  let entries = weights
+    .map((entry) => ({ ...entry, weight: entry.weight * (style.weights[entry.prefab_id] ?? 1) }))
+    .filter(({ weight }) => weight > 0);
   let zoned = true;
   const countBuilt = (prefab_id: PrefabId): number =>
     [...lots, ...built].filter((lot) => lot.prefab_id === prefab_id).length;

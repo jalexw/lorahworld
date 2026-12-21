@@ -16,7 +16,7 @@
 // ground it finds; its plan carries everything the roll needs (`site`). A
 // `village` is laid out afresh for every site from its seed too (see
 // `@/Villages`) — a square, roads, houses and the villagers who give quests
-// — on ground levelled for it; its plan carries its `village` site.
+// — on ground that follows the land; its plan carries its `village` site.
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { BlockCellPosition } from "@/Blocks/Block";

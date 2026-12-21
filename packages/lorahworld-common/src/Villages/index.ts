@@ -37,3 +37,19 @@ export { VILLAGE_PAD_MARGIN, villageLayoutPads, type IVillagePad } from "./villa
 export { villageBlocks, villageBlocksInChunk } from "./village-blocks";
 export { isCellInVillageFootprint, villageSurfaceAt, isCellKeptBareByVillage } from "./village-ground";
 export { villageResidentNpcId, villageResidentNpcs, villageCentrepieceCells } from "./village-residents";
+export {
+  VILLAGE_SKETCH_STEP,
+  sketchVillageGround,
+  villageSketchHeightAt,
+  villageSketchRelief,
+  type IVillageSketchRelief,
+} from "./village-ground-sketch";
+export {
+  VILLAGE_GROUND_MAX_SLOPE,
+  cellRectGap,
+  levelVillagePads,
+  type IVillageLevelledPad,
+} from "./village-elevation-levels";
+export { VILLAGE_PAD_BLEND } from "./village-elevation-field";
+export type { ISpawnTownGround } from "./village-site";
+export type { IVillageRollingLand, IVillageTerracedLand, TVillageLand } from "./village-land";

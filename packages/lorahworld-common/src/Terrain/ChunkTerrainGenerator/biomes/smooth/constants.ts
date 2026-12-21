@@ -129,16 +129,29 @@ export const FIXED_STRUCTURE_MAX_RISE = 4 as const satisfies number;
 export const STRUCTURE_LEVEL_BLEND = 3.5 as const satisfies number;
 
 /**
- * A village is raised only where its ground — the land without its hills,
- * as a castle sees it — rises no more than VILLAGE_MAX_RISE levels from
- * its lowest to its highest across the chunks it covers; it is then
- * levelled to the middle of that range across its whole footprint,
- * sloping back to the land over VILLAGE_LEVEL_BLEND world units beyond it
- * (under a chunk, less the apron's vertex, so a tile only ever needs the
- * villages of its 3 × 3 neighbourhood).
+ * A village follows its land (see `@/Villages`' `village-elevation.ts`),
+ * and is raised only where it can: all of its land dry, rising no more than
+ * VILLAGE_MAX_RISE blocks from its lowest to its highest, and no more than
+ * VILLAGE_MAX_STEP_RISE from one sample of its sketch to the next
+ * (`VILLAGE_SKETCH_STEP` cells on) — about the steepest its own ground
+ * climbs (`VILLAGE_GROUND_MAX_SLOPE`); a scarp it does not follow. Beyond its footprint its ground blends back to the land over
+ * VILLAGE_LEVEL_BLEND world units (under a chunk, less the apron's vertex,
+ * so a tile only ever needs the villages of its 3 × 3 neighbourhood).
  */
-export const VILLAGE_MAX_RISE = 3 as const satisfies number;
+export const VILLAGE_MAX_RISE = 10 as const satisfies number;
+export const VILLAGE_MAX_STEP_RISE = 2.2 as const satisfies number;
 export const VILLAGE_LEVEL_BLEND = 7 as const satisfies number;
+
+/**
+ * How much of their height the hills keep in the middle of a village:
+ * enough for its streets to climb, not so much that nothing could be built
+ * on their flanks. They grow back to all of it from VILLAGE_HILL_INSET
+ * world units inside its footprint's edge to VILLAGE_HILL_FADE beyond it
+ * (at most a chunk, less the apron's vertex).
+ */
+export const VILLAGE_HILL_SCALE = 0.35 as const satisfies number;
+export const VILLAGE_HILL_INSET = 5 as const satisfies number;
+export const VILLAGE_HILL_FADE = 9 as const satisfies number;
 
 /**
  * The hills give way to a castle: flat across its footprint and

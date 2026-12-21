@@ -20,6 +20,18 @@ export interface IVillagePalette {
   readonly yard_boundary: BlockType;
   /** What grows in its beds and window boxes. */
   readonly flowers: readonly BlockType[];
+  /** What its homes' yards are made of (see `decor/yards/`). */
+  readonly yards: IVillageYardPalette;
+}
+
+export interface IVillageYardPalette {
+  /** How many of its front fences, and of its back yards', are hedges instead of `yard_boundary` (a share of 1). */
+  readonly front_hedges: number;
+  readonly back_hedges: number;
+  /** The small trees in its back yards. */
+  readonly trees: readonly { readonly log: BlockType; readonly leaves: BlockType }[];
+  /** What is grown in its back yards, a kind to a row. */
+  readonly crops: readonly BlockType[];
 }
 
 export interface IVillageStyle {
@@ -49,6 +61,12 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
       lamp_post: "OAK_FENCE",
       yard_boundary: "WHITE_PICKET_FENCE",
       flowers: ["ROSE", "DAISY", "LAVENDER"],
+      yards: {
+        front_hedges: 0.2,
+        back_hedges: 0.6,
+        trees: [{ log: "CHERRY_LOG", leaves: "CHERRY_LEAVES" }, { log: "WOOD_LOG", leaves: "LEAVES" }],
+        crops: ["WHEAT", "PUMPKIN", "BERRY_BUSH", "SUNFLOWER"],
+      },
     },
   },
   stone_and_brick: {
@@ -68,6 +86,12 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
       lamp_post: "STONE_BRICKS",
       yard_boundary: "COBBLESTONE",
       flowers: ["TULIP", "BLUEBELL", "LILY"],
+      yards: {
+        front_hedges: 0.3,
+        back_hedges: 0.4,
+        trees: [{ log: "WOOD_LOG", leaves: "LEAVES" }, { log: "BIRCH_LOG", leaves: "BIRCH_LEAVES" }],
+        crops: ["WHEAT", "BERRY_BUSH", "PUMPKIN"],
+      },
     },
   },
   timber_and_log: {
@@ -88,6 +112,12 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
       lamp_post: "WOOD_LOG",
       yard_boundary: "OAK_FENCE",
       flowers: ["CORNFLOWER", "POPPY", "DANDELION"],
+      yards: {
+        front_hedges: 0.1,
+        back_hedges: 0.6,
+        trees: [{ log: "WOOD_LOG", leaves: "LEAVES" }, { log: "MAPLE_LOG", leaves: "MAPLE_LEAVES" }],
+        crops: ["PUMPKIN", "WHEAT", "BERRY_BUSH"],
+      },
     },
   },
 };

@@ -8,6 +8,7 @@
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { PrefabId } from "@/Prefabs/PrefabType";
+import type { IVillageStreetPalette } from "./decor/streets/VillageStreetscape";
 
 export const villageStyleIds = ["thatch_and_plaster", "stone_and_brick", "timber_and_log"] as const;
 export type TVillageStyleId = (typeof villageStyleIds)[number];
@@ -22,6 +23,8 @@ export interface IVillagePalette {
   readonly flowers: readonly BlockType[];
   /** What its homes' yards are made of (see `decor/yards/`). */
   readonly yards: IVillageYardPalette;
+  /** What its streets and square are made of and planted with. */
+  readonly streets: IVillageStreetPalette;
 }
 
 export interface IVillageYardPalette {
@@ -67,6 +70,27 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
         trees: [{ log: "CHERRY_LOG", leaves: "CHERRY_LEAVES" }, { log: "WOOD_LOG", leaves: "LEAVES" }],
         crops: ["WHEAT", "PUMPKIN", "BERRY_BUSH", "SUNFLOWER"],
       },
+      streets: {
+        worn_ground: "DIRT",
+        footpath: "DIRT",
+        bench: "OAK_STAIRS",
+        gate_post: "OAK_FENCE",
+        boundary: "HEDGE",
+        street_trees: [
+          { kind: "oak", variant: "oak", height: [4, 5], weight: 3 },
+          { kind: "birch", variant: "birch", height: [7, 7], weight: 2 },
+        ],
+        square_trees: [
+          { kind: "cherry", variant: "cherry", height: [5, 5], weight: 2 },
+          { kind: "oak", variant: "bushy_oak", height: [6, 7], weight: 1 },
+        ],
+        trees: [
+          { kind: "oak", variant: "oak", height: [3, 4], weight: 4 },
+          { kind: "oak", variant: "bushy_oak", height: [4, 5], weight: 2 },
+          { kind: "birch", variant: "birch", height: [5, 6], weight: 2 },
+          { kind: "cherry", variant: "cherry", height: [3, 4], weight: 1 },
+        ],
+      },
     },
   },
   stone_and_brick: {
@@ -91,6 +115,27 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
         back_hedges: 0.4,
         trees: [{ log: "WOOD_LOG", leaves: "LEAVES" }, { log: "BIRCH_LOG", leaves: "BIRCH_LEAVES" }],
         crops: ["WHEAT", "BERRY_BUSH", "PUMPKIN"],
+      },
+      streets: {
+        worn_ground: "COBBLESTONE",
+        footpath: "GRAVEL",
+        bench: "STONE_STAIRS",
+        gate_post: "STONE_BRICKS",
+        boundary: "COBBLESTONE",
+        street_trees: [
+          { kind: "birch", variant: "birch", height: [7, 7], weight: 2 },
+          { kind: "oak", variant: "oak", height: [4, 5], weight: 3 },
+        ],
+        square_trees: [
+          { kind: "oak", variant: "bushy_oak", height: [6, 7], weight: 2 },
+          { kind: "maple", variant: "maple", height: [6, 6], weight: 1 },
+        ],
+        trees: [
+          { kind: "oak", variant: "oak", height: [3, 4], weight: 3 },
+          { kind: "oak", variant: "bushy_oak", height: [4, 5], weight: 2 },
+          { kind: "birch", variant: "birch", height: [5, 6], weight: 3 },
+          { kind: "maple", variant: "maple", height: [4, 5], weight: 1 },
+        ],
       },
     },
   },
@@ -117,6 +162,26 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
         back_hedges: 0.6,
         trees: [{ log: "WOOD_LOG", leaves: "LEAVES" }, { log: "MAPLE_LOG", leaves: "MAPLE_LEAVES" }],
         crops: ["PUMPKIN", "WHEAT", "BERRY_BUSH"],
+      },
+      streets: {
+        worn_ground: "DIRT",
+        footpath: "DIRT",
+        bench: "OAK_STAIRS",
+        gate_post: "WOOD_LOG",
+        boundary: "OAK_FENCE",
+        street_trees: [
+          { kind: "birch", variant: "birch", height: [7, 7], weight: 1 },
+          { kind: "oak", variant: "oak", height: [4, 5], weight: 1 },
+        ],
+        square_trees: [
+          { kind: "oak", variant: "bushy_oak", height: [6, 7], weight: 1 },
+        ],
+        trees: [
+          { kind: "pine", variant: "pine", height: [5, 6], weight: 4 },
+          { kind: "pine", variant: "spruce", height: [8, 10], weight: 2 },
+          { kind: "birch", variant: "birch", height: [5, 6], weight: 2 },
+          { kind: "oak", variant: "oak", height: [3, 4], weight: 2 },
+        ],
       },
     },
   },

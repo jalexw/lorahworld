@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { getBlockTypeDefinition, type BlockType } from "@/Blocks/BlockType";
 import { blockFacingStep } from "@/Blocks/block-facing";
-import { VILLAGE_TEST_KINDS, villageTestLayouts } from "@/tests/village-test-layouts";
+import { VILLAGE_TEST_TIMEOUT_MS, VILLAGE_TEST_KINDS, villageTestLayouts } from "@/tests/village-test-layouts";
 import type { IVillageLayout, IVillageLot } from "../../VillageLayout";
 import { villageBuildingRect, villageDoorstep } from "../../village-building";
 import { villageCellKey, villagePlanCells } from "../../village-cells";
@@ -22,6 +22,9 @@ const laidBy = (layout: IVillageLayout, { pass_id }: { pass_id: string }): IVill
   layout.decor.filter((block) => block.pass_id === pass_id);
 const lotsOf = (layout: IVillageLayout): IVillageLot[] => [...layout.buildings, ...layout.plots];
 const onGround = ({ dy }: IVillageLaidDecorBlock): boolean => dy === 0;
+
+// Every test here walks a hundred and twenty villages and towns
+setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS);
 
 describe("a lot's frame", () => {
   test("puts the door at 0 and the building behind it, whichever way it is turned", () => {

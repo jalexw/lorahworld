@@ -14,3 +14,5 @@ export { VILLAGE_DECOR_PASSES } from "./registry";
 export { DOOR_PATHS_PASS } from "./door-paths";
 export { LAMP_POSTS_PASS, LAMP_POSTS_PASS_ID } from "./lamp-posts";
 export { YARD_BOUNDARIES_PASS, YARD_CLUTTER_PASS, YARD_GARDENS_PASS } from "./yards";
+export * from "./streets";
+export * from "./greenery";

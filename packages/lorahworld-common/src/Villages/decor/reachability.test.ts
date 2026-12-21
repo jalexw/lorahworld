@@ -1,14 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
-import { villageTestLayouts } from "@/tests/village-test-layouts";
+import { VILLAGE_TEST_TIMEOUT_MS, villageTestLayouts } from "@/tests/village-test-layouts";
 import type { IVillageLayout, TVillageCell } from "../VillageLayout";
 import { villageBuildingRect, villageDoorstep } from "../village-building";
 import { villageCellKey, type TVillageCellKey } from "../village-cells";
 import { growRect, rectContainsCell, type IVillageRect } from "../village-rect";
 import { VILLAGE_DECOR_PASSES } from "./registry";
 
-/** Laying out every test village can take longer than a test has by default on a busy machine. */
-const SLOW_TEST_MS = 30_000;
 /** Decor below this many cells up is in a body's way. */
 const BODY_CELLS = 2;
 
@@ -51,6 +49,9 @@ function walkedFromSquare(layout: IVillageLayout): Set<TVillageCellKey> {
   return walked;
 }
 
+// Every test here walks a hundred and twenty villages and towns
+setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS);
+
 describe("a decorated village", () => {
   test("can be walked from its square to every door, along every way and up to every villager", () => {
     expect(VILLAGE_DECOR_PASSES.length).toBeGreaterThan(0);
@@ -75,5 +76,5 @@ describe("a decorated village", () => {
         .map(([what, [x, z]]) => `${definition.structure_id} ${seed}@${max_extent ?? "full"}: ${what} at ${x},${z}`);
       expect(cut_off).toEqual([]);
     }
-  }, SLOW_TEST_MS);
+  });
 });

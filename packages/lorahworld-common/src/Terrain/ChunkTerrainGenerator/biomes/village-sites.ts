@@ -14,7 +14,9 @@ import {
 } from "@/Structures";
 import { planSpawnTown, planVillageSite } from "@/Villages/village-site";
 import type { IBiomeStructureGround } from "./chunk-ground";
+import { STRUCTURE_MIN_CHUNK_DISTANCE } from "./constants";
 import { createBoundedMemo, type IBoundedMemo } from "./smooth/bounded-memo";
+import { VILLAGE_HILL_FADE, VILLAGE_LEVEL_BLEND } from "./smooth/constants";
 
 /** How many plans (or refusals) each generator's ground remembers: the candidates of a few players' surroundings. */
 const MAX_REMEMBERED_PLANS = 2048 as const satisfies number;
@@ -28,6 +30,23 @@ function rememberedPlans(ground: IBiomeStructureGround): IBoundedMemo<IStructure
     plans.set(ground, memo);
   }
   return memo;
+}
+
+/**
+ * The open ground a village keeps between its footprint and the chunk the
+ * next structure may start in: as far as it reshapes the land round itself
+ * — blending its ground back into it, and letting the hills it flattened
+ * rise again — so no two structures ever shape the same ground.
+ */
+export const VILLAGE_NEIGHBOUR_GAP = Math.max(VILLAGE_LEVEL_BLEND, VILLAGE_HILL_FADE);
+
+/**
+ * How many cells from the start of the chunk that rolled it a village's
+ * footprint must end within: the next structure stands
+ * STRUCTURE_MIN_CHUNK_DISTANCE chunks on at the nearest.
+ */
+export function villageSiteSpan(chunk_size: number): number {
+  return STRUCTURE_MIN_CHUNK_DISTANCE * chunk_size - VILLAGE_NEIGHBOUR_GAP;
 }
 
 /** The village a chunk would build, footprint starting in it, on biome ground. */
@@ -49,6 +68,7 @@ export function planBiomeVillageSite(
         chunk_y,
         chunk_size,
         ground.villageLand(seed, chunk_size, definition.spawn_exclusion_chunk_radius),
+        villageSiteSpan(chunk_size),
       ),
   );
 }

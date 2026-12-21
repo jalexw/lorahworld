@@ -34,7 +34,17 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
   thatch_and_plaster: {
     style_id: "thatch_and_plaster",
     display_name: "Thatch and plaster",
-    weights: { thatched_cottage: 4, cottage: 1.5, stone_house: 0.15, brick_house: 0.25, log_cabin: 0.15, cottage_garden: 1.5 },
+    weights: {
+      thatched_cottage: 4,
+      cottage: 1.5,
+      stone_house: 0.15,
+      brick_house: 0.25,
+      log_cabin: 0.15,
+      cottage_garden: 1.5,
+      bakery: 1.5,
+      stable: 1.5,
+      lumber_yard: 0.5,
+    },
     palette: {
       lamp_post: "OAK_FENCE",
       yard_boundary: "WHITE_PICKET_FENCE",
@@ -44,7 +54,16 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
   stone_and_brick: {
     style_id: "stone_and_brick",
     display_name: "Stone and brick",
-    weights: { stone_house: 5, brick_house: 4, cottage: 0.25, thatched_cottage: 0.1, log_cabin: 0.1 },
+    weights: {
+      stone_house: 5,
+      brick_house: 4,
+      cottage: 0.25,
+      thatched_cottage: 0.1,
+      log_cabin: 0.1,
+      blacksmith: 1.5,
+      graveyard: 1.5,
+      lumber_yard: 0.5,
+    },
     palette: {
       lamp_post: "STONE_BRICKS",
       yard_boundary: "COBBLESTONE",
@@ -54,7 +73,17 @@ export const VILLAGE_STYLES: Record<TVillageStyleId, IVillageStyle> = {
   timber_and_log: {
     style_id: "timber_and_log",
     display_name: "Timber and log",
-    weights: { log_cabin: 5, cottage: 1.5, thatched_cottage: 0.3, stone_house: 0.25, brick_house: 0.1 },
+    weights: {
+      log_cabin: 5,
+      cottage: 1.5,
+      thatched_cottage: 0.3,
+      stone_house: 0.25,
+      brick_house: 0.1,
+      townhouse: 0.6,
+      storehouse: 1.5,
+      lumber_yard: 3,
+      orchard: 1.5,
+    },
     palette: {
       lamp_post: "WOOD_LOG",
       yard_boundary: "OAK_FENCE",

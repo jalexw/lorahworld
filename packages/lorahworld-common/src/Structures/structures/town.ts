@@ -3,9 +3,10 @@ import type { IVillageStructureDefinition } from "../StructureType";
 /**
  * The town every world's spawn stands in: a great square with a fountain
  * and market stalls, broad roads out to all four sides, lanes filling the
- * quarters between them, and houses packed close in the middle — the
- * tavern, the chapel and the watchtower among them — thinning out to the
- * barns, the windmill and the farm plots at its edge. Every kind of
+ * quarters between them, and townhouses packed close in the middle — the
+ * town hall, the tavern, the chapel, the bakery and the watchtower among
+ * them — thinning out past the smithy to the stable, the barns, the
+ * windmill and the farm plots at its edge. Every kind of
  * villager lives here, with every kind of quest. New players appear on the
  * square, south of the fountain (`keep_clear`), so the first faces they see
  * are the elder's and the watch captain's.
@@ -15,7 +16,7 @@ export const TOWN: IVillageStructureDefinition = {
   layout: "village",
   display_name: "Town",
   description:
-    "The town at the heart of every world, where new players first appear: a great gravel square round a fountain, market stalls along its edges, broad roads out to all four sides, and lanes between them lined with cottages and townhouses, a tavern, a chapel and a watchtower, out to the barns, the windmill, the fields and the gardens at its edge. Every kind of villager lives here — the elder, the hunter, the farmer, the innkeeper and the watch captain — each with quests to give. No rift ever opens inside it.",
+    "The town at the heart of every world, where new players first appear: a great gravel square round a fountain, market stalls along its edges, broad roads out to all four sides, and lanes between them lined with townhouses and cottages, the town hall with its clock tower, a tavern, a chapel, a bakery and a watchtower, out past the smithy to the stable, the barns, the windmill, the fields, the orchards and the gardens at its edge. Every kind of villager lives here — the elder, the hunter, the farmer, the innkeeper and the watch captain — each with quests to give. No rift ever opens inside it.",
   village: {
     square_half_size: 13,
     centrepiece: "village_fountain",
@@ -32,44 +33,62 @@ export const TOWN: IVillageStructureDefinition = {
       { zone: "inner", reach: 0.85, lot_gap: [1, 2], setback: [0, 2] },
       { zone: "outer", reach: 1, lot_gap: [2, 5], setback: [1, 4] },
     ],
+    // The largest first, while there is room for them — on its plaza alone (see `IVillageSite.max_extent`) most of all
     landmarks: [
+      { prefab_id: "town_hall", zones: ["core"] },
       { prefab_id: "tavern", zones: ["core"] },
       { prefab_id: "chapel", zones: ["core"] },
+      { prefab_id: "barn", zones: ["outer"] },
+      { prefab_id: "blacksmith", zones: ["inner"] },
+      { prefab_id: "windmill", zones: ["outer"] },
       { prefab_id: "watchtower" },
       { prefab_id: "log_cabin", zones: ["inner"] },
-      { prefab_id: "barn", zones: ["outer"] },
-      { prefab_id: "windmill", zones: ["outer"] },
     ],
     buildings: [
-      { prefab_id: "brick_house", weight: 5, zones: ["core", "inner"] },
-      { prefab_id: "stone_house", weight: 5, zones: ["core", "inner"] },
+      { prefab_id: "townhouse", weight: 9, zones: ["core", "inner"] },
+      { prefab_id: "brick_house", weight: 4, zones: ["core", "inner"] },
+      { prefab_id: "stone_house", weight: 4, zones: ["core", "inner"] },
       { prefab_id: "cottage", weight: 4 },
       { prefab_id: "thatched_cottage", weight: 4 },
-      { prefab_id: "log_cabin", weight: 3, zones: ["inner", "outer"] },
+      // Small enough for any gap: without a limit the back lots fill with them, whatever the town's style
+      { prefab_id: "log_cabin", weight: 2, zones: ["outer"], most: 3 },
       { prefab_id: "tavern", weight: 0.5, zones: ["core", "inner"], most: 2 },
-      { prefab_id: "gazebo", weight: 0.5, zones: ["core", "inner"], most: 2 },
-      { prefab_id: "cottage_garden", weight: 1, zones: ["inner", "outer"], most: 4 },
+      { prefab_id: "bakery", weight: 2.5, zones: ["core", "inner"], most: 2 },
+      { prefab_id: "storehouse", weight: 1.5, zones: ["inner", "outer"], most: 3 },
+      { prefab_id: "gazebo", weight: 0.5, zones: ["core", "inner"], most: 1 },
+      { prefab_id: "village_green", weight: 0.8, zones: ["core", "inner"], most: 1 },
+      { prefab_id: "lily_pond", weight: 0.6, zones: ["inner"], most: 1 },
+      { prefab_id: "cottage_garden", weight: 1, zones: ["inner", "outer"], most: 3 },
+      { prefab_id: "vegetable_garden", weight: 1, zones: ["inner", "outer"], most: 3 },
+      { prefab_id: "stable", weight: 2.5, zones: ["outer"], most: 2 },
       { prefab_id: "barn", weight: 1.5, zones: ["outer"], most: 3 },
     ],
     building_count: [48, 60],
     max_back_path: 26,
     outskirts: {
-      count: [4, 8],
+      count: [6, 10],
       plots: [
-        { prefab_id: "wheat_field", weight: 4, zones: ["outer"] },
-        { prefab_id: "animal_pen", weight: 3, zones: ["outer"] },
-        { prefab_id: "apiary", weight: 2, zones: ["outer"], most: 2 },
-        { prefab_id: "cottage_garden", weight: 2, zones: ["inner", "outer"] },
+        { prefab_id: "wheat_field", weight: 4, zones: ["outer"], most: 3 },
+        { prefab_id: "animal_pen", weight: 3, zones: ["outer"], most: 2 },
+        { prefab_id: "orchard", weight: 3, zones: ["outer"], most: 2 },
+        { prefab_id: "hay_yard", weight: 2, zones: ["outer"], most: 2 },
+        { prefab_id: "apiary", weight: 2, zones: ["outer"], most: 1 },
+        { prefab_id: "lumber_yard", weight: 1.5, zones: ["outer"], most: 1 },
+        { prefab_id: "vegetable_garden", weight: 2, zones: ["inner", "outer"], most: 2 },
+        { prefab_id: "cottage_garden", weight: 1.5, zones: ["inner", "outer"], most: 2 },
+        { prefab_id: "graveyard", weight: 2, zones: ["inner", "outer"], most: 1 },
+        { prefab_id: "lily_pond", weight: 1, zones: ["inner", "outer"], most: 1 },
+        { prefab_id: "wayside_shrine", weight: 1.5, zones: ["outer"], most: 2 },
       ],
       max_path: 20,
     },
-    styles: ["thatch_and_plaster", "stone_and_brick", "timber_and_log"],
+    styles: ["thatch_and_plaster", "stone_and_brick"],
     residents: [
       { npc_type_id: "village_elder", chance: 1, homes: [] },
       { npc_type_id: "watch_captain", chance: 1, homes: ["watchtower"] },
       { npc_type_id: "village_innkeeper", chance: 1, homes: ["tavern"] },
       { npc_type_id: "village_hunter", chance: 1, homes: ["log_cabin"] },
-      { npc_type_id: "village_farmer", chance: 1, homes: ["barn", "windmill", "wheat_field"] },
+      { npc_type_id: "village_farmer", chance: 1, homes: ["barn", "windmill", "stable", "wheat_field", "orchard", "hay_yard"] },
     ],
     lamp_spacing: 7,
     // Where players appear (see `generateRandomSpawnLocation`), with room for a body round it

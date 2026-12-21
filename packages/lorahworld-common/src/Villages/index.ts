@@ -76,6 +76,7 @@ export {
   villageSiteFootprint,
   villageMaxReach,
   villageSiteSpanChunks,
+  villageSiteStartRange,
   planVillageSite,
   planSpawnTown,
 } from "./village-site";

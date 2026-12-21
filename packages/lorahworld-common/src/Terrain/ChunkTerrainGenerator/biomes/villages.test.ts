@@ -18,15 +18,18 @@ import {
   villageBuildingRect,
   villageElevation,
   villageLayoutPads,
+  villageMaxReach,
   villagePlanLayout,
   villageResidentNpcs,
+  villageSiteStartRange,
   villageSketchHeightAt,
 } from "@/Villages";
 import type { HeightfieldTerrainDefinition } from "@/Terrain";
 import { villageSurfaceAt } from "@/Villages/village-ground";
 import { hashStringToSeed } from "../noise";
 import { SPAWN_PLAZA_CHUNK_RADIUS } from "../hills-terrain-generator";
-import { BIOMES_TERRAIN_GENERATOR_ID } from "./constants";
+import { BIOMES_TERRAIN_GENERATOR_ID, STRUCTURE_MIN_CHUNK_DISTANCE } from "./constants";
+import { VILLAGE_NEIGHBOUR_GAP, villageSiteSpan } from "./village-sites";
 import { SMOOTH_BIOMES_TERRAIN_GENERATOR_ID, spawnPlazaHeight } from "./smooth";
 import type { IChunkTerrainGenerator, IGenerateChunkTerrainContext } from "../IChunkTerrainGenerator";
 
@@ -143,6 +146,18 @@ function villagesNearSpawn(seed: number, radius: number): IStructurePlan[] {
   }
   return plans;
 }
+
+describe("a village's room", () => {
+  test("is its own: the widest one ends short of the chunks the next structure may stand in", () => {
+    const definition = getStructureDefinition("village") as IVillageStructureDefinition;
+    const widest = villageMaxReach(definition) * 2 + 1;
+    const span = villageSiteSpan(CHUNK_SIZE);
+    expect(span + VILLAGE_NEIGHBOUR_GAP).toBe(STRUCTURE_MIN_CHUNK_DISTANCE * CHUNK_SIZE);
+    // Not clamped: wherever its footprint starts, all of it lies within the span
+    expect(span - widest + 1).toBeGreaterThanOrEqual(1);
+    expect(villageSiteStartRange(definition, CHUNK_SIZE, span) - 1 + widest).toBeLessThanOrEqual(span);
+  });
+});
 
 describe("villages in the wilds", () => {
   const seed = hashStringToSeed("lorahworld");

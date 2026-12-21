@@ -4,8 +4,10 @@ import type { IVillageStructureDefinition } from "@/Structures/StructureType";
 import {
   planSpawnTown,
   planVillageSite,
+  villageMaxReach,
   villagePlanLayout,
   villageSiteFootprint,
+  villageSiteStartRange,
   type IVillageRollingLand,
   type TVillageLand,
 } from ".";
@@ -39,6 +41,29 @@ describe("siting a village", () => {
     expect(plan(rolling((x) => (x > 320 ? 6 : 4)))).toBeNull();
     expect(plan(rolling(() => 4, { isBuildable: (cx) => cx !== 31 }))).toBeNull();
     expect(plan(rolling(() => 4))).not.toBeNull();
+  });
+
+  test("held to a span, ends within it however it is rolled, and starts in its own chunk still", () => {
+    const widest = villageMaxReach(VILLAGE) * 2 + 1;
+    expect(villageSiteStartRange(VILLAGE, 10)).toBe(10);
+    expect(villageSiteStartRange(VILLAGE, 10, widest + 40)).toBe(10);
+    expect(villageSiteStartRange(VILLAGE, 10, widest + 2)).toBe(3);
+    expect(villageSiteStartRange(VILLAGE, 10, widest - 5)).toBe(1);
+    const span = widest + 2;
+    const starts = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const site = planVillageSite(VILLAGE, seed, 30, -20, 10, rolling(() => 4), span)!.village!;
+      const footprint = villageSiteFootprint(VILLAGE, site);
+      for (const [min, max, origin] of [
+        [footprint.min_x, footprint.max_x, 300],
+        [footprint.min_z, footprint.max_z, -200],
+      ] as const) {
+        expect(min).toBeGreaterThanOrEqual(origin);
+        expect(max).toBeLessThan(origin + span);
+        starts.add(min - origin);
+      }
+    }
+    expect([...starts].sort()).toEqual([0, 1, 2]);
   });
 
   test("on terraces, takes only chunks all level at one height, and sketches nothing", () => {

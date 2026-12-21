@@ -67,10 +67,32 @@ function plan(definition: IVillageStructureDefinition, site: IVillageSite): IStr
 }
 
 /**
+ * How many cells into its chunk a village's footprint may start, along x
+ * or z: anywhere in it, unless the village must keep within `span` cells
+ * of the chunk's own start — then only so far in that the widest a village
+ * of its kind grows still ends inside them (in the chunk's first cell at
+ * least: a kind wider than its span cannot be held to it).
+ */
+export function villageSiteStartRange(
+  definition: IVillageStructureDefinition,
+  chunk_size: number,
+  span?: number,
+): number {
+  if (span === undefined) {
+    return chunk_size;
+  }
+  const widest = villageMaxReach(definition) * 2 + 1;
+  return Math.min(chunk_size, Math.max(1, span - widest + 1));
+}
+
+/**
  * The village a chunk would build, footprint starting inside it, or null
  * when the land will not take one: a chunk it covers unbuildable, or its
  * ground too low, too steep or rising too far for it to follow (on
  * terraced land: not all level). Its square lies at the land's level there.
+ * With a `span`, all of its footprint lies within that many cells of the
+ * chunk's start, either way — what keeps it off whatever the chunks beyond
+ * build (see `villageSiteStartRange`).
  */
 export function planVillageSite(
   definition: IVillageStructureDefinition,
@@ -79,13 +101,15 @@ export function planVillageSite(
   chunk_y: number,
   chunk_size: number,
   land: TVillageLand,
+  span?: number,
 ): IStructurePlan | null {
   const seed = villageSiteSeed(world_seed, chunk_x, chunk_y);
   const layout = rollVillageLayout(definition.structure_id, definition.village, seed);
   const random = createSeededRandom(hashLatticeSeed(seed, 1, VILLAGE_SITE_SEED_SALT));
   const reach = growRect(layout.bounds, VILLAGE_CLEARING_MARGIN);
-  const centre_x = chunk_x * chunk_size + Math.floor(random() * chunk_size) - reach.min_x;
-  const centre_z = chunk_y * chunk_size + Math.floor(random() * chunk_size) - reach.min_z;
+  const start_range = villageSiteStartRange(definition, chunk_size, span);
+  const centre_x = chunk_x * chunk_size + Math.floor(random() * start_range) - reach.min_x;
+  const centre_z = chunk_y * chunk_size + Math.floor(random() * start_range) - reach.min_z;
   const footprint = translateRect(reach, centre_x, centre_z);
   const chunks = chunksUnder(footprint, chunk_size);
   if (land.kind === "terraced") {

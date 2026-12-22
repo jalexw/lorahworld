@@ -40,6 +40,11 @@ export interface IFieldstoneLayer {
   readonly tones: readonly RGB[];
   /** How wide the mortar runs between two stones, in pixels. */
   readonly mortar_width: number;
+  /**
+   * How rounded the stones stand, from 0 (worn flat) to 1 (a full round, the
+   * default): how far a stone's rim falls into shadow and its lit side shines.
+   */
+  readonly relief?: number;
 }
 
 /** Where a pixel falls in a course of bricks. */
@@ -197,6 +202,7 @@ export function applyFieldstoneLayer(
     -1,
     Math.min(1, -(texel.offset[0] + texel.offset[1]) / (cell_size * 0.7)),
   );
-  const factor: number = (0.66 + 0.34 * Math.sqrt(rim) + 0.14 * light) * grain;
+  const relief: number = layer.relief ?? 1;
+  const factor: number = (1 + relief * (0.34 * (Math.sqrt(rim) - 1) + 0.14 * light)) * grain;
   return scale(tone, factor);
 }

@@ -16,10 +16,15 @@ import { hashStringToSeed } from "@/Terrain/ChunkTerrainGenerator/noise";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import { getStructureDefinition, structureFootprint, type IStructurePlan } from "@/Structures";
 import type { IVillageStructureDefinition } from "@/Structures/StructureType";
-import { villageMaxReach } from "@/Villages/village-site";
+import { villageClearing, villageMaxReach } from "@/Villages/village-site";
 import type { IVillageRect } from "@/Villages/village-rect";
 
-/** A village planned in a world: its plan, its kind, and its footprint. */
+/**
+ * A village planned in a world: its plan, its kind, and the ground it
+ * stands on — its clearing (all it builds and a margin round it), not the
+ * whole square its kind may sprawl over: the woods at that square's
+ * corners are no part of the village.
+ */
 export interface IWorldVillage {
   readonly plan: IStructurePlan & { readonly village: NonNullable<IStructurePlan["village"]> };
   readonly definition: IVillageStructureDefinition;
@@ -38,7 +43,7 @@ function widestRolledVillage(): number {
   return villageMaxReach(getStructureDefinition("village") as IVillageStructureDefinition) * 2 + 1;
 }
 
-/** Every village whose footprint comes within `radius` of world point (x, z). */
+/** Every village whose ground comes within `radius` of world point (x, z). */
 export function listVillagesNear(
   state: Pick<ILorahworldServerGameState, "world" | "terrain_generator">,
   config: LorahworldServerConfig,
@@ -73,7 +78,11 @@ export function listVillagesNear(
       if (definition.layout !== "village" || !plan.village) {
         continue;
       }
-      const footprint = structureFootprint(plan);
+      // The square it may sprawl over first: only a village that near is laid out
+      if (distanceToVillage(structureFootprint(plan), x, z) > radius) {
+        continue;
+      }
+      const footprint = villageClearing(definition, plan.village);
       if (distanceToVillage(footprint, x, z) <= radius) {
         found.push({ plan: plan as IWorldVillage["plan"], definition, footprint });
       }

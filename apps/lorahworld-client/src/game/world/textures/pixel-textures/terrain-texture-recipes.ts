@@ -132,6 +132,41 @@ export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe>
       { shape: GRASS_TUFT, color: [140, 160, 76], accent: [110, 130, 60], cell: 16, chance: 0.3 },
     ],
   },
+  // A town's paving: rounded stones worn nearly flat, two to a block,
+  // in warm greys a shade apart — here and there a sandy one, or one gone
+  // green with moss — bedded in darker joints. Browner and flatter than the
+  // cobblestone block's fieldstones, so a street never reads as a wall
+  // laid on its side.
+  COBBLESTONE: {
+    seed: 0xc0bb,
+    base: [166, 156, 142],
+    contrast: 0.05,
+    flecks: [
+      { chance: 0.05, color: [190, 180, 164] }, // worn, pale grit
+      { chance: 0.04, color: [136, 128, 118] }, // pits
+    ],
+    fieldstones: {
+      mortar: [135, 126, 114],
+      cells: 8,
+      tones: [
+        [178, 168, 154],
+        [166, 157, 144],
+        [154, 146, 136],
+        [172, 164, 154],
+        [160, 152, 144],
+        [182, 174, 162],
+        [150, 143, 135],
+        [170, 158, 142],
+        [174, 166, 156],
+        [158, 148, 134],
+        [182, 166, 140], // a sandy one
+        [148, 152, 128], // a mossy one
+      ],
+      mortar_width: 1,
+      relief: 0.6,
+    },
+    softness: 0.55,
+  },
 };
 
 export function renderTerrainTexture(terrain_type: TerrainType): IPixelImage {

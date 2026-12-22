@@ -227,6 +227,11 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   // A bed comes away whole (and whoever slept in it wakes at the world's
   // spawn until they make another theirs)
   BED: [{ item_type_id: "bed", chance: 1 }],
+  // The yard blocks come away whole: a hedge lifts with its roots (no
+  // sticks, unlike a canopy's leaves)
+  HEDGE: [{ item_type_id: "hedge", chance: 1 }],
+  CRATE: [{ item_type_id: "crate", chance: 1 }],
+  WOODPILE: [{ item_type_id: "woodpile", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

@@ -37,7 +37,7 @@ export const CROW: IBirdKindDefinition = {
     agility: 0.9,
   },
   flock_size: [5, 10],
-  grounds: { DIRT: 3, STONE: 1.5, SNOW: 1, GRAVEL: 0.5 },
+  grounds: { DIRT: 3, STONE: 1.5, SNOW: 1, GRAVEL: 0.5, COBBLESTONE: 0.5 },
   perches: true,
   roosts: true,
 };

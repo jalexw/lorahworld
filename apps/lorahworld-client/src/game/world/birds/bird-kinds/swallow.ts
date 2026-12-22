@@ -36,7 +36,7 @@ export const SWALLOW: IBirdKindDefinition = {
     agility: 2.2,
   },
   flock_size: [6, 14],
-  grounds: { GRASS: 2, DRY_GRASS: 3 },
+  grounds: { GRASS: 2, DRY_GRASS: 3, COBBLESTONE: 1 },
   perches: false,
   roosts: false,
 };

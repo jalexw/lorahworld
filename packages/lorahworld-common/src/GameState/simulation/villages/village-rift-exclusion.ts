@@ -2,14 +2,15 @@
 //
 // No rift ever tears open inside a village (or the spawn town): the ground
 // a rift's arch, its approaches and its arrival spot would take is refused
-// anywhere within a village's footprint or VILLAGE_RIFT_MARGIN cells of it
-// — for the random rifts and an admin's `/rift` alike.
+// anywhere on the ground a village is built on (its clearing) or within
+// VILLAGE_RIFT_MARGIN cells of it — for the random rifts and an admin's
+// `/rift` alike.
 
 import type { ILorahworldServerGameState } from "../../game-state-schema";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import { listVillagesNear, distanceToVillage } from "./world-villages";
 
-/** How far beyond a village's footprint the rifts keep. */
+/** How far beyond the ground a village is built on the rifts keep. */
 export const VILLAGE_RIFT_MARGIN = 4 as const satisfies number;
 
 /** Whether a column may hold part of a rift; true everywhere for a world with no villages. */

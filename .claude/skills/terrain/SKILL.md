@@ -1,6 +1,6 @@
 ---
 name: terrain
-description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces, and smooth heightfield tiles with water — shallow or deep, frozen in the cold), the chunk terrain generator registry (flat_v1, hills_v1, the terraced biome_v1 and the default, smooth biome_v2 with biomes — the autumn forest among them —, rolling hills and mountain crags, seas and lakes, the starting lands, levelled structure clearings, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, the smooth terrain mesh and the water shader, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, smooth or curved ground, hills or hilly terrain, heightfields, bumps or steps between chunks, water, seas, lakes, shallow or deep water, ice, the shoreline, waves, the water shader, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
+description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces, and smooth heightfield tiles with water — shallow or deep, frozen in the cold), the chunk terrain generator registry (flat_v1, hills_v1, the terraced biome_v1 and the default, smooth biome_v2 with biomes — the autumn forest among them —, rolling hills and mountain crags, seas and lakes, the starting lands, levelled structure clearings, village ground that follows the land, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, the smooth terrain mesh and the water shader, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, smooth or curved ground, hills or hilly terrain, heightfields, bumps or steps between chunks, water, seas, lakes, shallow or deep water, ice, the shoreline, waves, the water shader, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
 ---
 
 # Terrain
@@ -11,7 +11,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 
 | File | Role |
 | --- | --- |
-| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces), `heightfield` (smooth ground with its `water` — see "Smooth ground and water" below); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
+| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces), `heightfield` (smooth ground with its `water` — see "Smooth ground and water" below); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves), and `COBBLESTONE` (paving — ground, not the block of the same name: the villages' decor lays it, the town's square and inner roads above all). `TERRAIN_TYPES` is append only: a heightfield's columns store indices into it. Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
 | `TerrainGeometry.ts` | Surface-height / corner math, `terrainSurfaceTypeAt` (per column on a heightfield), `terrainWaterLevelAt`, and the ground height sampler — `TerrainHeightIndex.sample`, and `sampleWater` for the open water over a point (ramps are walkable, cliffs act as walls). |
 | `heightfield/` | The smooth tile: its vertex grid and bilinear ground (`heightfield-grid.ts`), its water and ice (`heightfield-water.ts`), what each block column shows and whether things rest on it (`heightfield-cells.ts`), the per-column surface patches and ice exceptions where biomes meet (`heightfield-column-mix.ts`), and `createHeightfieldTerrain` (`heightfield-build.ts`). Re-exported by the `Terrain` barrel. |
 | `resting-cell.ts` | `terrainRestingCellY`: the lattice cell something set down on a block column rests in (flat ground at a whole block, or a dry, level heightfield column) — tilling, the Flower Field spell and rift placement read it. |
@@ -281,7 +281,11 @@ after such a change.
    function in `noise-fields.ts` (its own seed offset and octaves in
    `constants.ts`) and a band function in `climate.ts`.
 3. A new surface terrain type needs `TERRAIN_TYPES`, a recipe in the
-   client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`.
+   client's `pixel-textures.ts` and a swatch in `terrain-colors.ts` —
+   appended last — and its place in the client's other per-type tables: how
+   it wets (`terrain-weather-shading.ts`), the light it throws back
+   (`hemisphere-light.ts`), its footsteps (`footstep-surfaces.ts`) and the
+   birds that land on it (`bird-kinds/`).
 4. `BiomesTerrainGenerator.test.ts` requires every biome to appear within
    a hundred chunks of spawn, every wooded biome to grow its trees, every
    tree kind and variant to grow somewhere, and every boulder kind to be
@@ -379,9 +383,8 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   and stony shores always, land everywhere but the autumnal fringe).
 - **Spawn plaza and starting lands** (the plaza — `SPAWN_PLAZA_CHUNK_RADIUS`
   4, shared with biome_v1 and hills_v1 — is the spawn town's ground, see
-  `villages-and-quests`; villages elsewhere have the hills give way and their
-  footprint levelled, `village-levelling.ts`, with their gravel and dirt
-  laid over the surface patches, `village-surfaces.ts`): the plaza is level ground at the
+  `villages-and-quests`, which on this generator sprawls on past it over the
+  starting lands): the plaza is level ground at the
   natural height of the land around it, to a whole block and never below
   `SPAWN_PLAZA_MIN_HEIGHT` (`spawnPlazaHeight`, memoized per seed) — a
   terrace among the hills, not a pit — blending out over
@@ -404,6 +407,19 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   `CASTLE_HILL_MARGIN` beyond, rising back over `CASTLE_HILL_FADE`; every
   tile asks `castlesAround` for its 3 × 3 neighbourhood's castles), so hill
   country doesn't leave a castle unbuildable or its walls buried.
+- **Village ground**: a village (and the town) is not levelled but follows
+  its land — a flat pad under each building, slopes of at most half a block
+  a cell between; how it is worked out is the `villages-and-quests` skill's
+  "Elevation". Here, the hills under it only partly give way
+  (`village-hills.ts`, `VILLAGE_HILL_SCALE`, back to all of themselves
+  `VILLAGE_HILL_FADE` past its footprint), every vertex on its footprint
+  takes the village's own height, blending into the land over
+  `VILLAGE_LEVEL_BLEND` beyond (`village-levelling.ts`, `villagesAround` the
+  tile's 3 × 3 neighbourhood), its cobbles, gravel and dirt are laid over the
+  surface patches (`village-surfaces.ts`), and `village-land.ts` says which land may
+  hold one. No wild tree grows on the ground it built on: the trees there are
+  its own decor, built from the same `tree-shapes` variants. On the town's part of the plaza only the square is sure to be
+  dead level.
 - **Tile** (`chunk-tile.ts`, `describeSmoothBiomeChunkTile`, memoized): the
   heights, the water and the biome's surface (`smoothBiomeSurfaceType` in
   `biome.ts`: the sea bed is sand, land rising from a frozen sea snow),
@@ -581,7 +597,9 @@ layer's `chance`, so tufts, pebbles and fallen leaves spread evenly without
 clumping and tile at the edge; and every texture ends with a
 **softening pass** (`surface-softening.ts`): each pixel drawn
 `softness` (default `DEFAULT_SURFACE_SOFTNESS`, 0.5) of the way towards a
-wrapping 3×3 Gaussian blur of its neighbours. The texels stay crisp squares
+wrapping 3×3 Gaussian blur of its neighbours. The `fieldstones` layer's optional
+`relief` is how rounded its stones stand: 1 by default, less for the
+cobblestone paving, worn flat. The texels stay crisp squares
 on screen; the colours between them soften. `pixel-textures.test.ts`
 measures the ground's harshness (the mean colour step between neighbouring
 pixels) and holds every terrain type under a bound and below its own

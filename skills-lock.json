@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "bump-package-version": {
+      "source": "schemavaults/dbh",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/bump-package-version/SKILL.md",
+      "computedHash": "381a44c35975fee52d9bbb74324d8deaff2bfb3ba2840878d21c86eff9268478"
+    },
     "database-migrations": {
       "source": "schemavaults/dbh",
       "sourceType": "github",

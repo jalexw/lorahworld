@@ -1,145 +1,257 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { blockCellKey } from "@/Blocks/Block";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
-import { TOWN, VILLAGE } from "@/Structures";
-import type { IVillageStructureDefinition } from "@/Structures/StructureType";
 import {
+  VILLAGE_BACK_LOT_CLEARANCE,
+  cellDistanceToRect,
+  growRect,
+  nearestVillageRoad,
   planVillageLayout,
-  villageBlocks,
-  villageBuildingFrontPost,
-  villageBuildingRect,
-  villageFrontDirection,
-  villageSiteFootprint,
   rectContainsCell,
   rectsOverlap,
+  villageBuildingFrontPost,
+  villageBuildingRect,
+  villageDoorstep,
+  villageLayoutPads,
+  villageSiteFootprint,
+  villageStreetRun,
   type IVillageLayout,
+  type IVillageRect,
 } from ".";
+import {
+  VILLAGE_TEST_KINDS,
+  VILLAGE_TEST_TIMEOUT_MS,
+  villageTestBlocks,
+  villageTestLayouts,
+  type IVillageTestLayout,
+} from "@/tests/village-test-layouts";
 
-const SEEDS: readonly number[] = Array.from({ length: 40 }, (_, i) => (i + 1) * 104_729);
-const KINDS: readonly IVillageStructureDefinition[] = [VILLAGE, TOWN].map((definition) => {
-  if (definition.layout !== "village") throw new Error("not a village");
-  return definition;
-});
+// Every test here walks a hundred and twenty villages and towns
+setDefaultTimeout(VILLAGE_TEST_TIMEOUT_MS);
 
-function forEachLayout(visit: (definition: IVillageStructureDefinition, layout: IVillageLayout, seed: number) => void) {
-  for (const definition of KINDS) {
-    for (const seed of SEEDS) {
-      visit(definition, planVillageLayout(definition.village, seed), seed);
-    }
-  }
+function forEachLayout(visit: (tested: IVillageTestLayout) => void) {
+  villageTestLayouts().forEach(visit);
 }
 
+const isWithin = (outer: IVillageRect, inner: IVillageRect): boolean =>
+  inner.min_x >= outer.min_x && inner.max_x <= outer.max_x && inner.min_z >= outer.min_z && inner.max_z <= outer.max_z;
+const lotsOf = (layout: IVillageLayout) => [...layout.buildings, ...layout.plots];
+
+/** The middle value of some numbers. */
+const median = (values: number[]): number => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+
 describe("a village's layout", () => {
-  test("is the same for the same seed", () => {
-    for (const definition of KINDS) {
-      expect(planVillageLayout(definition.village, 99)).toEqual(planVillageLayout(definition.village, 99));
+  test("is the same for the same seed and extent", () => {
+    for (const definition of VILLAGE_TEST_KINDS) {
+      for (const extent of [undefined, 26]) {
+        expect(planVillageLayout(definition.village, 99, extent)).toEqual(planVillageLayout(definition.village, 99, extent));
+      }
     }
   });
 
-  test("keeps every building inside its reach, out of the square and the roads, and apart from the others", () => {
-    forEachLayout((definition, layout) => {
-      const limit = definition.village.max_extent;
-      const rects = layout.buildings.map(villageBuildingRect);
+  test("keeps all of it inside its extent, every lot off the square, the streets and the trails, and apart from the others", () => {
+    forEachLayout(({ definition, layout, max_extent }) => {
+      const limit = max_extent ?? definition.village.max_extent;
+      expect(isWithin({ min_x: -limit, min_z: -limit, max_x: limit, max_z: limit }, layout.bounds)).toBe(true);
+      const open = [layout.square, ...layout.roads.map((road) => road.rect), ...layout.trails.map((trail) => trail.rect)];
+      const rects = lotsOf(layout).map(villageBuildingRect);
       rects.forEach((rect, i) => {
-        expect(rect.min_x).toBeGreaterThanOrEqual(-limit);
-        expect(rect.max_x).toBeLessThanOrEqual(limit);
-        expect(rect.min_z).toBeGreaterThanOrEqual(-limit);
-        expect(rect.max_z).toBeLessThanOrEqual(limit);
-        expect(rectsOverlap(rect, layout.square)).toBe(false);
-        for (const road of layout.roads) {
-          expect(rectsOverlap(rect, road.rect)).toBe(false);
-        }
-        for (const other of rects.slice(i + 1)) {
-          expect(rectsOverlap(rect, other, 1)).toBe(false);
-        }
+        expect(isWithin(layout.bounds, growRect(rect, 1))).toBe(true);
+        expect(open.some((ground) => rectsOverlap(rect, ground, 1))).toBe(false);
+        expect(rects.slice(i + 1).some((other) => rectsOverlap(rect, other, 1))).toBe(false);
       });
-      expect(layout.buildings.length).toBeLessThanOrEqual(definition.village.max_buildings);
     });
   });
 
-  test("faces every building's door onto the square or a road, a cell away", () => {
-    forEachLayout((_definition, layout) => {
-      const open = [layout.square, ...layout.roads.map((road) => road.rect)];
-      for (const building of layout.buildings) {
-        const rect = villageBuildingRect(building);
-        const [dx, dz] = villageFrontDirection(building.rotation);
-        // Its door, on its front's middle line; two cells out from its front lies the square or a road
-        const [x, z] =
-          dz !== 0
-            ? [building.x, (dz > 0 ? rect.max_z : rect.min_z) + 2 * dz]
-            : [(dx > 0 ? rect.max_x : rect.min_x) + 2 * dx, building.z];
-        expect(open.some((open_rect) => rectContainsCell(open_rect, x, z))).toBe(true);
+  test("joins every door to the square, a street or a trail by a footpath nothing stands on", () => {
+    forEachLayout(({ layout }) => {
+      const trails = new Set(layout.trails.flatMap((trail) => trail.cells).map(([x, z]) => `${x},${z}`));
+      const isOpen = (x: number, z: number): boolean =>
+        [layout.square, ...layout.roads.map((road) => road.rect)].some((rect) => rectContainsCell(rect, x, z)) ||
+        trails.has(`${x},${z}`);
+      const rects = lotsOf(layout).map(villageBuildingRect);
+      for (const lot of lotsOf(layout)) {
+        const step = villageDoorstep(lot);
+        expect(lot.path[0]).toEqual([step.x, step.z]);
+        const leads_there = lot.path.every(([x, z], i) => {
+          const next = lot.path[i + 1];
+          return next
+            ? Math.abs(next[0] - x) + Math.abs(next[1] - z) === 1
+            : ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const).some(([dx, dz]) => isOpen(x + dx, z + dz));
+        });
+        expect(leads_there).toBe(true);
+        expect(lot.path.some(([x, z]) => rects.some((rect) => rectContainsCell(rect, x, z)))).toBe(false);
         // ...and the spot a villager stands on before it is just in front of it
-        const post = villageBuildingFrontPost(building);
-        expect(rectContainsCell(rect, post.x - dx, post.z - dz)).toBe(true);
+        const post = villageBuildingFrontPost(lot);
+        expect(rectContainsCell(villageBuildingRect(lot), post.x - step.dx, post.z - step.dz)).toBe(true);
       }
     });
   });
 
-  test("stands its stalls in the square facing in, and its centrepiece there too", () => {
-    forEachLayout((_definition, layout) => {
-      for (const stall of [layout.centrepiece, ...layout.stalls]) {
-        const rect = villageBuildingRect(stall);
-        expect(rect.min_x).toBeGreaterThanOrEqual(layout.square.min_x);
-        expect(rect.max_x).toBeLessThanOrEqual(layout.square.max_x);
-        expect(rect.min_z).toBeGreaterThanOrEqual(layout.square.min_z);
-        expect(rect.max_z).toBeLessThanOrEqual(layout.square.max_z);
-      }
+  test("sets its farm plots two cells clear of everything else", () => {
+    forEachLayout(({ layout }) => {
+      layout.plots.forEach((plot, i) => {
+        const rect = villageBuildingRect(plot);
+        const others = [
+          layout.square,
+          ...[...layout.roads, ...layout.trails].map((street) => street.rect),
+          ...[...layout.buildings, ...layout.plots.slice(i + 1)].map(villageBuildingRect),
+        ];
+        expect(others.some((other) => rectsOverlap(rect, other, VILLAGE_BACK_LOT_CLEARANCE.plot))).toBe(false);
+      });
     });
   });
 
-  test("always has its elder, and the town every kind of villager and every landmark", () => {
-    forEachLayout((definition, layout) => {
-      expect(layout.residents.map((resident) => resident.npc_type_id)).toContain("village_elder");
-      const kinds = new Set(layout.residents.map((resident) => resident.npc_type_id));
-      expect(kinds.size).toBe(layout.residents.length);
+  test("branches its lanes off other streets, room for a lot between them", () => {
+    forEachLayout(({ definition, layout }) => {
+      const { lanes } = definition.village;
+      layout.roads.forEach((road, i) => {
+        const others = layout.roads.filter((other) => other !== road);
+        expect(others.some((other) => rectsOverlap(other.rect, road.rect))).toBe(false);
+        expect(rectsOverlap(layout.square, road.rect)).toBe(false);
+        if (road.kind === "main") {
+          expect(i).toBeLessThan(4);
+          return;
+        }
+        // Its first cells touch the street it leaves
+        expect(others.some((other) => rectsOverlap(other.rect, road.rect, 1))).toBe(true);
+        const { axis, low, high } = villageStreetRun(road);
+        expect(high - low + 1).toBe(lanes.width);
+        const spaced = growRect(road.rect, lanes.spacing);
+        const beside = axis === "x" ? { ...spaced, min_x: road.rect.min_x, max_x: road.rect.max_x } : { ...spaced, min_z: road.rect.min_z, max_z: road.rect.max_z };
+        expect(rectsOverlap(layout.square, beside)).toBe(false);
+        expect(others.some((other) => villageStreetRun(other).axis === axis && rectsOverlap(other.rect, beside))).toBe(false);
+      });
+    });
+  });
+
+  test("is as large as its kind, dense in the middle and loose at the edge", () => {
+    const of = (id: string) =>
+      villageTestLayouts()
+        .filter(({ definition, max_extent }) => definition.structure_id === id && max_extent === undefined)
+        .map(({ layout }) => layout);
+    const villages = of("village");
+    const towns = of("town");
+    expect(median(villages.map((layout) => layout.buildings.length))).toBeGreaterThanOrEqual(12);
+    expect(median(towns.map((layout) => layout.buildings.length))).toBeGreaterThanOrEqual(45);
+    for (const layout of villages) {
+      expect(layout.buildings.length).toBeGreaterThanOrEqual(8);
+      expect(layout.plots.length).toBeGreaterThanOrEqual(2);
+    }
+    for (const layout of towns) {
+      expect(layout.buildings.length).toBeGreaterThanOrEqual(38);
+      expect(layout.plots.length).toBeGreaterThanOrEqual(4);
+      expect(layout.stalls.length).toBeGreaterThanOrEqual(4);
+      expect(layout.roads.filter((road) => road.kind === "lane").length).toBeGreaterThanOrEqual(4);
+      expect(layout.buildings.every((lot) => lot.zone !== "core" || lot.setback === 0)).toBe(true);
+    }
+    expect(towns.some((layout) => layout.buildings.some((lot) => lot.zone === "outer" && lot.setback > 0))).toBe(true);
+  });
+
+  test("builds mostly the houses of its style", () => {
+    const share = (style_id: string, prefabs: readonly string[]): number => {
+      const houses = ["cottage", "thatched_cottage", "log_cabin", "stone_house", "brick_house"];
+      const built = villageTestLayouts()
+        .filter(({ layout }) => layout.style.style_id === style_id)
+        .flatMap(({ layout }) => layout.buildings.map(({ prefab_id }) => prefab_id))
+        .filter((prefab_id) => houses.includes(prefab_id));
+      return built.filter((prefab_id) => prefabs.includes(prefab_id)).length / built.length;
+    };
+    expect(share("thatch_and_plaster", ["thatched_cottage", "cottage"])).toBeGreaterThan(0.75);
+    expect(share("stone_and_brick", ["stone_house", "brick_house"])).toBeGreaterThan(0.7);
+    expect(share("timber_and_log", ["log_cabin", "cottage"])).toBeGreaterThan(0.75);
+  });
+
+  test("stands its stalls in the square, and its centrepiece where the spec puts it", () => {
+    forEachLayout(({ definition, layout }) => {
+      const standing = [layout.centrepiece, ...layout.stalls].map(villageBuildingRect);
+      standing.forEach((rect, i) => {
+        expect(isWithin(layout.square, rect)).toBe(true);
+        expect(standing.slice(i + 1).some((other) => rectsOverlap(rect, other))).toBe(false);
+      });
+      expect([layout.centrepiece.x, layout.centrepiece.z]).toEqual([...definition.village.centrepiece_offset]);
+    });
+  });
+
+  test("always has its elder, and the town every kind of villager and every landmark — all but one at the most on its plaza alone", () => {
+    forEachLayout(({ definition, layout, max_extent }) => {
+      const kinds = layout.residents.map((resident) => resident.npc_type_id);
+      expect(kinds).toContain("village_elder");
+      expect(new Set(kinds).size).toBe(kinds.length);
       if (definition.structure_id === "town") {
         expect([...kinds].sort()).toEqual(definition.village.residents.map((r) => r.npc_type_id).sort());
         const built = new Set(layout.buildings.map((building) => building.prefab_id));
-        for (const landmark of definition.village.landmarks) {
-          expect(built.has(landmark)).toBe(true);
-        }
-        expect(layout.buildings.length).toBeGreaterThanOrEqual(12);
-      } else {
-        expect(layout.buildings.length).toBeGreaterThanOrEqual(3);
+        const missing = definition.village.landmarks.filter(({ prefab_id }) => !built.has(prefab_id));
+        // The town hall is wider than the streets of a town held to its plaza always have room for
+        expect(missing.length).toBeLessThanOrEqual(max_extent === undefined ? 0 : 1);
       }
     });
   });
 
-  test("keeps its villagers, lamp posts and the town's spawn ground clear of every block", () => {
-    forEachLayout((definition, layout, seed) => {
-      const site = { seed, centre_x: 0, centre_z: 0, floor_y: 0 };
-      const blocks = villageBlocks(definition, site);
-      const solid = new Set(
-        blocks.filter((block) => getBlockTypeDefinition(block.block_type).solid).map((block) => blockCellKey(...block.position)),
-      );
-      for (const resident of layout.residents) {
-        for (let up = 0; up < 3; up++) {
-          expect(solid.has(blockCellKey(resident.x, up, resident.z))).toBe(false);
-        }
-      }
-      const clear = definition.village.keep_clear;
-      if (clear) {
-        for (const block of blocks) {
-          expect(rectContainsCell(clear, block.position[0], block.position[2])).toBe(false);
-        }
-        for (const resident of layout.residents) {
-          expect(rectContainsCell(clear, resident.x, resident.z)).toBe(false);
-        }
-      }
-      // Every block inside the footprint, each cell once
+  test("asks for level ground under its square, its buildings and its plots", () => {
+    forEachLayout(({ layout }) => {
+      const pads = villageLayoutPads(layout);
+      expect(pads[0]!.rect).toEqual(layout.square);
+      expect(pads.slice(1).map((pad) => pad.building)).toEqual(lotsOf(layout));
+    });
+  });
+
+  test("is laid out in a moment", () => {
+    const [, town] = VILLAGE_TEST_KINDS;
+    const times = Array.from({ length: 30 }, (_, seed) => {
+      const start = performance.now();
+      planVillageLayout(town!.village, seed);
+      return performance.now() - start;
+    });
+    // Tens of milliseconds at most; the bound leaves room for a busy machine
+    expect(median(times)).toBeLessThan(100);
+  });
+});
+
+describe("a village's blocks", () => {
+  test("lie in its footprint, each cell once, its villagers' spots, streets and footpaths clear", () => {
+    forEachLayout((tested) => {
+      const { definition, layout, seed, site } = tested;
+      const blocks = villageTestBlocks(tested);
       const footprint = villageSiteFootprint(definition, site);
       const cells = new Set<string>();
+      const solid = new Set<string>();
+      const clear = definition.village.keep_clear;
       for (const block of blocks) {
-        expect(rectContainsCell(footprint, block.position[0], block.position[2])).toBe(true);
+        const [x, , z] = block.position;
         const key = blockCellKey(...block.position);
-        expect(cells.has(key)).toBe(false);
+        if (!rectContainsCell(footprint, x, z) || cells.has(key) || (clear && rectContainsCell(clear, x, z))) {
+          throw new Error(`${block.block_type} out of place at ${key} (seed ${seed})`);
+        }
         cells.add(key);
+        if (getBlockTypeDefinition(block.block_type).solid) {
+          solid.add(key);
+        }
       }
-      // A lamp on every lamp post
+      const isClear = (x: number, z: number): boolean => [0, 1, 2].every((up) => !solid.has(blockCellKey(x, up, z)));
+      for (const resident of layout.residents) {
+        expect(isClear(resident.x, resident.z)).toBe(true);
+        expect(clear !== undefined && rectContainsCell(clear, resident.x, resident.z)).toBe(false);
+      }
+      expect(lotsOf(layout).flatMap((lot) => lot.path).every(([x, z]) => isClear(x, z))).toBe(true);
+    });
+  });
+
+  test("put a lantern on every lamp post, along the lanes as along the roads", () => {
+    forEachLayout((tested) => {
+      const { layout } = tested;
+      const blocks = villageTestBlocks(tested);
+      const lanterns = new Set(
+        blocks.filter(({ block_type }) => block_type === "LANTERN").map(({ position: [x, , z] }) => `${x},${z}`),
+      );
       for (const [x, z] of layout.lamp_posts) {
-        expect(blocks.some((block) => block.block_type === "LANTERN" && block.position[0] === x && block.position[2] === z)).toBe(true);
+        expect(lanterns.has(`${x},${z}`)).toBe(true);
+        expect(cellDistanceToRect(layout.square, x, z) === 0 || nearestVillageRoad(layout, x, z)?.distance === 1).toBe(true);
       }
     });
+    const lit = villageTestLayouts().filter(({ layout }) =>
+      layout.lamp_posts.some(([x, z]) => nearestVillageRoad(layout, x, z)?.road.kind === "lane"),
+    );
+    expect(lit.length).toBeGreaterThan(villageTestLayouts().length / 2);
   });
 });

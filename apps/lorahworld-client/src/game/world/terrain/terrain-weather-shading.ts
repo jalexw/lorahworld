@@ -74,6 +74,7 @@ export const TERRAIN_WET_RESPONSE: Readonly<Record<TerrainType, number>> = {
   GRAVEL: 1,
   DRY_GRASS: 0.9,
   AUTUMN_GRASS: 1,
+  COBBLESTONE: 1,
 };
 
 /** The program cache key every patched terrain material shares. */

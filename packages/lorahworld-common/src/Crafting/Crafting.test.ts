@@ -141,6 +141,7 @@ describe("the crafting registries", () => {
   test("the lookups find what makes an item and what it goes into", () => {
     expect(listRecipesMaking("tree_stick").map((recipe) => recipe.recipe_id)).toEqual([
       "tree_sticks",
+      "woodpile_sticks",
     ]);
     // A birch log is "any log"
     expect(listRecipesUsing("birch_log").map((recipe) => recipe.recipe_id)).toContain("workbench");

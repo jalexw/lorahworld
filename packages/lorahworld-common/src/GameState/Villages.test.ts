@@ -34,7 +34,10 @@ function townBuilder(stream: boolean = true): LorahworldServerGameStateBuilder {
     dungeon_portals: "enabled",
   });
   if (stream) {
-    streamChunksAround(state, "biome_v2", [0, 0], 4);
+    // Every chunk of the town, and a chunk of the land beyond it
+    const { min_x, min_z, max_x, max_z } = structureFootprint(town);
+    const reach = Math.max(-min_x, -min_z, max_x, max_z);
+    streamChunksAround(state, "biome_v2", [0, 0], Math.ceil(reach / CHUNK_SIZE) + 1);
   }
   const builder = LorahworldServerGameStateBuilder.fromGameState({ state, config: MockServerConfig, logger });
   builder.joinGame(joinRequestFor(UID));
@@ -91,7 +94,8 @@ describe("rifts", () => {
     const state = builder.exportState();
     const footprint = structureFootprint(town);
     let rolls = 0;
-    // Stand at the town's edge, so half of every ring round the player lies inside it
+    // Stand at the town's edge, so half of every ring round the player lies inside it — and half on the land beyond
+    streamChunksAround(state, "biome_v2", [Math.floor(footprint.max_x / CHUNK_SIZE), 0], 5);
     state.player_positions[UID]!.position = [footprint.max_x - 2, town.anchor[1], 0.5];
     for (let attempt = 0; attempt < 40; attempt++) {
       let seed = attempt * 7919 + 1;

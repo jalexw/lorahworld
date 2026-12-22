@@ -80,8 +80,8 @@ export function generateBiomeChunkBlocks(
   // other's leaves so no trunk is left with a gap in it.
   const tree_blocks = new Map<BlockCellKey, WorldBlockDefinition>();
   const planted_trees: ITreePlan[] = [];
-  // A castle or a village keeps its whole footprint clear, canopies
-  // hanging in from outside included
+  // A castle keeps its whole footprint clear, a village all the ground it
+  // builds on — canopies hanging in from outside included
   const castles: IStructurePlan[] = structures.filter(isMultiChunkStructure);
   for (const plan of planChunkTrees(seed, chunk_x, chunk_y, chunk_size, ground)) {
     const tree = treeBlocks(plan);

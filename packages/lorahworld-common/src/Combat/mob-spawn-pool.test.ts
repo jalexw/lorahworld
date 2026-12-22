@@ -125,6 +125,8 @@ describe("mob spawn pool", () => {
       SAND: ["camel"],
       DRY_GRASS: ["camel"],
       AUTUMN_GRASS: ["turkey"],
+      // A paved street is no animal's own ground — no penguins, as on gravel
+      COBBLESTONE: [],
     };
     for (const [ground, own] of Object.entries(expected)) {
       expect(ids(filterMobsSpawningOnTerrain(daylight, ground as never))).toEqual(

@@ -73,7 +73,8 @@
  * (grouped in `dress-item-types.ts`: tutus, ruffles, sundresses, tea and
  * party dresses, gowns and printed cloth) and the hair accessories (grouped
  * in `hair-accessory-item-types.ts`: a headband, bows, a ribbon, a flower
- * crown, a tiara and a princess crown).
+ * crown, a tiara and a princess crown) — and the yard blocks (in
+ * `yard-item-types.ts`): the hedge, the crate and the woodpile.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -313,6 +314,10 @@ export const itemTypeIds = [
   "moonfish",
   "golden_carp",
   "grilled_fish",
+  // The yard blocks (see yard-item-types.ts)
+  "hedge",
+  "crate",
+  "woodpile",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

@@ -8,7 +8,8 @@
 // sandstone block its bedding on the sides and its smooth face on top. The
 // renderer draws such a block with one material per face group of the box
 // geometry (see `blocks/block-appearance.ts`), so the same block placed
-// any way up reads correctly. Every tree kind's log and canopy get their
+// any way up reads correctly. An orientable cube may give its front and back
+// an `end` face of their own (a woodpile's cut ends; its other sides are bark). Every tree kind's log and canopy get their
 // own recipes (in log-face-textures.ts and leaf-face-textures.ts), so a
 // taiga reads dark and needled and a cherry grove pink from a distance.
 // The painted blocks go further: furniture drawn over their ground
@@ -31,6 +32,7 @@ import { MASONRY_FACE_TEXTURE_RECIPES } from "./masonry-face-textures";
 import { COTTAGE_FACE_TEXTURE_RECIPES } from "./cottage-face-textures";
 import { VILLAGE_FACE_TEXTURE_RECIPES } from "./village-face-textures";
 import { FORTRESS_FACE_TEXTURE_RECIPES } from "./fortress-face-textures";
+import { YARD_FACE_TEXTURE_RECIPES } from "./yard-face-textures";
 import { renderPaintedBlockFace } from "./painted-block-face";
 import {
   PAINTED_BLOCK_FACES,
@@ -38,15 +40,20 @@ import {
   isPaintedBlockType,
 } from "./painted-block-faces";
 
-/** The faces of a cube block that can carry their own texture. */
-export const BLOCK_FACES = ["side", "top", "bottom"] as const;
+/**
+ * The faces of a cube block that can carry their own texture: `end` is its
+ * front and back — the side it faces and the one behind — and `side` the
+ * other two (all four, for a block with no `end` of its own).
+ */
+export const BLOCK_FACES = ["side", "top", "bottom", "end"] as const;
 export type BlockFace = (typeof BLOCK_FACES)[number];
 
-/** Per-face recipes; a missing `bottom` uses the `top` recipe. */
+/** Per-face recipes; a missing `bottom` uses the `top` recipe, a missing `end` the `side`. */
 export interface IBlockFaceTextureRecipes {
   readonly side: ISurfaceTextureRecipe;
   readonly top: ISurfaceTextureRecipe;
   readonly bottom?: ISurfaceTextureRecipe;
+  readonly end?: ISurfaceTextureRecipe;
 }
 
 export type BlockFaceTextureRecipe =
@@ -110,7 +117,7 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   ...Object.fromEntries(
     Object.entries(PAINTED_BLOCK_FACES).map(([block_type, faces]) => [
       block_type,
-      { side: faces.side.recipe, top: faces.top.recipe, bottom: faces.bottom.recipe },
+      { side: faces.side.recipe, top: faces.top.recipe, bottom: faces.bottom.recipe, end: faces.end?.recipe },
     ]),
   ),
   // Cherry and birch planks (cottage-face-textures.ts).
@@ -119,6 +126,8 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   ...VILLAGE_FACE_TEXTURE_RECIPES,
   // Mossy and cracked stone bricks (fortress-face-textures.ts).
   ...FORTRESS_FACE_TEXTURE_RECIPES,
+  // The hedge (yard-face-textures.ts).
+  ...YARD_FACE_TEXTURE_RECIPES,
   // Mossy stone: the stone's grey, green moss speckled over it and
   // creeping along its seams.
   MOSSY_STONE: {
@@ -219,6 +228,12 @@ export function hasPerFaceTextures(block_type: BlockType): boolean {
   return recipe !== undefined && isPerFaceRecipe(recipe);
 }
 
+/** Whether a block's front and back look unlike its other two sides (a woodpile). */
+export function hasEndFaceTexture(block_type: BlockType): boolean {
+  const recipe = BLOCK_FACE_TEXTURE_RECIPES[block_type];
+  return recipe !== undefined && isPerFaceRecipe(recipe) && recipe.end !== undefined;
+}
+
 /** The recipe of one face of a cube block, or null for untextured cubes. */
 export function blockFaceTextureRecipe(
   block_type: BlockType,
@@ -238,6 +253,8 @@ export function blockFaceTextureRecipe(
       return recipe.top;
     case "bottom":
       return recipe.bottom ?? recipe.top;
+    case "end":
+      return recipe.end ?? recipe.side;
   }
 }
 
@@ -247,7 +264,8 @@ export function renderBlockFaceTexture(
   face: BlockFace = "side",
 ): IPixelImage | null {
   if (isPaintedBlockType(block_type)) {
-    return renderPaintedBlockFace(getPaintedBlockFaces(block_type)[face], BLOCK_FACE_TEXTURE_SIZE);
+    const faces = getPaintedBlockFaces(block_type);
+    return renderPaintedBlockFace(faces[face] ?? faces.side, BLOCK_FACE_TEXTURE_SIZE);
   }
   const recipe = blockFaceTextureRecipe(block_type, face);
   if (!recipe) {

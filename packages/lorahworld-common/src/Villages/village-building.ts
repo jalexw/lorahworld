@@ -6,7 +6,7 @@
 // spot just before its door, to one side, where a villager stands. Pure.
 
 import { getPrefabDefinition } from "@/Prefabs/prefabs/registry";
-import type { PrefabId, PrefabRotation } from "@/Prefabs/PrefabType";
+import { PREFAB_ROTATIONS, type PrefabId, type PrefabRotation } from "@/Prefabs/PrefabType";
 import type { IVillageRect } from "./village-rect";
 
 export interface IVillageBuilding {
@@ -18,18 +18,19 @@ export interface IVillageBuilding {
   readonly rotation: PrefabRotation;
 }
 
-const relativeRects = new Map<string, IVillageRect>();
+const relativeRects = new Map<PrefabId, readonly IVillageRect[]>();
 
 /** The cells a prefab claims about its anchor at a turn (cached: its bounds walk every voxel). */
 function relativeRect(prefab_id: PrefabId, rotation: PrefabRotation): IVillageRect {
-  const key = `${prefab_id}:${rotation}`;
-  let rect = relativeRects.get(key);
-  if (!rect) {
-    const bounds = getPrefabDefinition(prefab_id).bounds({ anchor: [0, 0, 0], rotation, seed: 0 });
-    rect = { min_x: bounds.min[0], min_z: bounds.min[2], max_x: bounds.max[0], max_z: bounds.max[2] };
-    relativeRects.set(key, rect);
+  let turns = relativeRects.get(prefab_id);
+  if (!turns) {
+    turns = PREFAB_ROTATIONS.map((turn) => {
+      const { min, max } = getPrefabDefinition(prefab_id).bounds({ anchor: [0, 0, 0], rotation: turn, seed: 0 });
+      return { min_x: min[0], min_z: min[2], max_x: max[0], max_z: max[2] };
+    });
+    relativeRects.set(prefab_id, turns);
   }
-  return rect;
+  return turns[rotation]!;
 }
 
 /** The cells a building claims, from the village's centre. */
@@ -51,6 +52,30 @@ export function villageFrontDirection(rotation: PrefabRotation): readonly [dx: n
 /** The yaw that faces a direction (forward = (sin(yaw), cos(yaw))). */
 export function yawFacing(dx: number, dz: number): number {
   return Math.atan2(dx, dz);
+}
+
+/** The step (each of dx, dz one of -1, 0, 1) nearest a yaw. */
+export function yawStep(yaw: number): readonly [dx: number, dz: number] {
+  return [Math.round(Math.sin(yaw)) + 0, Math.round(Math.cos(yaw)) + 0];
+}
+
+/** The cell just before a building's door — in front of its claimed cells, in line with its anchor — and the way out from it. */
+export interface IVillageDoorstep {
+  readonly x: number;
+  readonly z: number;
+  readonly dx: number;
+  readonly dz: number;
+}
+
+export function villageDoorstep(building: IVillageBuilding): IVillageDoorstep {
+  const rect = villageBuildingRect(building);
+  const [dx, dz] = villageFrontDirection(building.rotation);
+  return {
+    x: dx > 0 ? rect.max_x + 1 : dx < 0 ? rect.min_x - 1 : building.x,
+    z: dz > 0 ? rect.max_z + 1 : dz < 0 ? rect.min_z - 1 : building.z,
+    dx,
+    dz,
+  };
 }
 
 /**

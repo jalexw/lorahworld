@@ -154,6 +154,11 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   COBWEB: "#DCDCE2",
   // The bed: its warm red blanket is what you notice across a room
   BED: "#B8433A",
+  // The yard blocks: the hedge's deep clipped green, the crate's pale
+  // boards and the woodpile's cut ends
+  HEDGE: "#3C7638",
+  CRATE: "#C89C66",
+  WOODPILE: "#A8794C",
 };
 
 /**
